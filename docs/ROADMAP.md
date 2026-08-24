@@ -34,6 +34,7 @@
 - 导入项目快照时校验项目标识，避免路径越界写入
 - Android debug APK 构建
 - Android Release App Bundle 构建门禁（未配置发布密钥时使用 debug signing，仅验证编译打包）
+- CI 执行 `tooling/check_version.dart` 版本检查并保存 Android/iOS 构建产物
 - 模型、格式转换和界面测试
 - `AGENT.md` 协作及 Git 提交规范
 - 主线、活动、特殊剧情、活动卡面、按角色分组的角色剧情和地图对话目录
@@ -231,7 +232,7 @@ feat(platform): 完善 Android 与 iOS 文件和下载体验
 
 ### 阶段六：发布准备
 
-当前状态：已完成显示名、Android/iOS 包标识、应用图标、iOS CocoaPods 构建入口、Android 可选签名配置、错误日志、Android APK/App Bundle 与 iOS no-code-sign CI 构建门禁和发布文档；实际证书、iOS 签名与商店发布仍需发布者环境。
+当前状态：已完成显示名、Android/iOS 包标识、应用图标、iOS CocoaPods 构建入口、Android 可选签名配置、错误日志、版本检查、Android APK/App Bundle 与 iOS no-code-sign CI 构建门禁、构建产物保存和发布文档；实际证书、iOS 签名与商店发布仍需发布者环境。
 
 目标：形成可发布、可维护的移动应用。
 

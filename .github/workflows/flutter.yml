@@ -20,6 +20,7 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
+      - run: dart tooling/check_version.dart
       - run: dart format --output=none --set-exit-if-changed lib test
       - run: flutter analyze --no-pub
       - run: flutter test --no-pub
@@ -38,6 +39,12 @@ jobs:
       - run: flutter pub get
       - run: flutter build apk --debug --no-pub
       - run: flutter build appbundle --release --no-pub
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-builds
+          path: |
+            build/app/outputs/flutter-apk/app-debug.apk
+            build/app/outputs/bundle/release/app-release.aab
 
   ios:
     name: iOS no-code-sign build
@@ -52,3 +59,7 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: flutter build ios --no-codesign --release --no-pub
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-no-code-sign-build
+          path: build/ios/iphoneos/Runner.app

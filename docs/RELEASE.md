@@ -18,6 +18,7 @@ iOS 工程已包含 CocoaPods 入口，原生插件会在 `flutter pub get` 后�
 
 ```powershell
 dart format lib test
+dart tooling/check_version.dart
 flutter analyze --no-pub
 flutter test --no-pub
 flutter build apk --debug --no-pub
@@ -35,6 +36,8 @@ flutter build ios --release
 并在 Xcode 中配置 Team、Signing & Capabilities、版本号和 App Store 分发证书。
 
 仓库中的 `.github/workflows/flutter.yml` 会在 macOS runner 上执行 iOS no-code-sign 构建，同时执行 Dart、Android debug 和 iOS 构建门禁。正式签名前仍需在带开发者证书的 macOS/Xcode 环境中验证真机和归档。
+
+CI 会保存 Android APK/AAB 和 iOS no-code-sign 构建产物，便于从流水线下载验证；这些产物不代表已完成商店签名。
 
 ## 签名
 
