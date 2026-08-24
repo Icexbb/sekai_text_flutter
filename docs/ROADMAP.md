@@ -12,7 +12,7 @@
 
 ## 2. 当前状态
 
-当前基线提交：`41ca8e6 fix(subtitle): 对齐 SekaiTools 剧本事件顺序`
+当前基线提交：`292b252 feat(subtitle): 关联脚本角色模型别名`
 
 已完成：
 
@@ -60,6 +60,7 @@
 - 保留 GameScript `Voices[].VoiceId`，为后续音频能力保留数据基础
 - 按 SekaiTools 的 Snippets 顺序消费对白与地点效果，避免依赖不稳定的引用索引
 - 语音资源缓存、本地文件播放和角色首字母头像
+- 使用角色目录的 `modelName/assetName` 别名关联英文 `WindowDisplayName`
 - 编辑器校对标签可换行，适配窄屏和较大系统字体
 - 全局错误日志、Android/iOS CI 构建门禁
 - Android/iOS 正式显示名和包标识基础配置
