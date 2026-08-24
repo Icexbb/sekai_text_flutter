@@ -864,6 +864,12 @@ class CatalogService {
     );
   }
 
+  static Future<String> loadRaw({
+    required String name,
+    required String url,
+    bool refresh = false,
+  }) => _loadSource(name: name, url: url, refresh: refresh);
+
   static Future<String> _loadSource({
     required String name,
     required String url,
@@ -888,6 +894,35 @@ class CatalogService {
       }
       throw Exception('无法加载 $name：$error');
     }
+  }
+}
+
+class CharacterDirectoryService {
+  static const _gameCharactersUrl =
+      'https://sekai-world.github.io/sekai-master-db-diff/gameCharacters.json';
+  static const _character2dsUrl =
+      'https://sekai-world.github.io/sekai-master-db-diff/character2ds.json';
+
+  static Future<CharacterDirectory> load({bool refresh = false}) async {
+    final gameCharacters = await CatalogService.loadRaw(
+      name: 'gameCharacters.json',
+      url: _gameCharactersUrl,
+      refresh: refresh,
+    );
+    final character2ds = await CatalogService.loadRaw(
+      name: 'character2ds.json',
+      url: _character2dsUrl,
+      refresh: refresh,
+    );
+    final gameDecoded = jsonDecode(gameCharacters);
+    final character2dDecoded = jsonDecode(character2ds);
+    if (gameDecoded is! List || character2dDecoded is! List) {
+      throw const FormatException('角色目录不是 JSON 数组');
+    }
+    return CharacterDirectory.fromJson(
+      gameCharacters: gameDecoded,
+      character2ds: character2dDecoded,
+    );
   }
 }
 

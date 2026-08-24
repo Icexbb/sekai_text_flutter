@@ -495,6 +495,22 @@ class _EditorPageState extends State<EditorPage> {
   int? _focusedSourceIndex;
   String? _message;
   bool _busy = false;
+  CharacterDirectory? _characterDirectory;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadCharacterDirectory();
+  }
+
+  Future<void> _loadCharacterDirectory() async {
+    try {
+      final directory = await CharacterDirectoryService.load();
+      if (mounted) setState(() => _characterDirectory = directory);
+    } catch (_) {
+      // Character metadata is optional; the editor keeps its initials fallback.
+    }
+  }
 
   @override
   void dispose() {
@@ -942,6 +958,7 @@ class _EditorPageState extends State<EditorPage> {
         child: _EditorLineCard(
           key: ValueKey('${script?.name}-${line.sourceIndex}'),
           line: line,
+          character: _characterDirectory?.findBySpeaker(line.speaker),
           isFocused: line.sourceIndex == _focusedSourceIndex,
           onInsertLine: () => _insertLineAfter(line),
           onRemoveLine: () => _removeLine(line),
@@ -1218,6 +1235,7 @@ class _SpeakerStat {
 class _EditorLineCard extends StatelessWidget {
   const _EditorLineCard({
     required this.line,
+    required this.character,
     required this.onChanged,
     required this.isFocused,
     required this.onInsertLine,
@@ -1230,6 +1248,7 @@ class _EditorLineCard extends StatelessWidget {
   });
 
   final StoryLine line;
+  final CharacterProfile? character;
   final VoidCallback onChanged;
   final bool isFocused;
   final VoidCallback onInsertLine;
@@ -1280,7 +1299,12 @@ class _EditorLineCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                CircleAvatar(radius: 16, child: Text(avatarText)),
+                Tooltip(
+                  message: character == null
+                      ? line.speaker
+                      : '${character!.displayName} · ${character!.unitLabel} · ${character!.assetName}',
+                  child: CircleAvatar(radius: 16, child: Text(avatarText)),
+                ),
                 const SizedBox(width: 8),
                 Container(
                   padding: const EdgeInsets.symmetric(

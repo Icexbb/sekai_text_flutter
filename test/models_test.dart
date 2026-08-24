@@ -3,6 +3,28 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sekai_text_flutter/models.dart';
 
 void main() {
+  test('loads official character metadata and matches speaker names', () {
+    final directory = CharacterDirectory.fromJson(
+      gameCharacters: [
+        {
+          'id': 1,
+          'firstName': '星乃',
+          'givenName': '一歌',
+          'modelName': '01ichika',
+          'unit': 'light_sound',
+        },
+      ],
+      character2ds: [
+        {'characterId': 1, 'assetName': '01ichika'},
+      ],
+    );
+
+    final profile = directory.findBySpeaker('一歌');
+    expect(profile?.displayName, '星乃一歌');
+    expect(profile?.unitLabel, 'Leo/need');
+    expect(profile?.assetName, '01ichika');
+  });
+
   test('parses GameScript snippets in source order', () {
     const json = '''
     {

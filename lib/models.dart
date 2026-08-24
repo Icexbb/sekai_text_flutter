@@ -78,6 +78,93 @@ class StoryLine {
   );
 }
 
+class CharacterProfile {
+  const CharacterProfile({
+    required this.id,
+    required this.firstName,
+    required this.givenName,
+    required this.modelName,
+    required this.unit,
+    required this.assetName,
+  });
+
+  final int id;
+  final String firstName;
+  final String givenName;
+  final String modelName;
+  final String unit;
+  final String assetName;
+
+  String get displayName => '$firstName$givenName'.trim();
+
+  String get unitLabel => switch (unit) {
+    'light_sound' => 'Leo/need',
+    'idol' => 'MORE MORE JUMP!',
+    'street' => 'Vivid BAD SQUAD',
+    'theme_park' => 'Wonderlands×Showtime',
+    'school_refusal' => '25时，在Nightcord。',
+    'piapro' => 'Virtual Singer',
+    _ => unit,
+  };
+
+  factory CharacterProfile.fromJson(
+    Map<String, dynamic> json, {
+    String assetName = '',
+  }) => CharacterProfile(
+    id: _intValue(json['id']),
+    firstName: '${json['firstName'] ?? ''}'.trim(),
+    givenName: '${json['givenName'] ?? ''}'.trim(),
+    modelName: '${json['modelName'] ?? ''}'.trim(),
+    unit: '${json['unit'] ?? ''}'.trim(),
+    assetName: assetName,
+  );
+
+  static int _intValue(dynamic value) =>
+      value is int ? value : int.tryParse('$value') ?? 0;
+}
+
+class CharacterDirectory {
+  const CharacterDirectory({required this.profiles});
+
+  final List<CharacterProfile> profiles;
+
+  CharacterProfile? findBySpeaker(String speaker) {
+    final name = speaker.trim();
+    if (name.isEmpty) return null;
+    for (final profile in profiles) {
+      if (profile.givenName == name || profile.displayName == name) {
+        return profile;
+      }
+    }
+    return null;
+  }
+
+  factory CharacterDirectory.fromJson({
+    required List<dynamic> gameCharacters,
+    required List<dynamic> character2ds,
+  }) {
+    final assets = <int, String>{};
+    for (final item in character2ds.whereType<Map>()) {
+      final json = Map<String, dynamic>.from(item);
+      final id = CharacterProfile._intValue(json['characterId']);
+      final assetName = '${json['assetName'] ?? ''}'.trim();
+      if (id > 0 && assetName.isNotEmpty && !assets.containsKey(id)) {
+        assets[id] = assetName;
+      }
+    }
+    final profiles = gameCharacters
+        .whereType<Map>()
+        .map((item) {
+          final json = Map<String, dynamic>.from(item);
+          final id = CharacterProfile._intValue(json['id']);
+          return CharacterProfile.fromJson(json, assetName: assets[id] ?? '');
+        })
+        .where((profile) => profile.id > 0 && profile.givenName.isNotEmpty)
+        .toList();
+    return CharacterDirectory(profiles: profiles);
+  }
+}
+
 class ScriptDocument {
   ScriptDocument({
     required this.name,
