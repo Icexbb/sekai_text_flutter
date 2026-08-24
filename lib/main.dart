@@ -481,6 +481,21 @@ class _EditorPageState extends State<EditorPage> {
     }
   }
 
+  Future<void> _playVoice(String voiceId) async {
+    try {
+      await VoicePlaybackService.toggle(voiceId);
+      if (mounted) {
+        setState(
+          () => _message = VoicePlaybackService.currentVoiceId == voiceId
+              ? '正在播放语音：$voiceId'
+              : '已暂停语音：$voiceId',
+        );
+      }
+    } catch (error) {
+      if (mounted) setState(() => _message = '语音加载失败：$error');
+    }
+  }
+
   Future<void> _exportIssueReport() async {
     final script = widget.script;
     if (script == null) {
@@ -937,6 +952,7 @@ class _EditorPageState extends State<EditorPage> {
                           onInsertLine: () => _insertLineAfter(line),
                           onRemoveLine: () => _removeLine(line),
                           onMergeLine: () => _mergeLine(line),
+                          onPlayVoice: _playVoice,
                           onChanged: () {
                             setState(() {});
                             final current = widget.script;
@@ -998,6 +1014,7 @@ class _EditorLineCard extends StatelessWidget {
     required this.onInsertLine,
     required this.onRemoveLine,
     required this.onMergeLine,
+    required this.onPlayVoice,
     super.key,
   });
 
@@ -1007,6 +1024,7 @@ class _EditorLineCard extends StatelessWidget {
   final VoidCallback onInsertLine;
   final VoidCallback onRemoveLine;
   final VoidCallback onMergeLine;
+  final ValueChanged<String> onPlayVoice;
 
   @override
   Widget build(BuildContext context) {
@@ -1079,9 +1097,10 @@ class _EditorLineCard extends StatelessWidget {
                   ],
                 ),
                 if (line.voiceIds.isNotEmpty)
-                  Chip(
-                    avatar: const Icon(Icons.volume_up_outlined, size: 16),
-                    label: Text('语音 ${line.voiceIds.length}'),
+                  IconButton(
+                    tooltip: '播放语音 ${line.voiceIds.first}',
+                    onPressed: () => onPlayVoice(line.voiceIds.first),
+                    icon: const Icon(Icons.volume_up_outlined),
                   ),
                 if (line.reference.isNotEmpty)
                   IconButton(

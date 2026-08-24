@@ -20,4 +20,11 @@ void main() {
     expect(restored.status, DownloadTaskStatus.paused);
     expect(restored.error, task.error);
   });
+
+  test('builds a voice asset URL from a VoiceId', () {
+    expect(
+      VoiceAssetService.urlFor('wl_piapro_02_06_001'),
+      'https://storage.sekai.best/sekai-jp-assets/sound/scenario/voice/wl_piapro_02_06_001.mp3',
+    );
+  });
 }

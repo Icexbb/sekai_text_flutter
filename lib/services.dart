@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:just_audio/just_audio.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -104,6 +105,31 @@ class FileService {
     await _downloadToFile(
       url: url,
       partPath: partPath,
+      finalPath: path,
+      cancellationToken: cancellationToken,
+      onProgress: onProgress,
+    );
+    return DownloadedFile(name: safeName, path: path);
+  }
+
+  static Future<DownloadedFile> downloadBinary({
+    required String url,
+    required String fileName,
+    bool reuseExisting = false,
+    DownloadCancellationToken? cancellationToken,
+    void Function(double? progress)? onProgress,
+  }) async {
+    final directory = await getApplicationDocumentsDirectory();
+    final downloadDirectory = Directory('${directory.path}/downloads');
+    await downloadDirectory.create(recursive: true);
+    final safeName = _safeFileName(fileName);
+    final path = '${downloadDirectory.path}/$safeName';
+    if (reuseExisting && await File(path).exists()) {
+      return DownloadedFile(name: safeName, path: path);
+    }
+    await _downloadToFile(
+      url: url,
+      partPath: '$path.part',
       finalPath: path,
       cancellationToken: cancellationToken,
       onProgress: onProgress,
@@ -420,6 +446,50 @@ class DownloadTaskService {
       jsonEncode(tasks.map((task) => task.toJson()).toList()),
       flush: true,
     );
+  }
+}
+
+class VoiceAssetService {
+  static const voiceBaseUrl =
+      'https://storage.sekai.best/sekai-jp-assets/sound/scenario/voice';
+
+  static String urlFor(String voiceId) {
+    final clean = voiceId.trim();
+    if (clean.isEmpty) throw const FormatException('语音 ID 为空');
+    final assetName = clean.endsWith('.mp3') ? clean : '$clean.mp3';
+    return '$voiceBaseUrl/$assetName';
+  }
+
+  static Future<DownloadedFile> download(String voiceId) async {
+    final safeId = voiceId.replaceAll(RegExp(r'[^A-Za-z0-9_.-]'), '_');
+    return FileService.downloadBinary(
+      url: urlFor(voiceId),
+      fileName: 'voice_$safeId${safeId.endsWith('.mp3') ? '' : '.mp3'}',
+      reuseExisting: true,
+    );
+  }
+}
+
+class VoicePlaybackService {
+  static final AudioPlayer _player = AudioPlayer();
+  static String? _currentVoiceId;
+
+  static String? get currentVoiceId => _currentVoiceId;
+
+  static Future<void> toggle(String voiceId) async {
+    if (_currentVoiceId == voiceId && _player.playing) {
+      await _player.pause();
+      return;
+    }
+    final file = await VoiceAssetService.download(voiceId);
+    await _player.setFilePath(file.path);
+    _currentVoiceId = voiceId;
+    await _player.play();
+  }
+
+  static Future<void> stop() async {
+    await _player.stop();
+    _currentVoiceId = null;
   }
 }
 
