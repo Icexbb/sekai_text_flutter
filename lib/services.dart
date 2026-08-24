@@ -403,6 +403,8 @@ class BackgroundDownloadService {
 
   static bd.FileDownloader get _downloader => bd.FileDownloader();
 
+  static bool get supportsNative => Platform.isAndroid || Platform.isIOS;
+
   static Future<void> initialize() {
     return _startFuture ??= _initialize();
   }
@@ -512,6 +514,7 @@ class BackgroundDownloadService {
   }
 
   static Future<bool> enqueue(DownloadTaskRecord task) async {
+    if (!supportsNative) return false;
     await initialize();
     final existing = await _downloader.database.recordForId(task.id);
     if (existing != null && existing.status.isNotFinalState) return true;
@@ -565,6 +568,7 @@ class BackgroundDownloadService {
   }
 
   static Future<void> pauseTask(String taskId) async {
+    if (!supportsNative) return;
     await initialize();
     final task = await _downloader.taskForId(taskId);
     final candidate = task is bd.DownloadTask
@@ -632,11 +636,18 @@ class DownloadTaskService {
     task.updatedAt = DateTime.now();
     await _update(task);
     try {
-      final downloaded = await BackgroundDownloadService.download(
-        task,
-        cancellationToken: cancellationToken,
-        onProgress: onProgress,
-      );
+      final downloaded = BackgroundDownloadService.supportsNative
+          ? await BackgroundDownloadService.download(
+              task,
+              cancellationToken: cancellationToken,
+              onProgress: onProgress,
+            )
+          : await FileService.downloadText(
+              url: task.url,
+              fileName: task.fileName,
+              cancellationToken: cancellationToken,
+              onProgress: onProgress,
+            );
       task.status = DownloadTaskStatus.completed;
       task.updatedAt = DateTime.now();
       await _update(task);
@@ -653,6 +664,14 @@ class DownloadTaskService {
   }
 
   static Future<bool> enqueueInBackground(DownloadTaskRecord task) async {
+    if (!BackgroundDownloadService.supportsNative) {
+      try {
+        await run(task);
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
     task.status = DownloadTaskStatus.queued;
     task.error = null;
     task.updatedAt = DateTime.now();
@@ -679,18 +698,22 @@ class DownloadTaskService {
     if (_resuming) return;
     _resuming = true;
     try {
-      await BackgroundDownloadService.initialize();
+      if (BackgroundDownloadService.supportsNative) {
+        await BackgroundDownloadService.initialize();
+      }
       final tasks = await list();
       for (final task in tasks) {
         if (task.status != DownloadTaskStatus.queued &&
             task.status != DownloadTaskStatus.downloading) {
           continue;
         }
-        final nativeRecord = await bd.FileDownloader().database.recordForId(
-          task.id,
-        );
-        if (nativeRecord != null && nativeRecord.status.isNotFinalState) {
-          continue;
+        if (BackgroundDownloadService.supportsNative) {
+          final nativeRecord = await bd.FileDownloader().database.recordForId(
+            task.id,
+          );
+          if (nativeRecord != null && nativeRecord.status.isNotFinalState) {
+            continue;
+          }
         }
         try {
           await run(task);
