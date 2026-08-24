@@ -100,6 +100,15 @@ void main() {
     expect(picked?.content, '一歌：你好。');
   });
 
+  test('ignores an incoming file that is not valid UTF-8', () async {
+    final directory = await Directory.systemTemp.createTemp('sekai_text_test');
+    addTearDown(() => directory.delete(recursive: true));
+    final path = '${directory.path}${Platform.pathSeparator}binary.asset';
+    await File(path).writeAsBytes([0xC3, 0x28]);
+
+    expect(await FileService.readTextFilePath(path), isNull);
+  });
+
   test('accepts web download URLs and rejects unsupported schemes', () {
     expect(
       FileService.validateUrl('https://example.com/story.asset').scheme,

@@ -52,10 +52,9 @@ class IncomingFileService {
     String path,
     FutureOr<void> Function(PickedTextFile file) onFile,
   ) async {
-    final file = await FileService.readTextFilePath(path);
-    if (file == null) return;
     try {
-      await onFile(file);
+      final file = await FileService.readTextFilePath(path);
+      if (file != null) await onFile(file);
     } finally {
       try {
         final file = File(path);
@@ -133,7 +132,11 @@ class FileService {
       (segment) => segment.trim().isNotEmpty,
       orElse: () => 'incoming.txt',
     );
-    return _decodePickedFile(name, bytes);
+    try {
+      return _decodePickedFile(name, bytes);
+    } on FormatException {
+      return null;
+    }
   }
 
   static PickedTextFile _decodePickedFile(String name, List<int> bytes) {
