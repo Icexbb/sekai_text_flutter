@@ -2539,6 +2539,28 @@ class _DownloadPageState extends State<DownloadPage> {
     return match == null ? value : '${match.group(1)} 星';
   }
 
+  Widget _buildSelectedChapterDetails(
+    BuildContext context,
+    StoryChapter chapter,
+  ) {
+    final details = <String>[
+      if (chapter.scenarioId.isNotEmpty) '场景 ${chapter.scenarioId}',
+      if (chapter.assetName.isNotEmpty) '资源包 ${chapter.assetName}',
+      if (chapter.actionSetType.isNotEmpty) '类型 ${chapter.actionSetType}',
+      if (chapter.scriptId.isNotEmpty) '脚本 ${chapter.scriptId}',
+      if (chapter.isNextGrade) '后续年级',
+      if (chapter.releaseConditionId > 0) '解锁条件 ${chapter.releaseConditionId}',
+    ];
+    if (details.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Text(
+        details.join(' · '),
+        style: Theme.of(context).textTheme.bodySmall,
+      ),
+    );
+  }
+
   Widget _buildCatalogCard(BuildContext context) {
     final collections = _collections;
     final selectedCollection = _selectedCollection;
@@ -2666,6 +2688,8 @@ class _DownloadPageState extends State<DownloadPage> {
                       .toList(),
                   onChanged: (value) => setState(() => _chapterId = value),
                 ),
+                if (selectedChapter != null)
+                  _buildSelectedChapterDetails(context, selectedChapter),
                 const SizedBox(height: 12),
                 FilledButton.icon(
                   onPressed: _downloading

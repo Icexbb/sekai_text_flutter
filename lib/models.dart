@@ -747,6 +747,7 @@ class StoryChapter {
     required this.assetName,
     required this.url,
     required this.fileName,
+    this.scenarioId = '',
     this.characterIds = const [],
     this.areaId = 0,
     this.areaName = '',
@@ -763,6 +764,7 @@ class StoryChapter {
   final String assetName;
   final String url;
   final String fileName;
+  final String scenarioId;
   final List<int> characterIds;
   final int areaId;
   final String areaName;
@@ -1101,6 +1103,7 @@ class StoryCatalog {
             assetName: 'group$group',
             scenarioId: scenarioId,
           ),
+          scenarioId: scenarioId,
           characterIds: characterIds,
           areaId: areaId,
           areaName: areaLabel,
@@ -1166,6 +1169,7 @@ class StoryCatalog {
       assetName: assetName,
       url: url,
       fileName: fileName,
+      scenarioId: scenarioId,
       characterIds: characterIds,
     );
   }
@@ -1204,6 +1208,7 @@ class StoryCatalog {
                 assetName: '$assetName-$cardId-$episodeAsset',
                 scenarioId: scenarioId,
               ),
+              scenarioId: scenarioId,
               characterIds: [characterId],
               rarity: '${card['cardRarityType'] ?? ''}',
             );

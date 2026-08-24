@@ -571,6 +571,7 @@ void main() {
     );
 
     final chapter = catalog.areaStories.single.chapters.single;
+    expect(chapter.scenarioId, 'area_talk_01');
     expect(chapter.scriptId, 'script_201');
     expect(chapter.actionSetType, 'normal');
     expect(chapter.isNextGrade, isTrue);
