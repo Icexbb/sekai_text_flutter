@@ -2459,6 +2459,7 @@ class _DownloadPageState extends State<DownloadPage> {
   int _catalogAreaFilter = 0;
   String _catalogRarityFilter = '';
   String _catalogActionFilter = '';
+  bool _catalogGreetByTime = false;
   String _catalogSearch = '';
   String? _collectionId;
   String? _chapterId;
@@ -2513,9 +2514,22 @@ class _DownloadPageState extends State<DownloadPage> {
     }
   }
 
+  List<StoryCollection> _collectionsFor(
+    StoryCatalog catalog,
+    StoryCategory category,
+  ) => category == StoryCategory.greet
+      ? catalog.forGreetSort(byTime: _catalogGreetByTime)
+      : catalog.forCategory(category);
+
+  List<StoryCollection> get _catalogCollections {
+    final catalog = _catalog;
+    return catalog == null
+        ? const <StoryCollection>[]
+        : _collectionsFor(catalog, _category);
+  }
+
   List<StoryCollection> get _collections {
-    final collections =
-        _catalog?.forCategory(_category) ?? const <StoryCollection>[];
+    final collections = _catalogCollections;
     return collections
         .where((collection) => _eventTypeMatches(collection))
         .where(_catalogSearchMatchesCollection)
@@ -2577,8 +2591,7 @@ class _DownloadPageState extends State<DownloadPage> {
 
   List<int> get _catalogCharacterIds {
     final ids = <int>{};
-    for (final collection
-        in _catalog?.forCategory(_category) ?? const <StoryCollection>[]) {
+    for (final collection in _catalogCollections) {
       ids.addAll(collection.characterIds);
       for (final chapter in collection.chapters) {
         ids.addAll(chapter.characterIds);
@@ -2589,8 +2602,7 @@ class _DownloadPageState extends State<DownloadPage> {
 
   Map<int, String> get _catalogAreas {
     final areas = <int, String>{};
-    for (final collection
-        in _catalog?.forCategory(_category) ?? const <StoryCollection>[]) {
+    for (final collection in _catalogCollections) {
       for (final chapter in collection.chapters) {
         if (chapter.areaId > 0) areas[chapter.areaId] = chapter.areaName;
       }
@@ -2600,8 +2612,7 @@ class _DownloadPageState extends State<DownloadPage> {
 
   List<String> get _catalogEventTypes {
     final types = <String>{
-      for (final collection
-          in _catalog?.forCategory(_category) ?? const <StoryCollection>[])
+      for (final collection in _catalogCollections)
         if (collection.eventType.isNotEmpty) collection.eventType,
     };
     return types.toList()..sort();
@@ -2609,8 +2620,7 @@ class _DownloadPageState extends State<DownloadPage> {
 
   List<String> get _catalogRarities {
     final rarities = <String>{};
-    for (final collection
-        in _catalog?.forCategory(_category) ?? const <StoryCollection>[]) {
+    for (final collection in _catalogCollections) {
       for (final chapter in collection.chapters) {
         if (chapter.rarity.isNotEmpty) rarities.add(chapter.rarity);
       }
@@ -2649,6 +2659,7 @@ class _DownloadPageState extends State<DownloadPage> {
     int? area,
     String? rarity,
     String? actionFilter,
+    bool? greetByTime,
   }) {
     setState(() {
       if (character != null) _catalogCharacterFilter = character;
@@ -2656,6 +2667,7 @@ class _DownloadPageState extends State<DownloadPage> {
       if (area != null) _catalogAreaFilter = area;
       if (rarity != null) _catalogRarityFilter = rarity;
       if (actionFilter != null) _catalogActionFilter = actionFilter;
+      if (greetByTime != null) _catalogGreetByTime = greetByTime;
       _resetCatalogSelection();
     });
   }
@@ -2695,6 +2707,7 @@ class _DownloadPageState extends State<DownloadPage> {
         _catalogAreaFilter = 0;
         _catalogRarityFilter = '';
         _catalogActionFilter = '';
+        _catalogGreetByTime = false;
         _collectionId = collections.isEmpty ? null : collections.first.id;
         _chapterId = collections.isEmpty || collections.first.chapters.isEmpty
             ? null
@@ -2720,6 +2733,7 @@ class _DownloadPageState extends State<DownloadPage> {
       _catalogAreaFilter = 0;
       _catalogRarityFilter = '';
       _catalogActionFilter = '';
+      _catalogGreetByTime = false;
       _collectionId = collections.isEmpty ? null : collections.first.id;
       _chapterId = collections.isEmpty || collections.first.chapters.isEmpty
           ? null
@@ -2926,12 +2940,16 @@ class _DownloadPageState extends State<DownloadPage> {
       ..sort((a, b) => a.key.compareTo(b.key));
     final rarities = _catalogRarities;
     final actionFilters = _catalogActionFilters;
+    final greetSortAvailable =
+        _category == StoryCategory.greet &&
+        (_catalog?.greetTimeStories.isNotEmpty ?? false);
     final hasFilters =
         characterIds.isNotEmpty ||
         eventTypes.isNotEmpty ||
         areas.isNotEmpty ||
         rarities.isNotEmpty ||
-        actionFilters.isNotEmpty;
+        actionFilters.isNotEmpty ||
+        greetSortAvailable;
     if (!hasFilters) return const SizedBox.shrink();
 
     final characterValue = characterIds.contains(_catalogCharacterFilter)
@@ -2949,6 +2967,7 @@ class _DownloadPageState extends State<DownloadPage> {
     final actionFilterValue = actionFilters.contains(_catalogActionFilter)
         ? _catalogActionFilter
         : '';
+    final greetSortValue = _catalogGreetByTime ? 'time' : 'character';
 
     return Padding(
       padding: const EdgeInsets.only(top: 12),
@@ -2982,6 +3001,27 @@ class _DownloadPageState extends State<DownloadPage> {
                     ],
                     onChanged: (value) =>
                         _setCatalogFilters(character: value ?? 0),
+                  ),
+                ),
+              if (greetSortAvailable)
+                SizedBox(
+                  width: 210,
+                  child: DropdownButtonFormField<String>(
+                    initialValue: greetSortValue,
+                    isExpanded: true,
+                    decoration: const InputDecoration(labelText: '主界面语音'),
+                    items: const [
+                      DropdownMenuItem<String>(
+                        value: 'character',
+                        child: Text('按人物浏览'),
+                      ),
+                      DropdownMenuItem<String>(
+                        value: 'time',
+                        child: Text('按时间浏览'),
+                      ),
+                    ],
+                    onChanged: (value) =>
+                        _setCatalogFilters(greetByTime: value == 'time'),
                   ),
                 ),
               if (eventTypes.isNotEmpty)
@@ -3079,7 +3119,8 @@ class _DownloadPageState extends State<DownloadPage> {
                   _catalogEventTypeFilter.isNotEmpty ||
                   _catalogAreaFilter > 0 ||
                   _catalogRarityFilter.isNotEmpty ||
-                  _catalogActionFilter.isNotEmpty)
+                  _catalogActionFilter.isNotEmpty ||
+                  _catalogGreetByTime)
                 OutlinedButton.icon(
                   onPressed: () => _setCatalogFilters(
                     character: 0,
@@ -3087,6 +3128,7 @@ class _DownloadPageState extends State<DownloadPage> {
                     area: 0,
                     rarity: '',
                     actionFilter: '',
+                    greetByTime: false,
                   ),
                   icon: const Icon(Icons.clear),
                   label: const Text('清除筛选'),

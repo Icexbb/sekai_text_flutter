@@ -857,6 +857,22 @@ class StoryCollection {
   final String eventType;
 }
 
+class _GreetBucket {
+  _GreetBucket({required this.key, required this.title, required this.sortKey});
+
+  final String key;
+  final String title;
+  int sortKey;
+  final List<StoryChapter> chapters = [];
+}
+
+class _GreetGroupInfo {
+  const _GreetGroupInfo({required this.key, required this.title});
+
+  final String key;
+  final String title;
+}
+
 class StoryCatalog {
   const StoryCatalog({
     required this.mainStories,
@@ -866,6 +882,7 @@ class StoryCatalog {
     this.initialCardStories = const [],
     this.areaStories = const [],
     this.greetStories = const [],
+    this.greetTimeStories = const [],
     this.source = StoryDataSource.sekaiBest,
     required this.updatedAt,
   });
@@ -877,6 +894,7 @@ class StoryCatalog {
   final List<StoryCollection> initialCardStories;
   final List<StoryCollection> areaStories;
   final List<StoryCollection> greetStories;
+  final List<StoryCollection> greetTimeStories;
   final StoryDataSource source;
   final DateTime updatedAt;
 
@@ -890,6 +908,9 @@ class StoryCatalog {
         StoryCategory.special => specialStories,
         StoryCategory.greet => greetStories,
       };
+
+  List<StoryCollection> forGreetSort({bool byTime = false}) =>
+      byTime ? greetTimeStories : greetStories;
 
   factory StoryCatalog.fromJson({
     required List<dynamic> events,
@@ -1190,6 +1211,7 @@ class StoryCatalog {
     areaChapters.sort((a, b) => _numericId(a.id).compareTo(_numericId(b.id)));
 
     final greetingsByCharacter = <int, List<StoryChapter>>{};
+    final greetingsByTime = <String, _GreetBucket>{};
     for (var index = 0; index < systemLive2ds.length; index++) {
       final item = systemLive2ds[index];
       if (item is! Map) continue;
@@ -1239,6 +1261,22 @@ class StoryCatalog {
         voiceId: voice,
       );
       greetingsByCharacter.putIfAbsent(characterId, () => []).add(chapter);
+      final group = _greetGroupInfo(
+        characterId: characterId,
+        voice: voice,
+        year: _greetYear(row, voice),
+      );
+      final bucket = greetingsByTime.putIfAbsent(
+        group.key,
+        () => _GreetBucket(
+          key: group.key,
+          title: group.title,
+          sortKey: publishedAt > 0 ? publishedAt : index,
+        ),
+      );
+      final sortKey = publishedAt > 0 ? publishedAt : index;
+      if (sortKey > bucket.sortKey) bucket.sortKey = sortKey;
+      bucket.chapters.add(chapter);
     }
     final greetStories = [
       for (final entry in greetingsByCharacter.entries)
@@ -1253,6 +1291,20 @@ class StoryCatalog {
             ),
         ),
     ]..sort((a, b) => _numericId(a.id).compareTo(_numericId(b.id)));
+    final greetTimeStories = greetingsByTime.values.toList()
+      ..sort((a, b) => b.sortKey.compareTo(a.sortKey));
+    final greetTimeCollections = [
+      for (final bucket in greetTimeStories)
+        StoryCollection(
+          id: 'greet:time:${bucket.key}',
+          title: bucket.title,
+          category: StoryCategory.greet,
+          chapters: bucket.chapters
+            ..sort(
+              (a, b) => b.archivePublishedAt.compareTo(a.archivePublishedAt),
+            ),
+        ),
+    ];
 
     return StoryCatalog(
       mainStories: main,
@@ -1270,6 +1322,7 @@ class StoryCatalog {
               ),
             ],
       greetStories: greetStories,
+      greetTimeStories: greetTimeCollections,
       specialStories: specialChapters.isEmpty
           ? const []
           : [
@@ -1309,6 +1362,84 @@ class StoryCatalog {
       fileName: fileName,
       scenarioId: scenarioId,
       characterIds: characterIds,
+    );
+  }
+
+  static int _greetYear(Map<String, dynamic> row, String voice) {
+    final raw = row['publishedAt'];
+    var value = _intValue(raw);
+    if (value >= 100000000000) {
+      value = DateTime.fromMillisecondsSinceEpoch(value, isUtc: true).year;
+    } else if (value >= 1000000000) {
+      value = DateTime.fromMillisecondsSinceEpoch(
+        value * 1000,
+        isUtc: true,
+      ).year;
+    } else if (value < 1900 || value > 2100) {
+      value = 0;
+    }
+    if (value > 0) return value;
+    final parsed = DateTime.tryParse('${raw ?? ''}');
+    if (parsed != null) return parsed.toUtc().year;
+    final match = RegExp(r'(?:19|20)\d{2}').firstMatch(voice);
+    return match == null ? 0 : int.tryParse(match.group(0)!) ?? 0;
+  }
+
+  static _GreetGroupInfo _greetGroupInfo({
+    required int characterId,
+    required String voice,
+    required int year,
+  }) {
+    final lower = voice.toLowerCase();
+    final suffix = year > 0 ? ' $year' : '';
+    const seasons = {
+      'spring': '春季语音',
+      'summer': '夏季语音',
+      'autumn': '秋季语音',
+      'winter': '冬季语音',
+    };
+    for (final entry in seasons.entries) {
+      if (lower.contains(entry.key)) {
+        return _GreetGroupInfo(
+          key: 'season:${entry.key}:$year',
+          title: '${entry.value}$suffix',
+        );
+      }
+    }
+    const holidays = {
+      'newyear': '新年语音',
+      'setsubun': '节分语音',
+      'valentine': '情人节语音',
+      'hinamatsuri': '女儿节语音',
+      'whiteday': '白情语音',
+      'aprilfool': '愚人节语音',
+      'tanabata': '七夕语音',
+      'halloween': '万圣节语音',
+      'christmas': '圣诞节语音',
+      'endofyear': '年末语音',
+    };
+    for (final entry in holidays.entries) {
+      if (lower.contains(entry.key)) {
+        return _GreetGroupInfo(
+          key: 'holiday:${entry.key}:$year',
+          title: '${entry.value}$suffix',
+        );
+      }
+    }
+    if (lower.contains('birthday') || lower.contains('anniversary')) {
+      final type = lower.contains('birthday') ? 'birthday' : 'anniversary';
+      final title = lower.contains('birthday') ? '生日语音' : '纪念日语音';
+      return _GreetGroupInfo(
+        key: 'celebrate:$type:$characterId:$year',
+        title: '${characterLabel(characterId)}·$title$suffix',
+      );
+    }
+    final token = lower
+        .split(RegExp(r'[_\-\s]+'))
+        .firstWhere((item) => item.isNotEmpty, orElse: () => 'system');
+    return _GreetGroupInfo(
+      key: 'other:$token:$year',
+      title: year > 0 ? '系统语音$suffix' : '系统语音',
     );
   }
 

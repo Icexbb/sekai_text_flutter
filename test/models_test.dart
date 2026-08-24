@@ -530,6 +530,44 @@ void main() {
     },
   );
 
+  test('supports main screen voice browsing grouped by time', () {
+    final catalog = StoryCatalog.fromJson(
+      events: const [],
+      eventStories: const [],
+      unitStories: const [],
+      specialStories: const [],
+      systemLive2ds: [
+        {
+          'id': 1,
+          'characterId': 1,
+          'serif': '秋のセリフ',
+          'voice': 'system_autumn_001',
+          'assetbundleName': '01ichika',
+          'publishedAt': 1704067200000,
+        },
+        {
+          'id': 2,
+          'characterId': 2,
+          'serif': '記念日のセリフ',
+          'voice': 'system_anniversary_002_add2025_001',
+          'assetbundleName': '02saki',
+          'publishedAt': 1735689600000,
+        },
+      ],
+    );
+
+    expect(catalog.greetStories, hasLength(2));
+    expect(catalog.greetTimeStories, hasLength(2));
+    expect(
+      catalog.greetTimeStories.map((story) => story.title),
+      containsAll(<String>['秋季语音 2024', '天马咲希·纪念日语音 2025']),
+    );
+    expect(
+      catalog.forGreetSort(byTime: true).first.chapters.single.voiceId,
+      'system_anniversary_002_add2025_001',
+    );
+  });
+
   test('uses source-specific special story asset bundle rules', () {
     final best = StoryCatalog.fromJson(
       events: const [],
