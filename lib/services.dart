@@ -841,14 +841,19 @@ class CatalogService {
   };
 
   static Future<StoryCatalog> load({bool refresh = false}) async {
+    final loaded = await Future.wait(
+      _sources.entries.map((entry) async {
+        final text = await _loadSource(
+          name: entry.key,
+          url: entry.value,
+          refresh: refresh,
+        );
+        return MapEntry(entry.key, text);
+      }),
+    );
     final values = <String, List<dynamic>>{};
-    for (final entry in _sources.entries) {
-      final text = await _loadSource(
-        name: entry.key,
-        url: entry.value,
-        refresh: refresh,
-      );
-      final decoded = jsonDecode(text);
+    for (final entry in loaded) {
+      final decoded = jsonDecode(entry.value);
       if (decoded is! List) {
         throw FormatException('${entry.key} 不是 JSON 数组');
       }
