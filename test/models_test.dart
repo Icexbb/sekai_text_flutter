@@ -532,6 +532,18 @@ void main() {
     expect(restored.scrollOffset, 184.5);
   });
 
+  test('sanitizes imported project identifiers before persistence', () {
+    final project = ProjectSnapshot.fromJson({
+      'id': r'..\..\outside',
+      'name': '外部项目',
+      'lines': [],
+    });
+
+    expect(project.id, matches(RegExp(r'^[A-Za-z0-9_-]{1,64}$')));
+    expect(project.id, isNot(contains('..')));
+    expect(project.id, isNot(contains('\\')));
+  });
+
   test('keeps source and translation line breaks aligned', () {
     final script = ScriptDocument.fromJsonText('sample.json', '''
     {"TalkData":[{"WindowDisplayName":"一歌_01","Body":"第一行\\n第二行"}],"SpecialEffectData":[],"Snippets":[{"Action":1,"ReferenceIndex":0}]}

@@ -1250,14 +1250,22 @@ class StoryCatalog {
   };
 }
 
+String _safeProjectId(String value) {
+  final candidate = value.trim();
+  if (RegExp(r'^[A-Za-z0-9_-]{1,64}$').hasMatch(candidate)) {
+    return candidate;
+  }
+  return 'project-${DateTime.now().microsecondsSinceEpoch}';
+}
+
 class ProjectSnapshot {
   ProjectSnapshot({
-    required this.id,
+    required String id,
     required this.name,
     required this.script,
     required this.updatedAt,
     this.scrollOffset = 0,
-  });
+  }) : id = _safeProjectId(id);
 
   final String id;
   final String name;
@@ -1331,7 +1339,7 @@ class ProjectSnapshot {
       script = ScriptDocument.fromJsonText(name, sourceJson);
     }
     return ProjectSnapshot(
-      id: '${json['id'] ?? DateTime.now().microsecondsSinceEpoch}',
+      id: '${json['id'] ?? ''}',
       name: name,
       script: script,
       updatedAt: DateTime.tryParse('${json['updatedAt']}') ?? DateTime.now(),
