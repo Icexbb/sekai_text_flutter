@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -150,6 +151,52 @@ class _AppShellState extends State<AppShell> {
     setState(() => _homeRevision++);
   }
 
+  Future<void> _importProject() async {
+    try {
+      final picked = await FileService.pickTextFile();
+      if (picked == null) return;
+      final decoded = jsonDecode(picked.content);
+      if (decoded is! Map) throw const FormatException('项目文件顶层必须是对象');
+      final project = ProjectSnapshot.fromJson(
+        Map<String, dynamic>.from(decoded),
+      );
+      await ProjectService.save(project);
+      if (!mounted) return;
+      setState(() {
+        _project = project;
+        _script = project.script;
+        _selectedIndex = 2;
+        _homeRevision++;
+      });
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('已导入项目：${project.name}')));
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('项目导入失败：$error')));
+      }
+    }
+  }
+
+  Future<void> _exportProject(ProjectSnapshot project) async {
+    try {
+      final path = await FileService.saveJsonFile(
+        fileName: '${project.name}_sekai_project.json',
+        content: jsonEncode(project.toJson()),
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(path == null ? '已取消导出' : '项目已导出')),
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('项目导出失败：$error')));
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final pages = [
@@ -160,6 +207,8 @@ class _AppShellState extends State<AppShell> {
         onOpenEditor: () => setState(() => _selectedIndex = 2),
         onOpenProject: _openProject,
         onDeleteProject: _deleteProject,
+        onImportProject: _importProject,
+        onExportProject: _exportProject,
       ),
       DownloadPage(onScriptDownloaded: _setScript),
       EditorPage(
@@ -212,6 +261,8 @@ class HomePage extends StatelessWidget {
     required this.onOpenEditor,
     required this.onOpenProject,
     required this.onDeleteProject,
+    required this.onImportProject,
+    required this.onExportProject,
     super.key,
   });
 
@@ -220,6 +271,8 @@ class HomePage extends StatelessWidget {
   final VoidCallback onOpenEditor;
   final ValueChanged<ProjectSnapshot> onOpenProject;
   final Future<void> Function(ProjectSnapshot) onDeleteProject;
+  final Future<void> Function() onImportProject;
+  final Future<void> Function(ProjectSnapshot) onExportProject;
 
   Future<void> _confirmDelete(
     BuildContext context,
@@ -260,6 +313,15 @@ class HomePage extends StatelessWidget {
         Text(
           'Project Sekai 剧本翻译与校对工具',
           style: Theme.of(context).textTheme.bodyLarge,
+        ),
+        const SizedBox(height: 14),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: OutlinedButton.icon(
+            onPressed: onImportProject,
+            icon: const Icon(Icons.file_upload_outlined),
+            label: const Text('导入项目快照'),
+          ),
         ),
         const SizedBox(height: 24),
         Card(
@@ -333,8 +395,13 @@ class HomePage extends StatelessWidget {
                             if (value == 'delete') {
                               _confirmDelete(context, project);
                             }
+                            if (value == 'export') onExportProject(project);
                           },
                           itemBuilder: (context) => const [
+                            PopupMenuItem(
+                              value: 'export',
+                              child: Text('导出项目快照'),
+                            ),
                             PopupMenuItem(value: 'delete', child: Text('删除项目')),
                           ],
                         ),

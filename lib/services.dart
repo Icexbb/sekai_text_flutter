@@ -71,6 +71,20 @@ class FileService {
     );
   }
 
+  static Future<String?> saveJsonFile({
+    required String fileName,
+    required String content,
+    String dialogTitle = '导出项目快照',
+  }) async {
+    return FilePicker.platform.saveFile(
+      dialogTitle: dialogTitle,
+      fileName: fileName,
+      type: FileType.custom,
+      allowedExtensions: ['json'],
+      bytes: Uint8List.fromList(utf8.encode(content)),
+    );
+  }
+
   static Future<void> shareTextFile({
     required String fileName,
     required String content,
