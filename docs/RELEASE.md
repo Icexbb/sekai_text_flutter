@@ -33,7 +33,7 @@ flutter build ios --release
 
 ## 签名
 
-Android 当前 release 构建仍使用 Flutter 模板中的 debug signing 配置，仅用于开发验证。正式发布前应在 `android/key.properties` 配置私有签名信息，并将密钥文件加入忽略列表，不要提交仓库。
+Android 在存在 `android/key.properties` 时会读取正式签名配置；未提供该文件时回退到 debug signing，便于开发验证。正式发布前请参考 `android/key.properties.example` 配置私有签名信息，并确认密钥文件已被 Git 忽略，不要提交仓库。
 
 iOS 的签名由 Xcode 管理。不要将 `.p12`、provisioning profile 或 App Store Connect API 密钥提交到仓库。
 
