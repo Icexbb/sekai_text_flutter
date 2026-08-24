@@ -1834,6 +1834,31 @@ class _SpeakerStat {
   int characters = 0;
 }
 
+({Color background, Color foreground}) _characterAvatarColors(
+  BuildContext context,
+  CharacterProfile? character,
+) {
+  final colors = Theme.of(context).colorScheme;
+  return switch (character?.unit) {
+    'light_sound' => (
+      background: colors.primaryContainer,
+      foreground: colors.onPrimaryContainer,
+    ),
+    'idol' => (
+      background: colors.secondaryContainer,
+      foreground: colors.onSecondaryContainer,
+    ),
+    'street' => (
+      background: colors.tertiaryContainer,
+      foreground: colors.onTertiaryContainer,
+    ),
+    _ => (
+      background: colors.surfaceContainerHighest,
+      foreground: colors.onSurfaceVariant,
+    ),
+  };
+}
+
 class _EditorLineCard extends StatefulWidget {
   const _EditorLineCard({
     required this.line,
@@ -1930,9 +1955,12 @@ class _EditorLineCardState extends State<_EditorLineCard> {
       onChanged();
     }
 
-    final avatarText = line.speaker.trim().isEmpty
-        ? '?'
-        : line.speaker.trim().substring(0, 1);
+    final avatarColors = _characterAvatarColors(context, character);
+    final avatarText =
+        character?.avatarLabel ??
+        (line.speaker.trim().isEmpty
+            ? '?'
+            : line.speaker.trim().substring(0, 1));
 
     return Card(
       color: background,
@@ -1957,7 +1985,12 @@ class _EditorLineCardState extends State<_EditorLineCard> {
                   message: character == null
                       ? line.speaker
                       : '${character.displayName} · ${character.unitLabel} · ${character.assetName}',
-                  child: CircleAvatar(radius: 16, child: Text(avatarText)),
+                  child: CircleAvatar(
+                    radius: 16,
+                    backgroundColor: avatarColors.background,
+                    foregroundColor: avatarColors.foreground,
+                    child: Text(avatarText),
+                  ),
                 ),
                 const SizedBox(width: 8),
                 Container(
@@ -3447,12 +3480,17 @@ class _CharacterDirectoryDialogState extends State<_CharacterDirectoryDialog> {
                         itemCount: profiles.length,
                         itemBuilder: (context, index) {
                           final profile = profiles[index];
-                          final initial = profile.givenName.isEmpty
-                              ? '?'
-                              : profile.givenName.substring(0, 1);
+                          final avatarColors = _characterAvatarColors(
+                            context,
+                            profile,
+                          );
                           return ListTile(
                             dense: true,
-                            leading: CircleAvatar(child: Text(initial)),
+                            leading: CircleAvatar(
+                              backgroundColor: avatarColors.background,
+                              foregroundColor: avatarColors.foreground,
+                              child: Text(profile.avatarLabel),
+                            ),
                             title: Text(profile.displayName),
                             subtitle: Text(
                               '${profile.unitLabel}\n素材：${profile.assetName.isEmpty ? '未提供' : profile.assetName}',

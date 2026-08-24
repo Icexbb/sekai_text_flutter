@@ -21,6 +21,7 @@ void main() {
 
     final profile = directory.findBySpeaker('一歌');
     expect(profile?.displayName, '星乃一歌');
+    expect(profile?.avatarLabel, '一');
     expect(profile?.unitLabel, 'Leo/need');
     expect(profile?.assetName, '01ichika');
     expect(directory.findBySpeaker('ichika')?.id, 1);

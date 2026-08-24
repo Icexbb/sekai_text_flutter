@@ -162,6 +162,12 @@ class CharacterProfile {
 
   String get displayName => '$firstName$givenName'.trim();
 
+  String get avatarLabel {
+    final value = givenName.trim().isNotEmpty ? givenName.trim() : displayName;
+    if (value.isEmpty) return '?';
+    return String.fromCharCode(value.runes.first);
+  }
+
   String get unitLabel => switch (unit) {
     'light_sound' => 'Leo/need',
     'idol' => 'MORE MORE JUMP!',
