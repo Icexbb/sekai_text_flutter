@@ -547,6 +547,37 @@ void main() {
     );
   });
 
+  test('preserves SekaiTools action set metadata for area stories', () {
+    final catalog = StoryCatalog.fromJson(
+      events: const [],
+      eventStories: const [],
+      unitStories: const [],
+      specialStories: const [],
+      areas: [
+        {'id': 1, 'name': '宫殿'},
+      ],
+      actionSets: [
+        {
+          'id': 201,
+          'areaId': 1,
+          'scenarioId': 'area_talk_01',
+          'scriptId': 'script_201',
+          'actionSetType': 'normal',
+          'isNextGrade': true,
+          'archivePublishedAt': 1700000000,
+          'releaseConditionId': 42,
+        },
+      ],
+    );
+
+    final chapter = catalog.areaStories.single.chapters.single;
+    expect(chapter.scriptId, 'script_201');
+    expect(chapter.actionSetType, 'normal');
+    expect(chapter.isNextGrade, isTrue);
+    expect(chapter.archivePublishedAt, 1700000000);
+    expect(chapter.releaseConditionId, 42);
+  });
+
   test('round-trips a translation project snapshot', () {
     final script = ScriptDocument.fromJsonText('sample.json', '''
     {"TalkData":[{"WindowDisplayName":"一歌_01","Body":"こんにちは"}],"SpecialEffectData":[],"Snippets":[{"Action":1,"ReferenceIndex":0}]}

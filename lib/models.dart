@@ -751,6 +751,11 @@ class StoryChapter {
     this.areaId = 0,
     this.areaName = '',
     this.rarity = '',
+    this.scriptId = '',
+    this.actionSetType = '',
+    this.isNextGrade = false,
+    this.archivePublishedAt = 0,
+    this.releaseConditionId = 0,
   });
 
   final String id;
@@ -762,6 +767,11 @@ class StoryChapter {
   final int areaId;
   final String areaName;
   final String rarity;
+  final String scriptId;
+  final String actionSetType;
+  final bool isNextGrade;
+  final int archivePublishedAt;
+  final int releaseConditionId;
 }
 
 class StoryCollection {
@@ -1094,6 +1104,11 @@ class StoryCatalog {
           characterIds: characterIds,
           areaId: areaId,
           areaName: areaLabel,
+          scriptId: '${action['scriptId'] ?? ''}'.trim(),
+          actionSetType: '${action['actionSetType'] ?? ''}'.trim(),
+          isNextGrade: action['isNextGrade'] == true,
+          archivePublishedAt: _intValue(action['archivePublishedAt']),
+          releaseConditionId: _intValue(action['releaseConditionId']),
         ),
       );
     }
