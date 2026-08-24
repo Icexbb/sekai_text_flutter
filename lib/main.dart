@@ -1007,6 +1007,8 @@ class _DownloadPageState extends State<DownloadPage> {
   StoryCategory _category = StoryCategory.main;
   String? _collectionId;
   String? _chapterId;
+  DownloadCancellationToken? _downloadToken;
+  double? _downloadProgress;
 
   @override
   void initState() {
@@ -1087,14 +1089,21 @@ class _DownloadPageState extends State<DownloadPage> {
       setState(() => _message = '当前目录没有可下载的章节');
       return;
     }
+    final token = DownloadCancellationToken();
+    _downloadToken = token;
     setState(() {
       _downloading = true;
+      _downloadProgress = 0;
       _message = '正在下载：${chapter.title}';
     });
     try {
       final downloaded = await FileService.downloadText(
         url: chapter.url,
         fileName: chapter.fileName,
+        cancellationToken: token,
+        onProgress: (progress) {
+          if (mounted) setState(() => _downloadProgress = progress);
+        },
       );
       await _refreshFiles();
       final content = await File(downloaded.path).readAsString();
@@ -1102,10 +1111,27 @@ class _DownloadPageState extends State<DownloadPage> {
       widget.onScriptDownloaded(script);
       if (mounted) setState(() => _message = '已下载并打开：${chapter.title}');
     } catch (error) {
-      if (mounted) setState(() => _message = '章节下载失败：$error');
+      if (mounted) {
+        setState(
+          () => _message = error is DownloadCancelledException
+              ? '已取消章节下载'
+              : '章节下载失败：$error',
+        );
+      }
     } finally {
-      if (mounted) setState(() => _downloading = false);
+      if (mounted) {
+        setState(() {
+          _downloading = false;
+          _downloadToken = null;
+          _downloadProgress = null;
+        });
+      }
     }
+  }
+
+  void _cancelDownload() {
+    _downloadToken?.cancel();
+    if (mounted) setState(() => _message = '正在取消下载…');
   }
 
   Widget _buildCatalogCard(BuildContext context) {
@@ -1216,11 +1242,17 @@ class _DownloadPageState extends State<DownloadPage> {
                 ),
                 const SizedBox(height: 12),
                 FilledButton.icon(
-                  onPressed: _downloading || selectedChapter == null
+                  onPressed: _downloading
+                      ? _cancelDownload
+                      : selectedChapter == null
                       ? null
                       : _downloadChapter,
-                  icon: const Icon(Icons.download_for_offline_outlined),
-                  label: const Text('下载并打开章节'),
+                  icon: Icon(
+                    _downloading
+                        ? Icons.cancel_outlined
+                        : Icons.download_for_offline_outlined,
+                  ),
+                  label: Text(_downloading ? '取消下载' : '下载并打开章节'),
                 ),
               ],
             ],
@@ -1232,21 +1264,40 @@ class _DownloadPageState extends State<DownloadPage> {
 
   Future<void> _download() async {
     if (_urlController.text.trim().isEmpty) return;
+    final token = DownloadCancellationToken();
+    _downloadToken = token;
     setState(() {
       _downloading = true;
+      _downloadProgress = 0;
       _message = null;
     });
     try {
       final downloaded = await FileService.downloadText(
         url: _urlController.text,
         fileName: _nameController.text,
+        cancellationToken: token,
+        onProgress: (progress) {
+          if (mounted) setState(() => _downloadProgress = progress);
+        },
       );
       await _refreshFiles();
       setState(() => _message = '已保存到应用文档目录：${downloaded.name}');
     } catch (error) {
-      setState(() => _message = '下载失败：$error');
+      if (mounted) {
+        setState(
+          () => _message = error is DownloadCancelledException
+              ? '已取消下载'
+              : '下载失败：$error',
+        );
+      }
     } finally {
-      if (mounted) setState(() => _downloading = false);
+      if (mounted) {
+        setState(() {
+          _downloading = false;
+          _downloadToken = null;
+          _downloadProgress = null;
+        });
+      }
     }
   }
 
@@ -1266,6 +1317,17 @@ class _DownloadPageState extends State<DownloadPage> {
     padding: const EdgeInsets.fromLTRB(16, 20, 16, 28),
     children: [
       _buildCatalogCard(context),
+      if (_downloading) ...[
+        const SizedBox(height: 10),
+        LinearProgressIndicator(value: _downloadProgress),
+        const SizedBox(height: 4),
+        Text(
+          _downloadProgress == null
+              ? '下载中…'
+              : '下载中 ${(100 * _downloadProgress!).round()}%',
+          textAlign: TextAlign.center,
+        ),
+      ],
       const SizedBox(height: 18),
       Text(
         '自定义下载',
@@ -1293,14 +1355,9 @@ class _DownloadPageState extends State<DownloadPage> {
       ),
       const SizedBox(height: 12),
       FilledButton.icon(
-        onPressed: _downloading ? null : _download,
-        icon: _downloading
-            ? const SizedBox.square(
-                dimension: 18,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              )
-            : const Icon(Icons.download),
-        label: Text(_downloading ? '下载中…' : '下载并保存'),
+        onPressed: _downloading ? _cancelDownload : _download,
+        icon: Icon(_downloading ? Icons.cancel_outlined : Icons.download),
+        label: Text(_downloading ? '取消下载' : '下载并保存'),
       ),
       const SizedBox(height: 14),
       Wrap(

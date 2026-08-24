@@ -22,6 +22,21 @@ class DownloadedFile {
   final String path;
 }
 
+class DownloadCancellationToken {
+  bool _cancelled = false;
+
+  bool get isCancelled => _cancelled;
+
+  void cancel() => _cancelled = true;
+}
+
+class DownloadCancelledException implements Exception {
+  const DownloadCancelledException();
+
+  @override
+  String toString() => '下载已取消';
+}
+
 class FileService {
   static Future<PickedTextFile?> pickTextFile() async {
     final result = await FilePicker.platform.pickFiles(
@@ -72,10 +87,15 @@ class FileService {
   static Future<DownloadedFile> downloadText({
     required String url,
     String? fileName,
+    DownloadCancellationToken? cancellationToken,
+    void Function(double? progress)? onProgress,
   }) async {
     final uri = Uri.parse(url.trim());
-    final content = await fetchText(url);
-    final bytes = utf8.encode(content);
+    final bytes = await _fetchBytes(
+      url,
+      cancellationToken: cancellationToken,
+      onProgress: onProgress,
+    );
     final directory = await getApplicationDocumentsDirectory();
     final downloadDirectory = Directory('${directory.path}/downloads');
     await downloadDirectory.create(recursive: true);
@@ -88,7 +108,24 @@ class FileService {
     return DownloadedFile(name: safeName, path: path);
   }
 
-  static Future<String> fetchText(String url) async {
+  static Future<String> fetchText(
+    String url, {
+    DownloadCancellationToken? cancellationToken,
+    void Function(double? progress)? onProgress,
+  }) async {
+    final bytes = await _fetchBytes(
+      url,
+      cancellationToken: cancellationToken,
+      onProgress: onProgress,
+    );
+    return utf8.decode(bytes);
+  }
+
+  static Future<List<int>> _fetchBytes(
+    String url, {
+    DownloadCancellationToken? cancellationToken,
+    void Function(double? progress)? onProgress,
+  }) async {
     final uri = Uri.parse(url.trim());
     if (uri.scheme != 'http' && uri.scheme != 'https') {
       throw const FormatException('只支持 HTTP/HTTPS 下载地址');
@@ -105,11 +142,22 @@ class FileService {
       if (response.statusCode < 200 || response.statusCode >= 300) {
         throw HttpException('服务器返回 HTTP ${response.statusCode}');
       }
-      final bytes = await response.fold<List<int>>(<int>[], (buffer, chunk) {
-        buffer.addAll(chunk);
-        return buffer;
-      });
-      return utf8.decode(bytes);
+      final bytes = <int>[];
+      final total = response.contentLength;
+      onProgress?.call(total > 0 ? 0 : null);
+      await for (final chunk in response) {
+        if (cancellationToken?.isCancelled ?? false) {
+          throw const DownloadCancelledException();
+        }
+        bytes.addAll(chunk);
+        onProgress?.call(
+          total > 0 ? (bytes.length / total).clamp(0, 1).toDouble() : null,
+        );
+      }
+      if (cancellationToken?.isCancelled ?? false) {
+        throw const DownloadCancelledException();
+      }
+      return bytes;
     } finally {
       client.close(force: true);
     }
