@@ -42,6 +42,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: android-builds
+          if-no-files-found: error
           path: |
             build/app/outputs/flutter-apk/app-debug.apk
             build/app/outputs/bundle/release/app-release.aab
@@ -62,4 +63,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: ios-no-code-sign-build
+          if-no-files-found: error
           path: build/ios/iphoneos/Runner.app
