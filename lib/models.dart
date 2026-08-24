@@ -1222,6 +1222,9 @@ class TranslationDocument {
           line.proofread = false;
         } else {
           line.translation = '';
+          line.speakerTranslation = '';
+          line.mismatch = true;
+          line.proofread = false;
         }
         continue;
       }

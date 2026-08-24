@@ -284,6 +284,24 @@ void main() {
     expect(script.translationExtras, isEmpty);
   });
 
+  test('marks missing translation events as alignment problems', () {
+    final script = ScriptDocument.fromJsonText('missing.json', '''
+    {"TalkData":[
+      {"WindowDisplayName":"一歌_01","Body":"第一句"},
+      {"WindowDisplayName":"咲希_01","Body":"第二句"}
+    ],"SpecialEffectData":[],"Snippets":[
+      {"Action":1,"ReferenceIndex":0},
+      {"Action":1,"ReferenceIndex":1}
+    ]}
+    ''');
+
+    TranslationDocument.applyTo(script, '一歌：第一句。');
+    expect(script.lines.first.mismatch, isFalse);
+    expect(script.lines.last.translation, isEmpty);
+    expect(script.lines.last.mismatch, isTrue);
+    expect(script.lines.last.proofread, isFalse);
+  });
+
   test('keeps translated speaker names in the SekaiTools format', () {
     final script = ScriptDocument.fromJsonText('speaker.json', '''
     {"TalkData":[{"WindowDisplayName":"一歌_01","Body":"こんにちは"}],"SpecialEffectData":[],"Snippets":[{"Action":1,"ReferenceIndex":0}]}
