@@ -253,10 +253,21 @@ void main() {
     ]}
     ''');
 
-    TranslationDocument.applyTo(script, '一歌：第一句。\n一歌：错误顺序。');
+    TranslationDocument.applyTo(script, '一歌：第一句。\n错误场景行');
     expect(script.lines[0].mismatch, isFalse);
     expect(script.lines[1].mismatch, isTrue);
     expect(script.translationExtras, isEmpty);
+  });
+
+  test('keeps translated speaker names in the SekaiTools format', () {
+    final script = ScriptDocument.fromJsonText('speaker.json', '''
+    {"TalkData":[{"WindowDisplayName":"一歌_01","Body":"こんにちは"}],"SpecialEffectData":[],"Snippets":[{"Action":1,"ReferenceIndex":0}]}
+    ''');
+
+    TranslationDocument.applyTo(script, '星乃一歌：你好。');
+    expect(script.lines.single.mismatch, isFalse);
+    expect(script.lines.single.effectiveSpeaker, '星乃一歌');
+    expect(TranslationDocument.export(script), '星乃一歌：你好。');
   });
 
   test('supports inserting, merging and removing dialogue events', () {

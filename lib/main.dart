@@ -910,7 +910,8 @@ class _EditorPageState extends State<EditorPage> {
     return script.lines.where((line) {
       final matchesQuery =
           query.isEmpty ||
-          '${line.speaker} ${line.sourceText} ${line.translation}'
+          '${line.speaker} ${line.speakerTranslation} ${line.reference} '
+                  '${line.sourceText} ${line.translation}'
               .toLowerCase()
               .contains(query);
       final differs =
@@ -1663,6 +1664,9 @@ class _EditorLineCard extends StatelessWidget {
                 if (line.hasPartMismatch) const Chip(label: Text('分行不一致')),
                 if (line.mismatch) const Chip(label: Text('顺序不一致')),
                 if (isDifferent) const Chip(label: Text('有差异')),
+                if (line.hasSpeakerDifference) const Chip(label: Text('角色名译文')),
+                if (line.hasReferenceSpeakerDifference)
+                  const Chip(label: Text('参考角色名不同')),
                 if (line.closeWindow) const Chip(label: Text('结束对话框')),
                 if (line.shake) const Chip(label: Text('震动')),
                 if (line.effectType == 8) const Chip(label: Text('地点横幅')),
@@ -1673,7 +1677,7 @@ class _EditorLineCard extends StatelessWidget {
             if (line.reference.isNotEmpty) ...[
               const SizedBox(height: 8),
               Text(
-                '参考：${line.reference}',
+                '参考${line.referenceSpeaker.isEmpty ? '' : '（${line.referenceSpeaker}）'}：${line.reference}',
                 style: Theme.of(context).textTheme.bodySmall
                     ?.copyWith(color: colorScheme.onSurfaceVariant),
               ),

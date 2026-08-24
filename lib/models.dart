@@ -17,7 +17,9 @@ class StoryLine {
     this.effectType = 0,
     this.inserted = false,
     this.translation = '',
+    this.speakerTranslation = '',
     this.reference = '',
+    this.referenceSpeaker = '',
     this.mismatch = false,
     this.proofread = false,
   }) : voiceIds = List<String>.from(voiceIds ?? const []);
@@ -35,13 +37,28 @@ class StoryLine {
   final int effectType;
   final bool inserted;
   String translation;
+  String speakerTranslation;
   String reference;
+  String referenceSpeaker;
   bool mismatch;
   bool proofread;
 
   bool get isDialogue => kind == StoryLineKind.dialogue;
 
   String get label => isDialogue ? speaker : '场景';
+
+  String get effectiveSpeaker =>
+      speakerTranslation.trim().isEmpty ? speaker : speakerTranslation;
+
+  bool get hasSpeakerDifference =>
+      isDialogue &&
+      speakerTranslation.trim().isNotEmpty &&
+      speakerTranslation.trim() != speaker;
+
+  bool get hasReferenceSpeakerDifference =>
+      isDialogue &&
+      referenceSpeaker.trim().isNotEmpty &&
+      referenceSpeaker.trim() != effectiveSpeaker;
 
   List<String> get sourceParts => sourceText.split('\n');
 
@@ -53,7 +70,8 @@ class StoryLine {
   bool get hasPartMismatch => sourceParts.length != translationParts.length;
 
   bool get hasReferenceDifference =>
-      reference.isNotEmpty && reference != translation;
+      (reference.isNotEmpty && reference != translation) ||
+      hasReferenceSpeakerDifference;
 
   void setTranslationParts(List<String> parts) {
     translation = parts.join('\n');
@@ -73,7 +91,9 @@ class StoryLine {
     'effectType': effectType,
     'inserted': inserted,
     'translation': translation,
+    'speakerTranslation': speakerTranslation,
     'reference': reference,
+    'referenceSpeaker': referenceSpeaker,
     'mismatch': mismatch,
     'proofread': proofread,
   };
@@ -96,7 +116,9 @@ class StoryLine {
     effectType: _intValue(json['effectType']),
     inserted: json['inserted'] == true,
     translation: '${json['translation'] ?? ''}',
+    speakerTranslation: '${json['speakerTranslation'] ?? ''}',
     reference: '${json['reference'] ?? ''}',
+    referenceSpeaker: '${json['referenceSpeaker'] ?? ''}',
     mismatch: json['mismatch'] == true,
     proofread: json['proofread'] == true,
   );
@@ -247,8 +269,9 @@ class ScriptDocument {
   int clearTranslations() {
     var count = 0;
     for (final line in lines) {
-      if (line.translation.isNotEmpty) {
+      if (line.translation.isNotEmpty || line.speakerTranslation.isNotEmpty) {
         line.translation = '';
+        line.speakerTranslation = '';
         line.proofread = false;
         count++;
       }
@@ -1121,22 +1144,27 @@ class TranslationDocument {
       }
 
       final importedLine = imported[cursor++];
-      final expectedSpeaker = line.isDialogue ? line.speaker : '场景';
-      final speakerMatches = importedLine.speaker == expectedSpeaker;
+      final kindMatches = line.isDialogue
+          ? importedLine.speaker != '场景'
+          : importedLine.speaker == '场景';
       if (asReference) {
         line.reference = importedLine.text;
-        line.mismatch = !speakerMatches;
+        line.referenceSpeaker = line.isDialogue ? importedLine.speaker : '';
+        line.mismatch = !kindMatches;
         line.proofread =
             !line.mismatch &&
             line.reference.isNotEmpty &&
-            line.reference == line.translation;
+            line.reference == line.translation &&
+            !line.hasReferenceSpeakerDifference;
       } else {
         line.translation = importedLine.text;
-        line.mismatch = !speakerMatches;
+        line.speakerTranslation = line.isDialogue ? importedLine.speaker : '';
+        line.mismatch = !kindMatches;
         line.proofread =
             !line.mismatch &&
             line.reference.isNotEmpty &&
-            line.reference == line.translation;
+            line.reference == line.translation &&
+            !line.hasReferenceSpeakerDifference;
       }
     }
 
@@ -1157,6 +1185,7 @@ class TranslationDocument {
   static void adoptReference(StoryLine line) {
     if (line.reference.isEmpty) return;
     line.translation = line.reference;
+    line.speakerTranslation = line.referenceSpeaker;
     line.proofread = true;
     line.mismatch = false;
   }
@@ -1166,7 +1195,7 @@ class TranslationDocument {
     for (final line in script.lines) {
       final text = line.translation.replaceAll('\n', r'\N').trimRight();
       if (line.isDialogue) {
-        buffer.writeln('${line.speaker}：$text');
+        buffer.writeln('${line.effectiveSpeaker}：$text');
       } else {
         buffer.writeln(text);
       }
