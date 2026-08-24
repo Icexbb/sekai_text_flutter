@@ -230,4 +230,27 @@ void main() {
     expect(script.lines[3].mismatch, isTrue);
     expect(script.moveLines([script.lines[0]], -1), isFalse);
   });
+
+  test('validates dialogue punctuation without flagging scene punctuation', () {
+    final dialogue = StoryLine(
+      sourceIndex: 0,
+      kind: StoryLineKind.dialogue,
+      speaker: '一歌',
+      sourceText: '原文',
+      translation: '欸...真的吗?',
+    );
+    final dialogueMessages = validateLine(dialogue).messages.join('；');
+    expect(dialogueMessages, contains('中文省略号'));
+    expect(dialogueMessages, contains('中文标点'));
+    expect(dialogueMessages, contains('欸'));
+
+    final scene = StoryLine(
+      sourceIndex: 1,
+      kind: StoryLineKind.scene,
+      speaker: '场景',
+      sourceText: 'Scene',
+      translation: '地点名称',
+    );
+    expect(validateLine(scene).isValid, isTrue);
+  });
 }

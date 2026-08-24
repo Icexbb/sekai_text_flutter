@@ -892,6 +892,19 @@ LineCheck validateLine(StoryLine line) {
       if (line.isDialogue) messages.add('第 ${index + 1} 行为空');
       continue;
     }
+    if (!line.isDialogue) continue;
+    if (text.contains('...')) {
+      messages.add('第 ${index + 1} 行建议使用中文省略号“……”');
+    }
+    if (text.contains('(') || text.contains(')')) {
+      messages.add('第 ${index + 1} 行建议使用全角括号“（）”');
+    }
+    if (text.contains('?') || text.contains('!') || text.contains(',')) {
+      messages.add('第 ${index + 1} 行建议使用中文标点');
+    }
+    if (text.contains('欸')) {
+      messages.add('第 ${index + 1} 行建议将“欸”改为“诶”');
+    }
     final last = text.substring(text.length - 1);
     if (!normalEnd.contains(last) && !unusualEnd.contains(last)) {
       messages.add('第 ${index + 1} 行句尾缺少标点');
