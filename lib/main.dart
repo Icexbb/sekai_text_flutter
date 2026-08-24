@@ -441,14 +441,12 @@ class _EditorPageState extends State<EditorPage> {
               .toLowerCase()
               .contains(query);
       final differs =
-          !_onlyDiff ||
-          (line.reference.isNotEmpty && line.reference != line.translation) ||
-          line.mismatch;
+          !_onlyDiff || line.hasReferenceDifference || line.mismatch;
       final problem =
           !_onlyProblems ||
           !validateLine(line).isValid ||
           line.mismatch ||
-          (line.reference.isNotEmpty && line.reference != line.translation);
+          line.hasReferenceDifference;
       final scene = !_sceneOnly || !line.isDialogue;
       final speaker = _speakerFilter == null || line.speaker == _speakerFilter;
       return matchesQuery && differs && problem && scene && speaker;
@@ -469,7 +467,7 @@ class _EditorPageState extends State<EditorPage> {
     final problems = script.lines.where((line) {
       return !validateLine(line).isValid ||
           line.mismatch ||
-          (line.reference.isNotEmpty && line.reference != line.translation);
+          line.hasReferenceDifference;
     }).toList();
     if (problems.isEmpty) {
       setState(() => _message = '当前没有待处理问题');
@@ -494,6 +492,20 @@ class _EditorPageState extends State<EditorPage> {
     });
   }
 
+  void _confirmAllReference() {
+    final script = widget.script;
+    if (script == null) return;
+    var count = 0;
+    for (final line in script.lines) {
+      if (line.reference.isNotEmpty && !line.proofread) {
+        line.proofread = true;
+        count++;
+      }
+    }
+    widget.onEdited?.call(script);
+    setState(() => _message = count == 0 ? '没有待确认的参考行' : '已确认 $count 行');
+  }
+
   @override
   Widget build(BuildContext context) {
     final script = widget.script;
@@ -506,16 +518,19 @@ class _EditorPageState extends State<EditorPage> {
             .length ??
         0;
     final issueCount =
-        script?.lines
-            .where(
-              (line) =>
-                  !validateLine(line).isValid ||
-                  line.mismatch ||
-                  (line.reference.isNotEmpty &&
-                      line.reference != line.translation),
-            )
-            .length ??
-        0;
+        (script?.lines
+                .where(
+                  (line) =>
+                      !validateLine(line).isValid ||
+                      line.mismatch ||
+                      line.hasReferenceDifference,
+                )
+                .length ??
+            0) +
+        (script?.referenceExtras.length ?? 0) +
+        (script?.translationExtras.length ?? 0);
+    final proofreadCount =
+        script?.lines.where((line) => line.proofread).length ?? 0;
     return Column(
       children: [
         Padding(
@@ -589,11 +604,37 @@ class _EditorPageState extends State<EditorPage> {
             child: Align(
               alignment: Alignment.centerLeft,
               child: Text(
-                '共 ${script.lines.length} 行 · 已翻译 $translatedCount 行 · 问题 $issueCount 条',
+                '共 ${script.lines.length} 行 · 已翻译 $translatedCount 行 · 已确认 $proofreadCount 行 · 问题 $issueCount 条',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ),
           ),
+          if (script.referenceExtras.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: Card(
+                color: Theme.of(context).colorScheme.errorContainer,
+                child: ListTile(
+                  dense: true,
+                  leading: const Icon(Icons.warning_amber_outlined),
+                  title: Text('校对文件多出 ${script.referenceExtras.length} 行'),
+                  subtitle: Text(script.referenceExtras.take(2).join('\n')),
+                ),
+              ),
+            ),
+          if (script.translationExtras.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: Card(
+                color: Theme.of(context).colorScheme.tertiaryContainer,
+                child: ListTile(
+                  dense: true,
+                  leading: const Icon(Icons.info_outline),
+                  title: Text('当前译文多出 ${script.translationExtras.length} 行'),
+                  subtitle: Text(script.translationExtras.take(2).join('\n')),
+                ),
+              ),
+            ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
             child: TextField(
@@ -653,6 +694,12 @@ class _EditorPageState extends State<EditorPage> {
                   icon: const Icon(Icons.skip_next),
                   label: const Text('下一条问题'),
                 ),
+                if (script.lines.any((line) => line.reference.isNotEmpty))
+                  OutlinedButton.icon(
+                    onPressed: _confirmAllReference,
+                    icon: const Icon(Icons.done_all),
+                    label: const Text('全部确认'),
+                  ),
               ],
             ),
           ),
@@ -737,8 +784,7 @@ class _EditorLineCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final check = validateLine(line);
-    final isDifferent =
-        line.reference.isNotEmpty && line.reference != line.translation;
+    final isDifferent = line.hasReferenceDifference;
     final colorScheme = Theme.of(context).colorScheme;
     final background = line.mismatch
         ? colorScheme.errorContainer
@@ -787,9 +833,32 @@ class _EditorLineCard extends StatelessWidget {
                   ),
                 ),
                 const Spacer(),
+                if (line.reference.isNotEmpty)
+                  IconButton(
+                    tooltip: '采用参考译文',
+                    onPressed: () {
+                      TranslationDocument.adoptReference(line);
+                      onChanged();
+                    },
+                    icon: const Icon(Icons.copy_all_outlined),
+                  ),
+                if (line.reference.isNotEmpty)
+                  IconButton(
+                    tooltip: line.proofread ? '取消确认' : '确认此行',
+                    onPressed: () {
+                      line.proofread = !line.proofread;
+                      onChanged();
+                    },
+                    icon: Icon(
+                      line.proofread
+                          ? Icons.verified
+                          : Icons.check_circle_outline,
+                    ),
+                  ),
                 if (line.hasPartMismatch) const Chip(label: Text('分行不一致')),
                 if (line.mismatch) const Chip(label: Text('顺序不一致')),
                 if (isDifferent) const Chip(label: Text('有差异')),
+                if (line.proofread) const Chip(label: Text('已确认')),
               ],
             ),
             if (line.reference.isNotEmpty) ...[

@@ -110,4 +110,23 @@ void main() {
     expect(line.hasPartMismatch, isTrue);
     expect(validateLine(line).messages, contains('分行数与原文不一致'));
   });
+
+  test('tracks proofread state and extra reference lines', () {
+    final script = ScriptDocument.fromJsonText('sample.json', '''
+    {"TalkData":[{"WindowDisplayName":"一歌_01","Body":"こんにちは"}],"SpecialEffectData":[],"Snippets":[{"Action":1,"ReferenceIndex":0}]}
+    ''');
+
+    TranslationDocument.applyTo(
+      script,
+      '一歌：参考译文。\n一歌：多余的一行。',
+      asReference: true,
+    );
+    expect(script.lines.single.reference, '参考译文。');
+    expect(script.lines.single.proofread, isFalse);
+    expect(script.referenceExtras, ['一歌：多余的一行。']);
+
+    TranslationDocument.adoptReference(script.lines.single);
+    expect(script.lines.single.translation, '参考译文。');
+    expect(script.lines.single.proofread, isTrue);
+  });
 }

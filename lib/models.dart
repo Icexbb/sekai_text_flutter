@@ -11,6 +11,7 @@ class StoryLine {
     this.translation = '',
     this.reference = '',
     this.mismatch = false,
+    this.proofread = false,
   });
 
   final int sourceIndex;
@@ -20,6 +21,7 @@ class StoryLine {
   String translation;
   String reference;
   bool mismatch;
+  bool proofread;
 
   bool get isDialogue => kind == StoryLineKind.dialogue;
 
@@ -34,6 +36,9 @@ class StoryLine {
 
   bool get hasPartMismatch => sourceParts.length != translationParts.length;
 
+  bool get hasReferenceDifference =>
+      reference.isNotEmpty && reference != translation;
+
   void setTranslationParts(List<String> parts) {
     translation = parts.join('\n');
   }
@@ -46,6 +51,7 @@ class StoryLine {
     'translation': translation,
     'reference': reference,
     'mismatch': mismatch,
+    'proofread': proofread,
   };
 
   factory StoryLine.fromJson(Map<String, dynamic> json) => StoryLine(
@@ -58,15 +64,25 @@ class StoryLine {
     translation: '${json['translation'] ?? ''}',
     reference: '${json['reference'] ?? ''}',
     mismatch: json['mismatch'] == true,
+    proofread: json['proofread'] == true,
   );
 }
 
 class ScriptDocument {
-  ScriptDocument({required this.name, required this.lines, this.sourceJson});
+  ScriptDocument({
+    required this.name,
+    required this.lines,
+    this.sourceJson,
+    List<String>? referenceExtras,
+    List<String>? translationExtras,
+  }) : referenceExtras = referenceExtras ?? [],
+       translationExtras = translationExtras ?? [];
 
   final String name;
   final List<StoryLine> lines;
   final String? sourceJson;
+  final List<String> referenceExtras;
+  final List<String> translationExtras;
 
   factory ScriptDocument.fromJsonText(String name, String content) {
     final decoded = jsonDecode(content);
@@ -396,6 +412,8 @@ class ProjectSnapshot {
     'updatedAt': updatedAt.toIso8601String(),
     'sourceJson': script.sourceJson,
     'lines': script.lines.map((line) => line.toJson()).toList(),
+    'referenceExtras': script.referenceExtras,
+    'translationExtras': script.translationExtras,
   };
 
   factory ProjectSnapshot.fromJson(Map<String, dynamic> json) {
@@ -410,10 +428,18 @@ class ProjectSnapshot {
         : <StoryLine>[];
     final name = '${json['name'] ?? '未命名项目'}';
     final sourceJson = json['sourceJson'];
+    final referenceExtras = json['referenceExtras'] is List
+        ? List<String>.from(json['referenceExtras'])
+        : <String>[];
+    final translationExtras = json['translationExtras'] is List
+        ? List<String>.from(json['translationExtras'])
+        : <String>[];
     var script = ScriptDocument(
       name: name,
       lines: savedLines,
       sourceJson: sourceJson is String ? sourceJson : null,
+      referenceExtras: referenceExtras,
+      translationExtras: translationExtras,
     );
     if (savedLines.isEmpty && sourceJson is String && sourceJson.isNotEmpty) {
       script = ScriptDocument.fromJsonText(name, sourceJson);
@@ -474,6 +500,7 @@ class TranslationDocument {
   }) {
     final imported = parse(content);
     var cursor = 0;
+    final extras = <String>[];
     for (final line in script.lines) {
       var found = -1;
       for (var i = cursor; i < imported.length; i++) {
@@ -485,15 +512,53 @@ class TranslationDocument {
       }
       if (found < 0 && cursor < imported.length) found = cursor;
 
-      final value = found >= 0 ? imported[found].text : '';
-      if (asReference) {
-        line.reference = value;
-      } else {
-        line.translation = value;
+      if (found < 0) {
+        if (asReference) {
+          line.reference = '';
+          line.mismatch = true;
+          line.proofread = false;
+        } else {
+          line.translation = '';
+        }
+        continue;
       }
-      line.mismatch = found >= 0 && imported[found].speaker != line.speaker;
-      if (found >= 0) cursor = found + 1;
+
+      final importedLine = imported[found];
+      if (asReference) {
+        line.reference = importedLine.text;
+        line.mismatch = importedLine.speaker != line.speaker;
+        line.proofread =
+            !line.mismatch &&
+            line.reference.isNotEmpty &&
+            line.reference == line.translation;
+      } else {
+        line.translation = importedLine.text;
+        line.mismatch = false;
+        line.proofread =
+            line.reference.isNotEmpty && line.reference == line.translation;
+      }
+      cursor = found + 1;
     }
+
+    for (final extra in imported.skip(cursor)) {
+      extras.add('${extra.speaker}：${extra.text}');
+    }
+    if (asReference) {
+      script.referenceExtras
+        ..clear()
+        ..addAll(extras);
+    } else {
+      script.translationExtras
+        ..clear()
+        ..addAll(extras);
+    }
+  }
+
+  static void adoptReference(StoryLine line) {
+    if (line.reference.isEmpty) return;
+    line.translation = line.reference;
+    line.proofread = true;
+    line.mismatch = false;
   }
 
   static String export(ScriptDocument script) {
