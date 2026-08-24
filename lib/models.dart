@@ -279,6 +279,21 @@ class ScriptDocument {
     return count;
   }
 
+  int replaceSpeakerTranslations(String speaker, String value) {
+    final normalizedSpeaker = speaker.trim();
+    if (normalizedSpeaker.isEmpty) return 0;
+    final normalizedValue = value.trim();
+    var count = 0;
+    for (final line in lines) {
+      if (!line.isDialogue || line.speaker != normalizedSpeaker) continue;
+      if (line.speakerTranslation == normalizedValue) continue;
+      line.speakerTranslation = normalizedValue;
+      line.proofread = false;
+      count++;
+    }
+    return count;
+  }
+
   static int findOccurrences(String text, String query) {
     if (query.isEmpty) return 0;
     var count = 0;

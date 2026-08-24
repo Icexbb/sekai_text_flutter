@@ -295,6 +295,40 @@ void main() {
     expect(TranslationDocument.export(script), '星乃一歌：你好。');
   });
 
+  test('edits and synchronizes translated speaker names', () {
+    final script = ScriptDocument(
+      name: 'speakers.json',
+      lines: [
+        StoryLine(
+          sourceIndex: 0,
+          kind: StoryLineKind.dialogue,
+          speaker: '一歌',
+          sourceText: '第一句',
+        ),
+        StoryLine(
+          sourceIndex: 1,
+          kind: StoryLineKind.scene,
+          speaker: '场景',
+          sourceText: '教室',
+          translation: '教室',
+        ),
+        StoryLine(
+          sourceIndex: 2,
+          kind: StoryLineKind.dialogue,
+          speaker: '一歌',
+          sourceText: '第二句',
+          proofread: true,
+        ),
+      ],
+    );
+
+    expect(script.replaceSpeakerTranslations('一歌', '星乃一歌'), 2);
+    expect(script.lines[0].effectiveSpeaker, '星乃一歌');
+    expect(script.lines[2].effectiveSpeaker, '星乃一歌');
+    expect(script.lines[2].proofread, isFalse);
+    expect(TranslationDocument.export(script), '星乃一歌：\n教室\n星乃一歌：');
+  });
+
   test('does not hide an event mismatch when adopting a reference', () {
     final script = ScriptDocument.fromJsonText('mismatch.json', '''
     {"TalkData":[{"WindowDisplayName":"一歌_01","Body":"こんにちは"}],"SpecialEffectData":[],"Snippets":[{"Action":1,"ReferenceIndex":0}]}

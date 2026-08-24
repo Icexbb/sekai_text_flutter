@@ -1227,6 +1227,13 @@ class _EditorPageState extends State<EditorPage> {
           onMoveDown: () => _moveLine(line, 1),
           onPlayVoice: _playVoice,
           onEditStart: _recordHistory,
+          onSpeakerChanged: (value) {
+            final current = widget.script;
+            if (current == null) return;
+            current.replaceSpeakerTranslations(line.speaker, value);
+            setState(() {});
+            widget.onEdited?.call(current);
+          },
           onChanged: () {
             setState(() {});
             final current = widget.script;
@@ -1518,7 +1525,7 @@ class _SpeakerStat {
   int characters = 0;
 }
 
-class _EditorLineCard extends StatelessWidget {
+class _EditorLineCard extends StatefulWidget {
   const _EditorLineCard({
     required this.line,
     required this.character,
@@ -1531,6 +1538,7 @@ class _EditorLineCard extends StatelessWidget {
     required this.onMoveDown,
     required this.onPlayVoice,
     required this.onEditStart,
+    required this.onSpeakerChanged,
     super.key,
   });
 
@@ -1545,9 +1553,55 @@ class _EditorLineCard extends StatelessWidget {
   final VoidCallback onMoveDown;
   final ValueChanged<String> onPlayVoice;
   final VoidCallback onEditStart;
+  final ValueChanged<String> onSpeakerChanged;
+
+  @override
+  State<_EditorLineCard> createState() => _EditorLineCardState();
+}
+
+class _EditorLineCardState extends State<_EditorLineCard> {
+  late final TextEditingController _speakerController;
+
+  @override
+  void initState() {
+    super.initState();
+    _speakerController = TextEditingController(
+      text: widget.line.speakerTranslation,
+    );
+  }
+
+  @override
+  void didUpdateWidget(covariant _EditorLineCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final value = widget.line.speakerTranslation;
+    if (value != _speakerController.text) {
+      _speakerController.value = TextEditingValue(
+        text: value,
+        selection: TextSelection.collapsed(offset: value.length),
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _speakerController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final line = widget.line;
+    final character = widget.character;
+    final onChanged = widget.onChanged;
+    final isFocused = widget.isFocused;
+    final onInsertLine = widget.onInsertLine;
+    final onRemoveLine = widget.onRemoveLine;
+    final onMergeLine = widget.onMergeLine;
+    final onMoveUp = widget.onMoveUp;
+    final onMoveDown = widget.onMoveDown;
+    final onPlayVoice = widget.onPlayVoice;
+    final onEditStart = widget.onEditStart;
+    final onSpeakerChanged = widget.onSpeakerChanged;
     final check = validateLine(line);
     final isDifferent = line.hasReferenceDifference;
     final colorScheme = Theme.of(context).colorScheme;
@@ -1590,7 +1644,7 @@ class _EditorLineCard extends StatelessWidget {
                 Tooltip(
                   message: character == null
                       ? line.speaker
-                      : '${character!.displayName} · ${character!.unitLabel} · ${character!.assetName}',
+                      : '${character.displayName} · ${character.unitLabel} · ${character.assetName}',
                   child: CircleAvatar(radius: 16, child: Text(avatarText)),
                 ),
                 const SizedBox(width: 8),
@@ -1680,6 +1734,19 @@ class _EditorLineCard extends StatelessWidget {
                 '参考${line.referenceSpeaker.isEmpty ? '' : '（${line.referenceSpeaker}）'}：${line.reference}',
                 style: Theme.of(context).textTheme.bodySmall
                     ?.copyWith(color: colorScheme.onSurfaceVariant),
+              ),
+            ],
+            if (line.isDialogue) ...[
+              const SizedBox(height: 8),
+              TextFormField(
+                controller: _speakerController,
+                onTap: onEditStart,
+                onChanged: onSpeakerChanged,
+                decoration: InputDecoration(
+                  labelText: '角色译名（${line.speaker}）',
+                  hintText: line.speaker,
+                  prefixIcon: const Icon(Icons.badge_outlined),
+                ),
               ),
             ],
             const SizedBox(height: 10),
