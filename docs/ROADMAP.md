@@ -12,7 +12,7 @@
 
 ## 2. 当前状态
 
-当前基线提交：`8ab3776 build(platform): 开启 iOS 文件应用互操作`
+当前基线提交：`3879a3b feat(subtitle): 增加 Character2d 角色映射`
 
 已完成：
 
@@ -62,6 +62,7 @@
 - 按 SekaiTools 的 Snippets 顺序消费对白与地点效果，避免依赖不稳定的引用索引
 - 语音资源缓存、本地文件播放和角色首字母头像
 - 使用角色目录的 `modelName/assetName` 别名关联英文 `WindowDisplayName`
+- 按 `Character2dId` 回退关联角色资料，覆盖显示名不一致的对白
 - 编辑器校对标签可换行，适配窄屏和较大系统字体
 - 全局错误日志、Android/iOS CI 构建门禁
 - Android/iOS 正式显示名和包标识基础配置
