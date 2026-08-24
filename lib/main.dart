@@ -1306,7 +1306,9 @@ class _EditorPageState extends State<EditorPage> {
         child: _EditorLineCard(
           key: ValueKey('${script?.name}-${line.sourceIndex}'),
           line: line,
-          character: _characterDirectory?.findBySpeaker(line.speaker),
+          character:
+              _characterDirectory?.findBySpeaker(line.speaker) ??
+              _characterDirectory?.findByCharacter2dId(line.character2dId),
           isFocused: line.sourceIndex == _focusedSourceIndex,
           onInsertLine: () => _insertLineAfter(line),
           onRemoveLine: () => _removeLine(line),

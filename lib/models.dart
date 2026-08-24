@@ -137,6 +137,7 @@ class CharacterProfile {
     required this.modelName,
     required this.unit,
     required this.assetName,
+    this.character2dIds = const [],
   });
 
   final int id;
@@ -145,6 +146,7 @@ class CharacterProfile {
   final String modelName;
   final String unit;
   final String assetName;
+  final List<int> character2dIds;
 
   String get displayName => '$firstName$givenName'.trim();
 
@@ -169,6 +171,7 @@ class CharacterProfile {
   factory CharacterProfile.fromJson(
     Map<String, dynamic> json, {
     String assetName = '',
+    List<int> character2dIds = const [],
   }) => CharacterProfile(
     id: _intValue(json['id']),
     firstName: '${json['firstName'] ?? ''}'.trim(),
@@ -176,6 +179,7 @@ class CharacterProfile {
     modelName: '${json['modelName'] ?? ''}'.trim(),
     unit: '${json['unit'] ?? ''}'.trim(),
     assetName: assetName,
+    character2dIds: character2dIds,
   );
 
   static int _intValue(dynamic value) =>
@@ -200,15 +204,28 @@ class CharacterDirectory {
     return null;
   }
 
+  CharacterProfile? findByCharacter2dId(int character2dId) {
+    if (character2dId <= 0) return null;
+    for (final profile in profiles) {
+      if (profile.character2dIds.contains(character2dId)) return profile;
+    }
+    return null;
+  }
+
   factory CharacterDirectory.fromJson({
     required List<dynamic> gameCharacters,
     required List<dynamic> character2ds,
   }) {
     final assets = <int, String>{};
+    final character2dIds = <int, List<int>>{};
     for (final item in character2ds.whereType<Map>()) {
       final json = Map<String, dynamic>.from(item);
+      final character2dId = CharacterProfile._intValue(json['id']);
       final id = CharacterProfile._intValue(json['characterId']);
       final assetName = '${json['assetName'] ?? ''}'.trim();
+      if (character2dId > 0 && id > 0) {
+        character2dIds.putIfAbsent(id, () => []).add(character2dId);
+      }
       if (id > 0 && assetName.isNotEmpty && !assets.containsKey(id)) {
         assets[id] = assetName;
       }
@@ -218,7 +235,11 @@ class CharacterDirectory {
         .map((item) {
           final json = Map<String, dynamic>.from(item);
           final id = CharacterProfile._intValue(json['id']);
-          return CharacterProfile.fromJson(json, assetName: assets[id] ?? '');
+          return CharacterProfile.fromJson(
+            json,
+            assetName: assets[id] ?? '',
+            character2dIds: character2dIds[id] ?? const [],
+          );
         })
         .where((profile) => profile.id > 0 && profile.givenName.isNotEmpty)
         .toList();

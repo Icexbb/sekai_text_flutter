@@ -15,7 +15,7 @@ void main() {
         },
       ],
       character2ds: [
-        {'characterId': 1, 'assetName': '01ichika'},
+        {'id': 101, 'characterId': 1, 'assetName': '01ichika'},
       ],
     );
 
@@ -24,6 +24,7 @@ void main() {
     expect(profile?.unitLabel, 'Leo/need');
     expect(profile?.assetName, '01ichika');
     expect(directory.findBySpeaker('ichika')?.id, 1);
+    expect(directory.findByCharacter2dId(101)?.id, 1);
   });
 
   test('supports translation replacement, clearing and snapshot restore', () {
