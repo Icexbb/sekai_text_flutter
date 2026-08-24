@@ -1639,7 +1639,10 @@ class _EditorLineCardState extends State<_EditorLineCard> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
+            Wrap(
+              spacing: 4,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Tooltip(
                   message: character == null
@@ -1662,7 +1665,6 @@ class _EditorLineCardState extends State<_EditorLineCard> {
                     style: Theme.of(context).textTheme.labelLarge,
                   ),
                 ),
-                const Spacer(),
                 if (line.inserted)
                   const Chip(
                     avatar: Icon(Icons.add, size: 16),
