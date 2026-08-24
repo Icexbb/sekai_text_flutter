@@ -5,6 +5,8 @@ import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'models.dart';
+
 class PickedTextFile {
   const PickedTextFile({required this.name, required this.content});
 
@@ -54,6 +56,22 @@ class FileService {
     String? fileName,
   }) async {
     final uri = Uri.parse(url.trim());
+    final content = await fetchText(url);
+    final bytes = utf8.encode(content);
+    final directory = await getApplicationDocumentsDirectory();
+    final downloadDirectory = Directory('${directory.path}/downloads');
+    await downloadDirectory.create(recursive: true);
+    final safeName = _safeFileName(
+      fileName ??
+          (uri.pathSegments.isEmpty ? 'script.json' : uri.pathSegments.last),
+    );
+    final path = '${downloadDirectory.path}/$safeName';
+    await File(path).writeAsBytes(bytes, flush: true);
+    return DownloadedFile(name: safeName, path: path);
+  }
+
+  static Future<String> fetchText(String url) async {
+    final uri = Uri.parse(url.trim());
     if (uri.scheme != 'http' && uri.scheme != 'https') {
       throw const FormatException('只支持 HTTP/HTTPS 下载地址');
     }
@@ -73,16 +91,7 @@ class FileService {
         buffer.addAll(chunk);
         return buffer;
       });
-
-      final directory = await getApplicationDocumentsDirectory();
-      final downloadDirectory = Directory('${directory.path}/downloads');
-      await downloadDirectory.create(recursive: true);
-      final safeName = _safeFileName(
-        fileName ?? uri.pathSegments.lastOrNull ?? 'script.json',
-      );
-      final path = '${downloadDirectory.path}/$safeName';
-      await File(path).writeAsBytes(bytes, flush: true);
-      return DownloadedFile(name: safeName, path: path);
+      return utf8.decode(bytes);
     } finally {
       client.close(force: true);
     }
@@ -110,6 +119,63 @@ class FileService {
   }
 }
 
-extension _LastOrNull<T> on List<T> {
-  T? get lastOrNull => isEmpty ? null : last;
+class CatalogService {
+  static const _sources = <String, String>{
+    'events.json':
+        'https://sekai-world.github.io/sekai-master-db-diff/events.json',
+    'eventStories.json':
+        'https://sekai-world.github.io/sekai-master-db-diff/eventStories.json',
+    'unitStories.json':
+        'https://sekai-world.github.io/sekai-master-db-diff/unitStories.json',
+    'specialStories.json': 'https://sekai-world.github.io/sekai-master-db-diff/specialStories.json',
+  };
+
+  static Future<StoryCatalog> load({bool refresh = false}) async {
+    final values = <String, List<dynamic>>{};
+    for (final entry in _sources.entries) {
+      final text = await _loadSource(
+        name: entry.key,
+        url: entry.value,
+        refresh: refresh,
+      );
+      final decoded = jsonDecode(text);
+      if (decoded is! List) {
+        throw FormatException('${entry.key} 不是 JSON 数组');
+      }
+      values[entry.key] = decoded;
+    }
+
+    return StoryCatalog.fromJson(
+      events: values['events.json'] ?? const [],
+      eventStories: values['eventStories.json'] ?? const [],
+      unitStories: values['unitStories.json'] ?? const [],
+      specialStories: values['specialStories.json'] ?? const [],
+    );
+  }
+
+  static Future<String> _loadSource({
+    required String name,
+    required String url,
+    required bool refresh,
+  }) async {
+    final directory = await getApplicationDocumentsDirectory();
+    final cacheDirectory = Directory('${directory.path}/catalog');
+    await cacheDirectory.create(recursive: true);
+    final file = File('${cacheDirectory.path}/$name');
+
+    if (!refresh && await file.exists()) {
+      return file.readAsString();
+    }
+
+    try {
+      final content = await FileService.fetchText(url);
+      await file.writeAsString(content, flush: true);
+      return content;
+    } catch (error) {
+      if (await file.exists()) {
+        return file.readAsString();
+      }
+      throw Exception('无法加载 $name：$error');
+    }
+  }
 }

@@ -30,4 +30,52 @@ void main() {
     expect(TranslationDocument.export(script), '一歌：你好。');
     expect(validateLine(script.lines.single).isValid, isTrue);
   });
+
+  test('builds main, event and special story catalog entries', () {
+    final catalog = StoryCatalog.fromJson(
+      events: [
+        {'id': 7, 'name': '测试活动', 'assetbundleName': 'event_007'},
+      ],
+      eventStories: [
+        {
+          'id': 7,
+          'eventStoryEpisodes': [
+            {'title': '第一话', 'scenarioId': 'event_story_01'},
+          ],
+        },
+      ],
+      unitStories: [
+        {
+          'seq': 1,
+          'unit': 'light_sound',
+          'assetbundleName': 'unitstory_01',
+          'chapters': [
+            {
+              'episodes': [
+                {'title': '第 1 话', 'scenarioId': 'unit_story_01'},
+              ],
+            },
+          ],
+        },
+      ],
+      specialStories: [
+        {
+          'assetbundleName': 'special_01',
+          'episodes': [
+            {'title': '特别篇', 'scenarioId': 'special_story_01'},
+          ],
+        },
+      ],
+    );
+
+    expect(catalog.mainStories.single.title, 'Leo/need');
+    expect(
+      catalog.eventStories.single.chapters.single.url,
+      contains('/event_007/scenario/event_story_01.json'),
+    );
+    expect(
+      catalog.specialStories.single.chapters.single.fileName,
+      'specialStory_special_story_01.json',
+    );
+  });
 }

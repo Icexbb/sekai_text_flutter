@@ -551,6 +551,11 @@ class _DownloadPageState extends State<DownloadPage> {
   List<DownloadedFile> _files = const [];
   String? _message;
   bool _downloading = false;
+  bool _catalogLoading = false;
+  StoryCatalog? _catalog;
+  StoryCategory _category = StoryCategory.main;
+  String? _collectionId;
+  String? _chapterId;
 
   @override
   void initState() {
@@ -568,6 +573,210 @@ class _DownloadPageState extends State<DownloadPage> {
   Future<void> _refreshFiles() async {
     final files = await FileService.listDownloads();
     if (mounted) setState(() => _files = files);
+  }
+
+  List<StoryCollection> get _collections =>
+      _catalog?.forCategory(_category) ?? const <StoryCollection>[];
+
+  StoryCollection? get _selectedCollection {
+    for (final collection in _collections) {
+      if (collection.id == _collectionId) return collection;
+    }
+    return _collections.isEmpty ? null : _collections.first;
+  }
+
+  StoryChapter? get _selectedChapter {
+    final collection = _selectedCollection;
+    if (collection == null) return null;
+    for (final chapter in collection.chapters) {
+      if (chapter.id == _chapterId) return chapter;
+    }
+    return collection.chapters.isEmpty ? null : collection.chapters.first;
+  }
+
+  Future<void> _loadCatalog({bool refresh = false}) async {
+    setState(() {
+      _catalogLoading = true;
+      _message = refresh ? '正在刷新故事目录…' : '正在加载故事目录…';
+    });
+    try {
+      final catalog = await CatalogService.load(refresh: refresh);
+      final collections = catalog.forCategory(_category);
+      if (!mounted) return;
+      setState(() {
+        _catalog = catalog;
+        _collectionId = collections.isEmpty ? null : collections.first.id;
+        _chapterId = collections.isEmpty || collections.first.chapters.isEmpty
+            ? null
+            : collections.first.chapters.first.id;
+        _message = '故事目录已更新，共 ${collections.length} 个${_category.label}项目';
+      });
+    } catch (error) {
+      if (mounted) setState(() => _message = '故事目录加载失败：$error');
+    } finally {
+      if (mounted) setState(() => _catalogLoading = false);
+    }
+  }
+
+  void _selectCategory(StoryCategory category) {
+    final collections =
+        _catalog?.forCategory(category) ?? const <StoryCollection>[];
+    setState(() {
+      _category = category;
+      _collectionId = collections.isEmpty ? null : collections.first.id;
+      _chapterId = collections.isEmpty || collections.first.chapters.isEmpty
+          ? null
+          : collections.first.chapters.first.id;
+    });
+  }
+
+  Future<void> _downloadChapter() async {
+    final chapter = _selectedChapter;
+    if (chapter == null) {
+      setState(() => _message = '当前目录没有可下载的章节');
+      return;
+    }
+    setState(() {
+      _downloading = true;
+      _message = '正在下载：${chapter.title}';
+    });
+    try {
+      final downloaded = await FileService.downloadText(
+        url: chapter.url,
+        fileName: chapter.fileName,
+      );
+      await _refreshFiles();
+      final content = await File(downloaded.path).readAsString();
+      final script = ScriptDocument.fromJsonText(downloaded.name, content);
+      widget.onScriptDownloaded(script);
+      if (mounted) setState(() => _message = '已下载并打开：${chapter.title}');
+    } catch (error) {
+      if (mounted) setState(() => _message = '章节下载失败：$error');
+    } finally {
+      if (mounted) setState(() => _downloading = false);
+    }
+  }
+
+  Widget _buildCatalogCard(BuildContext context) {
+    final collections = _collections;
+    final selectedCollection = _selectedCollection;
+    final chapters = selectedCollection?.chapters ?? const <StoryChapter>[];
+    final selectedChapter = _selectedChapter;
+    final collectionValue = collections.any((item) => item.id == _collectionId)
+        ? _collectionId
+        : null;
+    final chapterValue = chapters.any((item) => item.id == _chapterId)
+        ? _chapterId
+        : null;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '故事目录',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+                IconButton(
+                  tooltip: '刷新目录',
+                  onPressed: _catalogLoading
+                      ? null
+                      : () => _loadCatalog(refresh: true),
+                  icon: const Icon(Icons.refresh),
+                ),
+              ],
+            ),
+            const Text('目录数据会缓存到应用私有目录，网络不可用时优先使用缓存。'),
+            const SizedBox(height: 12),
+            if (_catalogLoading) const LinearProgressIndicator(),
+            if (_catalog == null && !_catalogLoading)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: OutlinedButton.icon(
+                  onPressed: () => _loadCatalog(refresh: true),
+                  icon: const Icon(Icons.cloud_download_outlined),
+                  label: const Text('加载故事目录'),
+                ),
+              )
+            else if (!_catalogLoading && _catalog != null) ...[
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                children: StoryCategory.values
+                    .map(
+                      (category) => ChoiceChip(
+                        label: Text(category.label),
+                        selected: _category == category,
+                        onSelected: (_) => _selectCategory(category),
+                      ),
+                    )
+                    .toList(),
+              ),
+              const SizedBox(height: 12),
+              if (collections.isEmpty)
+                const Text('此类型暂无可用章节')
+              else ...[
+                DropdownButtonFormField<String>(
+                  key: ValueKey('collection-${_category.name}'),
+                  initialValue: collectionValue,
+                  isExpanded: true,
+                  decoration: const InputDecoration(labelText: '故事'),
+                  items: collections
+                      .map(
+                        (collection) => DropdownMenuItem<String>(
+                          value: collection.id,
+                          child: Text(collection.title),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (value) {
+                    final next = collections.firstWhere(
+                      (item) => item.id == value,
+                    );
+                    setState(() {
+                      _collectionId = next.id;
+                      _chapterId = next.chapters.isEmpty
+                          ? null
+                          : next.chapters.first.id;
+                    });
+                  },
+                ),
+                const SizedBox(height: 10),
+                DropdownButtonFormField<String>(
+                  key: ValueKey('chapter-$_collectionId'),
+                  initialValue: chapterValue,
+                  isExpanded: true,
+                  decoration: const InputDecoration(labelText: '章节'),
+                  items: chapters
+                      .map(
+                        (chapter) => DropdownMenuItem<String>(
+                          value: chapter.id,
+                          child: Text(chapter.title),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (value) => setState(() => _chapterId = value),
+                ),
+                const SizedBox(height: 12),
+                FilledButton.icon(
+                  onPressed: _downloading || selectedChapter == null
+                      ? null
+                      : _downloadChapter,
+                  icon: const Icon(Icons.download_for_offline_outlined),
+                  label: const Text('下载并打开章节'),
+                ),
+              ],
+            ],
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> _download() async {
@@ -605,8 +814,10 @@ class _DownloadPageState extends State<DownloadPage> {
   Widget build(BuildContext context) => ListView(
     padding: const EdgeInsets.fromLTRB(16, 20, 16, 28),
     children: [
+      _buildCatalogCard(context),
+      const SizedBox(height: 18),
       Text(
-        '下载剧本',
+        '自定义下载',
         style: Theme.of(context).textTheme.headlineSmall
             ?.copyWith(fontWeight: FontWeight.w700),
       ),

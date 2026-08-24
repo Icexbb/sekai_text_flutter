@@ -102,6 +102,231 @@ class ScriptDocument {
   }
 }
 
+enum StoryCategory { main, event, special }
+
+extension StoryCategoryLabel on StoryCategory {
+  String get label => switch (this) {
+    StoryCategory.main => '主线剧情',
+    StoryCategory.event => '活动剧情',
+    StoryCategory.special => '特殊剧情',
+  };
+}
+
+class StoryChapter {
+  const StoryChapter({
+    required this.id,
+    required this.title,
+    required this.assetName,
+    required this.url,
+    required this.fileName,
+  });
+
+  final String id;
+  final String title;
+  final String assetName;
+  final String url;
+  final String fileName;
+}
+
+class StoryCollection {
+  const StoryCollection({
+    required this.id,
+    required this.title,
+    required this.category,
+    required this.chapters,
+  });
+
+  final String id;
+  final String title;
+  final StoryCategory category;
+  final List<StoryChapter> chapters;
+}
+
+class StoryCatalog {
+  const StoryCatalog({
+    required this.mainStories,
+    required this.eventStories,
+    required this.specialStories,
+    required this.updatedAt,
+  });
+
+  final List<StoryCollection> mainStories;
+  final List<StoryCollection> eventStories;
+  final List<StoryCollection> specialStories;
+  final DateTime updatedAt;
+
+  List<StoryCollection> forCategory(StoryCategory category) =>
+      switch (category) {
+        StoryCategory.main => mainStories,
+        StoryCategory.event => eventStories,
+        StoryCategory.special => specialStories,
+      };
+
+  factory StoryCatalog.fromJson({
+    required List<dynamic> events,
+    required List<dynamic> eventStories,
+    required List<dynamic> unitStories,
+    required List<dynamic> specialStories,
+  }) {
+    final main = <StoryCollection>[];
+    final sortedUnits = _mapList(unitStories)
+      ..sort((a, b) => _intValue(a['seq']).compareTo(_intValue(b['seq'])));
+    for (final unit in sortedUnits) {
+      final unitName =
+          _unitNames['${unit['unit']}'] ?? '${unit['unit'] ?? '未知组合'}';
+      final assetName = '${unit['assetbundleName'] ?? unit['unit'] ?? ''}';
+      final chapters = <StoryChapter>[];
+      final chapterGroups = _mapList(unit['chapters']);
+      final episodes = chapterGroups.expand(
+        (group) => _mapList(group['episodes']),
+      );
+      for (final episode in episodes) {
+        final scenarioId = '${episode['scenarioId'] ?? ''}';
+        if (scenarioId.isEmpty) continue;
+        chapters.add(
+          _chapter(
+            id: 'main:$assetName:$scenarioId',
+            title: '${episode['title'] ?? scenarioId}',
+            assetName: assetName,
+            scenarioId: scenarioId,
+            baseUrl: 'https://assets.pjsek.ai/file/pjsekai-assets/startapp/scenario/unitstory',
+            pathPrefix: '$assetName-chapter',
+            prefix: 'mainStory',
+          ),
+        );
+      }
+      if (chapters.isNotEmpty) {
+        main.add(
+          StoryCollection(
+            id: 'main:$assetName',
+            title: unitName,
+            category: StoryCategory.main,
+            chapters: chapters,
+          ),
+        );
+      }
+    }
+
+    final eventMetadata = <String, Map<String, dynamic>>{
+      for (final event in _mapList(events)) '${event['id']}': event,
+    };
+    final eventStoriesById = <String, Map<String, dynamic>>{
+      for (final story in _mapList(eventStories)) '${story['id']}': story,
+    };
+    final activity = <StoryCollection>[];
+    for (final entry in eventMetadata.entries) {
+      final metadata = entry.value;
+      final story = eventStoriesById[entry.key];
+      final assetName = '${metadata['assetbundleName'] ?? ''}';
+      final chapters = <StoryChapter>[];
+      for (final episode in _mapList(story?['eventStoryEpisodes'])) {
+        final scenarioId = '${episode['scenarioId'] ?? ''}';
+        if (scenarioId.isEmpty || assetName.isEmpty) continue;
+        chapters.add(
+          _chapter(
+            id: 'event:$assetName:$scenarioId',
+            title: '${episode['title'] ?? scenarioId}',
+            assetName: assetName,
+            scenarioId: scenarioId,
+            baseUrl: 'https://assets.pjsek.ai/file/pjsekai-assets/ondemand/event_story',
+            pathPrefix: '$assetName/scenario',
+            prefix: 'eventStory',
+          ),
+        );
+      }
+      if (chapters.isNotEmpty) {
+        activity.add(
+          StoryCollection(
+            id: 'event:${entry.key}',
+            title: '${metadata['name'] ?? '活动 ${entry.key}'}',
+            category: StoryCategory.event,
+            chapters: chapters,
+          ),
+        );
+      }
+    }
+    activity.sort((a, b) => b.id.compareTo(a.id));
+
+    final specialChapters = <StoryChapter>[];
+    for (final story in _mapList(specialStories)) {
+      final parentAssetName = '${story['assetbundleName'] ?? ''}';
+      for (final episode in _mapList(story['episodes'])) {
+        final scenarioId = '${episode['scenarioId'] ?? ''}';
+        final assetName = '${episode['assetbundleName'] ?? parentAssetName}';
+        if (scenarioId.isEmpty || assetName.isEmpty) continue;
+        specialChapters.add(
+          _chapter(
+            id: 'special:$assetName:$scenarioId',
+            title: '${episode['title'] ?? scenarioId}',
+            assetName: assetName,
+            scenarioId: scenarioId,
+            baseUrl: 'https://assets.pjsek.ai/file/pjsekai-assets/startapp/scenario/special',
+            pathPrefix: assetName,
+            prefix: 'specialStory',
+          ),
+        );
+      }
+    }
+
+    return StoryCatalog(
+      mainStories: main,
+      eventStories: activity,
+      specialStories: specialChapters.isEmpty
+          ? const []
+          : [
+              StoryCollection(
+                id: 'special:all',
+                title: '特殊剧情',
+                category: StoryCategory.special,
+                chapters: specialChapters,
+              ),
+            ],
+      updatedAt: DateTime.now(),
+    );
+  }
+
+  static StoryChapter _chapter({
+    required String id,
+    required String title,
+    required String assetName,
+    required String scenarioId,
+    required String baseUrl,
+    required String pathPrefix,
+    required String prefix,
+  }) {
+    final fileName = '${prefix}_${scenarioId.replaceAll('/', '_')}.json';
+    return StoryChapter(
+      id: id,
+      title: title,
+      assetName: assetName,
+      url: '$baseUrl/$pathPrefix/$scenarioId.json',
+      fileName: fileName,
+    );
+  }
+
+  static List<Map<String, dynamic>> _mapList(dynamic value) {
+    if (value is! List) return <Map<String, dynamic>>[];
+    return value
+        .whereType<Map>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList();
+  }
+
+  static int _intValue(dynamic value) {
+    if (value is int) return value;
+    return int.tryParse('$value') ?? 0;
+  }
+
+  static const _unitNames = <String, String>{
+    'light_sound': 'Leo/need',
+    'idol': 'MORE MORE JUMP！',
+    'street': 'Vivid BAD SQUAD',
+    'theme_park': 'ワンダーランズ×ショウタイム',
+    'school_refusal': '25时、ナイトコードで。',
+    'piapro': 'VIRTUAL SINGER',
+  };
+}
+
 class ImportedTranslation {
   const ImportedTranslation({required this.speaker, required this.text});
 
