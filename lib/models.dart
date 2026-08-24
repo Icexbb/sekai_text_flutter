@@ -697,14 +697,24 @@ class ScriptDocument {
   }
 }
 
-enum StoryCategory { main, event, eventCard, card, area, special, greet }
+enum StoryCategory {
+  main,
+  event,
+  eventCard,
+  card,
+  specialCard,
+  area,
+  special,
+  greet,
+}
 
 extension StoryCategoryLabel on StoryCategory {
   String get label => switch (this) {
     StoryCategory.main => '主线剧情',
     StoryCategory.event => '活动剧情',
     StoryCategory.eventCard => '活动卡面',
-    StoryCategory.card => '角色剧情',
+    StoryCategory.card => '初始卡面',
+    StoryCategory.specialCard => '特殊卡面',
     StoryCategory.area => '地图对话',
     StoryCategory.special => '特殊剧情',
     StoryCategory.greet => '主界面语音',
@@ -880,6 +890,7 @@ class StoryCatalog {
     required this.specialStories,
     this.eventCardStories = const [],
     this.initialCardStories = const [],
+    this.specialCardStories = const [],
     this.areaStories = const [],
     this.greetStories = const [],
     this.greetTimeStories = const [],
@@ -892,6 +903,7 @@ class StoryCatalog {
   final List<StoryCollection> specialStories;
   final List<StoryCollection> eventCardStories;
   final List<StoryCollection> initialCardStories;
+  final List<StoryCollection> specialCardStories;
   final List<StoryCollection> areaStories;
   final List<StoryCollection> greetStories;
   final List<StoryCollection> greetTimeStories;
@@ -904,6 +916,7 @@ class StoryCatalog {
         StoryCategory.event => eventStories,
         StoryCategory.eventCard => eventCardStories,
         StoryCategory.card => initialCardStories,
+        StoryCategory.specialCard => specialCardStories,
         StoryCategory.area => areaStories,
         StoryCategory.special => specialStories,
         StoryCategory.greet => greetStories,
@@ -1108,8 +1121,66 @@ class StoryCatalog {
       (a, b) => _numericId(b.id).compareTo(_numericId(a.id)),
     );
 
+    final eventCardIds = <String>{
+      for (final cardsForEvent in cardsByEvent.values)
+        for (final card in cardsForEvent) '${card['id'] ?? ''}',
+    };
+    final cardRows = _mapList(cards);
+    final releaseTimes = cardRows
+        .where((card) => !eventCardIds.contains('${card['id'] ?? ''}'))
+        .map((card) => _intValue(card['releaseAt']))
+        .where((releaseAt) => releaseAt > 0)
+        .toList();
+    final initialReleaseAt = releaseTimes.isEmpty
+        ? 0
+        : releaseTimes.reduce((a, b) => a < b ? a : b);
+    final initialCardRows = <Map<String, dynamic>>[];
+    final specialCardsByRelease = <String, List<Map<String, dynamic>>>{};
+    for (final card in cardRows) {
+      final cardId = '${card['id'] ?? ''}';
+      if (cardId.isEmpty || eventCardIds.contains(cardId)) continue;
+      final releaseAt = _intValue(card['releaseAt']);
+      final isInitial = initialReleaseAt == 0 || releaseAt == initialReleaseAt;
+      if (isInitial) {
+        initialCardRows.add(card);
+        continue;
+      }
+      final releaseKey = releaseAt > 0 ? 'release:$releaseAt' : 'card:$cardId';
+      specialCardsByRelease.putIfAbsent(releaseKey, () => []).add(card);
+    }
+    final specialCardStories = <StoryCollection>[];
+    for (final entry in specialCardsByRelease.entries) {
+      final releaseAt = _intValue(entry.value.first['releaseAt']);
+      final birthday = entry.value.any(
+        (card) => '${card['cardRarityType'] ?? ''}' == 'rarity_birthday',
+      );
+      final chapters = <StoryChapter>[];
+      for (final card in entry.value) {
+        chapters.addAll(
+          _cardChapters(
+            card: card,
+            prefix: 'specialCard_${entry.key}',
+            episodes: episodesByCardId['${card['id']}'],
+            source: source,
+          ),
+        );
+      }
+      if (chapters.isEmpty) continue;
+      specialCardStories.add(
+        StoryCollection(
+          id: 'specialCard:${entry.key}',
+          title: '${birthday ? '生日卡面' : '特殊卡面'}${_releaseDateLabel(releaseAt)}',
+          category: StoryCategory.specialCard,
+          chapters: chapters,
+        ),
+      );
+    }
+    specialCardStories.sort(
+      (a, b) => _numericId(b.id).compareTo(_numericId(a.id)),
+    );
+
     final cardChaptersByCharacter = <int, List<StoryChapter>>{};
-    for (final card in _mapList(cards)) {
+    for (final card in initialCardRows) {
       if ('${card['assetbundleName'] ?? ''}'.isEmpty) continue;
       final characterId = _canonicalCharacterId(_intValue(card['characterId']));
       final chapters = _cardChapters(
@@ -1311,6 +1382,7 @@ class StoryCatalog {
       eventStories: activity,
       eventCardStories: eventCardStories,
       initialCardStories: initialCardStories,
+      specialCardStories: specialCardStories,
       areaStories: areaChapters.isEmpty
           ? const []
           : [
@@ -1369,20 +1441,36 @@ class StoryCatalog {
     final raw = row['publishedAt'];
     var value = _intValue(raw);
     if (value >= 100000000000) {
-      value = DateTime.fromMillisecondsSinceEpoch(value, isUtc: true).year;
+      value = DateTime.fromMillisecondsSinceEpoch(
+        value,
+        isUtc: true,
+      ).add(const Duration(hours: 9)).year;
     } else if (value >= 1000000000) {
       value = DateTime.fromMillisecondsSinceEpoch(
         value * 1000,
         isUtc: true,
-      ).year;
+      ).add(const Duration(hours: 9)).year;
     } else if (value < 1900 || value > 2100) {
       value = 0;
     }
     if (value > 0) return value;
     final parsed = DateTime.tryParse('${raw ?? ''}');
-    if (parsed != null) return parsed.toUtc().year;
+    if (parsed != null) {
+      return parsed.toUtc().add(const Duration(hours: 9)).year;
+    }
     final match = RegExp(r'(?:19|20)\d{2}').firstMatch(voice);
     return match == null ? 0 : int.tryParse(match.group(0)!) ?? 0;
+  }
+
+  static String _releaseDateLabel(int releaseAt) {
+    if (releaseAt <= 0) return '';
+    final date = DateTime.fromMillisecondsSinceEpoch(
+      releaseAt,
+      isUtc: true,
+    ).add(const Duration(hours: 9));
+    final month = date.month.toString().padLeft(2, '0');
+    final day = date.day.toString().padLeft(2, '0');
+    return ' · ${date.year}-$month-$day';
   }
 
   static _GreetGroupInfo _greetGroupInfo({

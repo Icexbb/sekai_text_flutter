@@ -253,6 +253,8 @@ void main() {
       ],
       cards: [
         {'id': 101, 'characterId': 1, 'assetbundleName': 'res001_no001'},
+        {'id': 102, 'characterId': 2, 'assetbundleName': 'res002_no001'},
+        {'id': 103, 'characterId': 3, 'assetbundleName': 'res003_no001'},
       ],
       cardEpisodes: [
         {
@@ -271,6 +273,8 @@ void main() {
           'scenarioId': '001001_ichika02',
           'assetbundleName': 'res001_no001',
         },
+        {'cardId': 102, 'seq': 1, 'scenarioId': 'saki_01'},
+        {'cardId': 103, 'seq': 1, 'scenarioId': 'honami_01'},
       ],
       eventCards: [
         {'eventId': 7, 'cardId': 101},
@@ -302,7 +306,7 @@ void main() {
       catalog.eventCardStories.single.chapters.first.url,
       contains('/res001_no001/001001_ichika01.asset'),
     );
-    expect(catalog.initialCardStories.single.chapters, hasLength(2));
+    expect(catalog.initialCardStories, hasLength(2));
     expect(
       catalog.areaStories.single.chapters.single.url,
       contains('/group2/area_talk_01.asset'),
@@ -491,9 +495,59 @@ void main() {
       catalog.initialCardStories.map((story) => story.title),
       containsAll(<String>['星乃一歌', '天马咲希']),
     );
-    expect(StoryCategory.card.label, '角色剧情');
+    expect(StoryCategory.card.label, '初始卡面');
     expect(StoryCatalog.characterLabel(6), '桐谷遥');
   });
+
+  test(
+    'separates initial and special card stories from official card metadata',
+    () {
+      final catalog = StoryCatalog.fromJson(
+        events: const [],
+        eventStories: const [],
+        unitStories: const [],
+        specialStories: const [],
+        cards: [
+          {
+            'id': 1,
+            'characterId': 1,
+            'cardRarityType': 'rarity_1',
+            'assetbundleName': 'res001_no001',
+            'releaseAt': 1601391600000,
+          },
+          {
+            'id': 2,
+            'characterId': 1,
+            'cardRarityType': 'rarity_4',
+            'assetbundleName': 'res001_no010',
+            'releaseAt': 1604062800000,
+          },
+          {
+            'id': 3,
+            'characterId': 2,
+            'cardRarityType': 'rarity_birthday',
+            'assetbundleName': 'res002_no011',
+            'releaseAt': 1606741200000,
+          },
+        ],
+        cardEpisodes: [
+          {'cardId': 1, 'seq': 1, 'scenarioId': 'initial_01'},
+          {'cardId': 2, 'seq': 1, 'scenarioId': 'special_01'},
+          {'cardId': 3, 'seq': 1, 'scenarioId': 'birthday_01'},
+        ],
+      );
+
+      expect(
+        catalog.initialCardStories.single.chapters.single.scenarioId,
+        'initial_01',
+      );
+      expect(catalog.specialCardStories, hasLength(2));
+      expect(
+        catalog.specialCardStories.map((story) => story.title),
+        containsAll(<String>['特殊卡面 · 2020-10-30', '生日卡面 · 2020-11-30']),
+      );
+    },
+  );
 
   test(
     'generates translatable main screen voice scripts from SekaiTools data',
