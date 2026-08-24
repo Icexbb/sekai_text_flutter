@@ -21,7 +21,10 @@ dart format lib test
 flutter analyze --no-pub
 flutter test --no-pub
 flutter build apk --debug --no-pub
+flutter build appbundle --release --no-pub
 ```
+
+未配置 `android/key.properties` 时，App Bundle 会使用 debug signing，仅用于验证 Release 编译和打包流程，不能直接提交应用商店。正式发布前必须配置发布者自己的签名密钥，并重新构建和保存校验值。
 
 Windows 环境不能完成 iOS Xcode 构建和签名验证。iOS 发布前需在 macOS 上执行：
 
