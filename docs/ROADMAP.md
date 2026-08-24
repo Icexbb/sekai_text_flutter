@@ -12,7 +12,7 @@
 
 ## 2. 当前状态
 
-当前基线提交：`82bb376 build(release): 替换 Android 与 iOS 应用图标`
+当前基线提交：`e31f76e feat(download): 增加故事目录搜索`
 
 已完成：
 
@@ -36,6 +36,7 @@
 - `AGENT.md` 协作及 Git 提交规范
 - 主线、活动、特殊剧情、活动卡面、按角色分组的角色剧情和地图对话目录
 - 参考 SekaiTools 加载 `worldBlooms.json`，支持活动类型、角色、地图地点和卡面稀有度筛选
+- 故事目录按故事或章节标题搜索，并与分类筛选联动
 - 使用官方 `cardEpisodes.json` 还原卡面剧情的真实章节 ID、标题和下载地址
 - 目录缓存、应用私有文件缓存、下载进度、取消和离线回退
 - 参考 SekaiTools 的数据源模板，支持 Sekai Best 与 Haruki NEO，并按来源隔离目录缓存
