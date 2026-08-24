@@ -23,6 +23,7 @@
 - [x] 实现 `systemLive2ds` 主界面语音按角色/时间浏览、生成可翻译 GameScript 和语音播放。
 - [x] 实现 Sekai Best / Haruki NEO 数据源、自定义 URL 下载、来源隔离缓存和离线回退。
 - [x] 实现断点/重试下载、后台任务、暂停/继续/取消/清理、批量队列、通知和启动恢复。
+- [x] 已下载文件支持作为剧本、译文或校对参考使用，并支持校验路径后单独删除，提交 `8d483b6`。
 - [x] 实现 Android/iOS 外部 JSON/TXT/ASSET 文件入口；Android 单文件、多文件、ClipData、无附件纯文本分享。
 - [x] 实现角色目录、头像回退、主题设置、缓存清理、隐私/发布文档。
 - [x] 实现可持久化移动端文字大小设置（较小/标准/较大/特大），提交 `776defb`。
@@ -30,11 +31,12 @@
 ## 当前已验证项
 
 - [x] `flutter analyze --no-pub` 通过。
-- [x] `flutter test --no-pub` 通过，当前 57 项测试。
+- [x] `flutter test --no-pub` 通过，当前 58 项测试。
 - [x] `dart format --output=none --set-exit-if-changed lib test tooling` 通过。
 - [x] `dart tooling/check_platform_contracts.dart` 通过。
 - [x] `dart tooling/check_version.dart` 通过，版本 `1.0.0+1`。
 - [x] Android Debug APK 构建成功。
+- [x] 下载文件删除功能变更后的 Android Debug APK 构建成功。
 - [x] Android Release AAB 构建成功；当前未配置正式发布签名，仅验证构建。
 - [x] Android 模拟器真实目录、卡面分类、章节下载/解析、纯文本分享、外部 JSON、项目快照和主界面语音流程已验证。
 - [x] Android 模拟器文字大小选择及重启恢复已验证。
@@ -70,3 +72,4 @@
 
 - `2026-08-24`：完成主界面语音按时间浏览、Android 多文件分享、初始/特殊卡面目录和移动端文字大小设置；对应提交见 `git log`。
 - `2026-08-24`：完成 Android 模拟器真实目录/下载/导入/卡面分类/文字设置持久化复核；iOS 静态契约已核对，真机验收待 macOS。
+- `2026-08-24`：完成已下载文件单独删除及路径安全校验；测试增至 58 项，Android Debug 构建通过，提交 `8d483b6`。
