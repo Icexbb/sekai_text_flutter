@@ -27,4 +27,19 @@ void main() {
       'https://storage.sekai.best/sekai-jp-assets/sound/scenario/voice/wl_piapro_02_06_001.mp3',
     );
   });
+
+  test('keeps queued task metadata available for batch downloads', () {
+    final task = DownloadTaskRecord(
+      id: 'batch-1',
+      url: 'https://example.com/one.json',
+      fileName: 'one.json',
+      title: '第一章',
+      status: DownloadTaskStatus.queued,
+      updatedAt: DateTime(2026, 1, 1),
+    );
+    final restored = DownloadTaskRecord.fromJson(task.toJson());
+    expect(restored.status, DownloadTaskStatus.queued);
+    expect(restored.title, '第一章');
+    expect(restored.fileName, 'one.json');
+  });
 }

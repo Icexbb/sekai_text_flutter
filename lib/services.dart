@@ -509,6 +509,16 @@ class BackgroundDownloadService {
     }
   }
 
+  static Future<bool> enqueue(DownloadTaskRecord task) async {
+    await initialize();
+    final existing = await _downloader.database.recordForId(task.id);
+    if (existing != null && existing.status.isNotFinalState) return true;
+    if (existing != null) {
+      await _downloader.database.deleteRecordWithId(task.id);
+    }
+    return _downloader.enqueue(_taskFor(task));
+  }
+
   static Future<DownloadedFile> _waitForExisting(
     bd.DownloadTask task, {
     DownloadCancellationToken? cancellationToken,
@@ -640,6 +650,29 @@ class DownloadTaskService {
     }
   }
 
+  static Future<bool> enqueueInBackground(DownloadTaskRecord task) async {
+    task.status = DownloadTaskStatus.queued;
+    task.error = null;
+    task.updatedAt = DateTime.now();
+    await _update(task);
+    try {
+      final accepted = await BackgroundDownloadService.enqueue(task);
+      if (!accepted) {
+        task.status = DownloadTaskStatus.failed;
+        task.error = '系统未接受后台下载任务';
+        task.updatedAt = DateTime.now();
+        await _update(task);
+      }
+      return accepted;
+    } catch (error) {
+      task.status = DownloadTaskStatus.failed;
+      task.error = '$error';
+      task.updatedAt = DateTime.now();
+      await _update(task);
+      return false;
+    }
+  }
+
   static Future<void> resumePending() async {
     if (_resuming) return;
     _resuming = true;
@@ -678,7 +711,7 @@ class DownloadTaskService {
     final task = matching.isEmpty ? null : matching.first;
     if (task == null) return;
     task.status = switch (status) {
-      bd.TaskStatus.enqueued ||
+      bd.TaskStatus.enqueued => DownloadTaskStatus.queued,
       bd.TaskStatus.running ||
       bd.TaskStatus.waitingToRetry => DownloadTaskStatus.downloading,
       bd.TaskStatus.complete => DownloadTaskStatus.completed,

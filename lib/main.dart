@@ -1552,6 +1552,40 @@ class _DownloadPageState extends State<DownloadPage> {
     );
   }
 
+  Future<void> _downloadAllChapters() async {
+    final collection = _selectedCollection;
+    if (collection == null || collection.chapters.isEmpty) {
+      setState(() => _message = '当前故事没有可下载章节');
+      return;
+    }
+    final existing = await DownloadTaskService.list();
+    var added = 0;
+    var skipped = 0;
+    for (final chapter in collection.chapters) {
+      final previous = existing.where(
+        (task) => task.url == chapter.url && task.fileName == chapter.fileName,
+      );
+      final task = previous.isEmpty
+          ? await DownloadTaskService.enqueue(
+              url: chapter.url,
+              fileName: chapter.fileName,
+              title: chapter.title,
+            )
+          : previous.first;
+      if (task.status == DownloadTaskStatus.completed) {
+        skipped++;
+        continue;
+      }
+      if (await DownloadTaskService.enqueueInBackground(task)) {
+        added++;
+      }
+    }
+    await _refreshTasks();
+    if (mounted) {
+      setState(() => _message = '已加入 $added 个后台下载任务，跳过 $skipped 个已完成章节');
+    }
+  }
+
   void _cancelDownload() {
     _downloadToken?.cancel();
     final task = _activeTask;
@@ -1749,6 +1783,13 @@ class _DownloadPageState extends State<DownloadPage> {
                   ),
                   label: Text(_downloading ? '取消下载' : '下载并打开章节'),
                 ),
+                if (selectedCollection != null &&
+                    selectedCollection.chapters.length > 1)
+                  OutlinedButton.icon(
+                    onPressed: _downloading ? null : _downloadAllChapters,
+                    icon: const Icon(Icons.playlist_add),
+                    label: const Text('下载当前故事全部章节'),
+                  ),
               ],
             ],
           ],
