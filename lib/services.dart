@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 
 import 'models.dart';
 
@@ -48,6 +49,23 @@ class FileService {
       type: FileType.custom,
       allowedExtensions: ['txt'],
       bytes: Uint8List.fromList(utf8.encode(content)),
+    );
+  }
+
+  static Future<void> shareTextFile({
+    required String fileName,
+    required String content,
+  }) async {
+    await Share.shareXFiles(
+      [
+        XFile.fromData(
+          Uint8List.fromList(utf8.encode(content)),
+          name: fileName,
+          mimeType: 'text/plain',
+        ),
+      ],
+      subject: fileName,
+      text: 'Sekai Text 翻译文件：$fileName',
     );
   }
 

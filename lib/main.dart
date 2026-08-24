@@ -432,6 +432,23 @@ class _EditorPageState extends State<EditorPage> {
     if (mounted) setState(() => _message = path == null ? '已取消导出' : '已导出翻译文件');
   }
 
+  Future<void> _share() async {
+    final script = widget.script;
+    if (script == null) {
+      setState(() => _message = '请先加载剧本 JSON');
+      return;
+    }
+    try {
+      await FileService.shareTextFile(
+        fileName: '${script.name.replaceAll(RegExp(r'\.json$'), '')}_zh.txt',
+        content: TranslationDocument.export(script),
+      );
+      if (mounted) setState(() => _message = '已打开系统分享面板');
+    } catch (error) {
+      if (mounted) setState(() => _message = '分享失败：$error');
+    }
+  }
+
   List<StoryLine> _visibleLines(ScriptDocument script) {
     final query = _search.trim().toLowerCase();
     return script.lines.where((line) {
@@ -553,6 +570,11 @@ class _EditorPageState extends State<EditorPage> {
                 onPressed: _busy ? null : _export,
                 tooltip: '导出',
                 icon: const Icon(Icons.file_download_outlined),
+              ),
+              IconButton(
+                onPressed: _busy ? null : _share,
+                tooltip: '分享',
+                icon: const Icon(Icons.share_outlined),
               ),
             ],
           ),
