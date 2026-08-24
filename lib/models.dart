@@ -874,7 +874,7 @@ class StoryCatalog {
         );
       }
     }
-    activity.sort((a, b) => b.id.compareTo(a.id));
+    activity.sort((a, b) => _numericId(b.id).compareTo(_numericId(a.id)));
 
     final specialChapters = <StoryChapter>[];
     for (final story in _mapList(specialStories)) {
@@ -943,7 +943,9 @@ class StoryCatalog {
         );
       }
     }
-    eventCardStories.sort((a, b) => b.id.compareTo(a.id));
+    eventCardStories.sort(
+      (a, b) => _numericId(b.id).compareTo(_numericId(a.id)),
+    );
 
     final cardChaptersByCharacter = <int, List<StoryChapter>>{};
     for (final card in _mapList(cards)) {
@@ -972,7 +974,7 @@ class StoryCatalog {
               ),
             )
             .toList()
-          ..sort((a, b) => a.id.compareTo(b.id));
+          ..sort((a, b) => _numericId(a.id).compareTo(_numericId(b.id)));
 
     final areaNames = <int, String>{};
     for (final area in _mapList(areas)) {
@@ -1029,6 +1031,7 @@ class StoryCatalog {
         ),
       );
     }
+    areaChapters.sort((a, b) => _numericId(a.id).compareTo(_numericId(b.id)));
 
     return StoryCatalog(
       mainStories: main,
@@ -1130,6 +1133,11 @@ class StoryCatalog {
   static int _intValue(dynamic value) {
     if (value is int) return value;
     return int.tryParse('$value') ?? 0;
+  }
+
+  static int _numericId(String value) {
+    final match = RegExp(r':(\d+)').firstMatch(value);
+    return int.tryParse(match?.group(1) ?? '') ?? 0;
   }
 
   static int _canonicalCharacterId(int id) => id >= 27 && id <= 31 ? 21 : id;

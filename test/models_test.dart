@@ -274,6 +274,44 @@ void main() {
     );
   });
 
+  test('sorts numeric story and area IDs instead of string IDs', () {
+    final catalog = StoryCatalog.fromJson(
+      events: [
+        {'id': 2, 'name': '活动 2', 'assetbundleName': 'event_2'},
+        {'id': 10, 'name': '活动 10', 'assetbundleName': 'event_10'},
+      ],
+      eventStories: [
+        {
+          'id': 2,
+          'eventStoryEpisodes': [
+            {'scenarioId': 'episode_01'},
+          ],
+        },
+        {
+          'id': 10,
+          'eventStoryEpisodes': [
+            {'scenarioId': 'episode_01'},
+          ],
+        },
+      ],
+      unitStories: const [],
+      specialStories: const [],
+      actionSets: [
+        {'id': 1002, 'areaId': 1, 'scenarioId': 'area_02'},
+        {'id': 201, 'areaId': 1, 'scenarioId': 'area_01'},
+      ],
+    );
+
+    expect(catalog.eventStories.map((story) => story.id), [
+      'event:10',
+      'event:2',
+    ]);
+    expect(catalog.areaStories.single.chapters.map((chapter) => chapter.id), [
+      'area:201:area_01',
+      'area:1002:area_02',
+    ]);
+  });
+
   test('keeps SekaiTools event filters and World Bloom characters', () {
     final catalog = StoryCatalog.fromJson(
       events: [
