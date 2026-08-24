@@ -518,6 +518,7 @@ class StoryCatalog {
     List<dynamic> cards = const [],
     List<dynamic> eventCards = const [],
     List<dynamic> actionSets = const [],
+    List<dynamic> cardEpisodes = const [],
   }) {
     final main = <StoryCollection>[];
     final sortedUnits = _mapList(unitStories)
@@ -622,6 +623,13 @@ class StoryCatalog {
     final cardsById = <String, Map<String, dynamic>>{
       for (final card in _mapList(cards)) '${card['id']}': card,
     };
+    final episodesByCardId = <String, List<Map<String, dynamic>>>{};
+    for (final episode in _mapList(cardEpisodes)) {
+      final cardId = '${episode['cardId'] ?? ''}';
+      if (cardId.isNotEmpty) {
+        episodesByCardId.putIfAbsent(cardId, () => []).add(episode);
+      }
+    }
     final cardsByEvent = <String, List<Map<String, dynamic>>>{};
     for (final link in _mapList(eventCards)) {
       final eventId = '${link['eventId'] ?? ''}';
@@ -637,7 +645,11 @@ class StoryCatalog {
       final chapters = <StoryChapter>[];
       for (final card in entry.value) {
         chapters.addAll(
-          _cardChapters(card: card, prefix: 'eventCard_${entry.key}'),
+          _cardChapters(
+            card: card,
+            prefix: 'eventCard_${entry.key}',
+            episodes: episodesByCardId['${card['id']}'],
+          ),
         );
       }
       if (chapters.isNotEmpty) {
@@ -656,7 +668,13 @@ class StoryCatalog {
     final initialCardChapters = <StoryChapter>[];
     for (final card in _mapList(cards)) {
       if ('${card['assetbundleName'] ?? ''}'.isEmpty) continue;
-      initialCardChapters.addAll(_cardChapters(card: card, prefix: 'card'));
+      initialCardChapters.addAll(
+        _cardChapters(
+          card: card,
+          prefix: 'card',
+          episodes: episodesByCardId['${card['id']}'],
+        ),
+      );
     }
     final initialCardStories = initialCardChapters.isEmpty
         ? const <StoryCollection>[]
@@ -741,6 +759,7 @@ class StoryCatalog {
   static List<StoryChapter> _cardChapters({
     required Map<String, dynamic> card,
     required String prefix,
+    List<Map<String, dynamic>>? episodes,
   }) {
     final cardId = '${card['id'] ?? ''}';
     final characterId = _intValue(card['characterId']);
@@ -751,6 +770,30 @@ class StoryCatalog {
         : assetName.padLeft(3, '0');
     final character = _characterNames[characterId] ?? 'character$characterId';
     final charId = characterId.toString().padLeft(3, '0');
+    if (episodes != null && episodes.isNotEmpty) {
+      final sortedEpisodes = List<Map<String, dynamic>>.from(episodes)
+        ..sort((a, b) => _intValue(a['seq']).compareTo(_intValue(b['seq'])));
+      return [
+        for (final episode in sortedEpisodes)
+          () {
+            final scenarioId = '${episode['scenarioId'] ?? ''}'.trim();
+            final episodeAsset = '${episode['assetbundleName'] ?? assetName}'
+                .trim();
+            if (scenarioId.isEmpty || episodeAsset.isEmpty) {
+              return null;
+            }
+            return StoryChapter(
+              id: '$prefix:$cardId:$scenarioId',
+              title: '${episode['title'] ?? '$character $scenarioId'}',
+              assetName: episodeAsset,
+              url:
+                  'https://assets.pjsek.ai/file/pjsekai-assets/startapp/character/member/$episodeAsset/$scenarioId.json',
+              fileName:
+                  '${prefix}_${cardId}_${scenarioId.replaceAll('/', '_')}.json',
+            );
+          }(),
+      ].whereType<StoryChapter>().toList();
+    }
     return [
       for (var episode = 1; episode <= 2; episode++)
         () {

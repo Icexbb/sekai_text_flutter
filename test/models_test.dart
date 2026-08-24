@@ -120,6 +120,24 @@ void main() {
       cards: [
         {'id': 101, 'characterId': 1, 'assetbundleName': 'res001_no001'},
       ],
+      cardEpisodes: [
+        {
+          'id': 1,
+          'seq': 1,
+          'cardId': 101,
+          'title': '前篇',
+          'scenarioId': '001001_ichika01',
+          'assetbundleName': 'res001_no001',
+        },
+        {
+          'id': 2,
+          'seq': 2,
+          'cardId': 101,
+          'title': '后篇',
+          'scenarioId': '001001_ichika02',
+          'assetbundleName': 'res001_no001',
+        },
+      ],
       eventCards: [
         {'eventId': 7, 'cardId': 101},
       ],
@@ -138,6 +156,10 @@ void main() {
       'specialStory_special_story_01.json',
     );
     expect(catalog.eventCardStories.single.chapters, hasLength(2));
+    expect(
+      catalog.eventCardStories.single.chapters.first.url,
+      contains('/res001_no001/001001_ichika01.json'),
+    );
     expect(catalog.initialCardStories.single.chapters, hasLength(2));
     expect(
       catalog.areaStories.single.chapters.single.url,

@@ -832,6 +832,8 @@ class CatalogService {
     'specialStories.json': 'https://sekai-world.github.io/sekai-master-db-diff/specialStories.json',
     'cards.json':
         'https://sekai-world.github.io/sekai-master-db-diff/cards.json',
+    'cardEpisodes.json':
+        'https://sekai-world.github.io/sekai-master-db-diff/cardEpisodes.json',
     'eventCards.json':
         'https://sekai-world.github.io/sekai-master-db-diff/eventCards.json',
     'actionSets.json':
@@ -861,6 +863,7 @@ class CatalogService {
       cards: values['cards.json'] ?? const [],
       eventCards: values['eventCards.json'] ?? const [],
       actionSets: values['actionSets.json'] ?? const [],
+      cardEpisodes: values['cardEpisodes.json'] ?? const [],
     );
   }
 
