@@ -1186,8 +1186,7 @@ class TranslationDocument {
     if (line.reference.isEmpty) return;
     line.translation = line.reference;
     line.speakerTranslation = line.referenceSpeaker;
-    line.proofread = true;
-    line.mismatch = false;
+    line.proofread = !line.mismatch && !line.hasReferenceSpeakerDifference;
   }
 
   static String export(ScriptDocument script) {

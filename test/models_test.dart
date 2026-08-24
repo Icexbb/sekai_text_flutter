@@ -270,6 +270,18 @@ void main() {
     expect(TranslationDocument.export(script), '星乃一歌：你好。');
   });
 
+  test('does not hide an event mismatch when adopting a reference', () {
+    final script = ScriptDocument.fromJsonText('mismatch.json', '''
+    {"TalkData":[{"WindowDisplayName":"一歌_01","Body":"こんにちは"}],"SpecialEffectData":[],"Snippets":[{"Action":1,"ReferenceIndex":0}]}
+    ''');
+    TranslationDocument.applyTo(script, '场景：错误类型。', asReference: true);
+
+    TranslationDocument.adoptReference(script.lines.single);
+    expect(script.lines.single.translation, '错误类型。');
+    expect(script.lines.single.mismatch, isTrue);
+    expect(script.lines.single.proofread, isFalse);
+  });
+
   test('supports inserting, merging and removing dialogue events', () {
     final script = ScriptDocument.fromJsonText('sample.json', '''
     {"TalkData":[
