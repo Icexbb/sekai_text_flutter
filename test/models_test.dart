@@ -672,6 +672,25 @@ void main() {
     expect(script.lines.single.proofread, isTrue);
   });
 
+  test('clears reference text without changing the current translation', () {
+    final script = ScriptDocument.fromJsonText('sample.json', '''
+    {"TalkData":[{"WindowDisplayName":"一歌_01","Body":"こんにちは"}],"SpecialEffectData":[],"Snippets":[{"Action":1,"ReferenceIndex":0}]}
+    ''');
+    script.lines.single.translation = '当前译文。';
+    TranslationDocument.applyTo(
+      script,
+      '星乃一歌：参考译文。\n一歌：多余参考。',
+      asReference: true,
+    );
+
+    expect(script.clearReferences(), 2);
+    expect(script.lines.single.translation, '当前译文。');
+    expect(script.lines.single.reference, isEmpty);
+    expect(script.lines.single.referenceSpeaker, isEmpty);
+    expect(script.lines.single.proofread, isFalse);
+    expect(script.referenceExtras, isEmpty);
+  });
+
   test('keeps translation imports aligned to GameScript event order', () {
     final script = ScriptDocument.fromJsonText('order.json', '''
     {"TalkData":[

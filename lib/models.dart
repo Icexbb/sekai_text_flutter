@@ -310,6 +310,20 @@ class ScriptDocument {
     return count;
   }
 
+  int clearReferences() {
+    var count = 0;
+    for (final line in lines) {
+      if (line.reference.isEmpty && line.referenceSpeaker.isEmpty) continue;
+      line.reference = '';
+      line.referenceSpeaker = '';
+      line.proofread = false;
+      count++;
+    }
+    count += referenceExtras.length;
+    referenceExtras.clear();
+    return count;
+  }
+
   int fillSourceTranslations() {
     var count = 0;
     for (final line in lines) {
