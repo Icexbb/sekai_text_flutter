@@ -2512,9 +2512,11 @@ class _DownloadPageState extends State<DownloadPage> {
           if (mounted) setState(() => _downloadProgress = progress);
         },
       );
+      if (!mounted) return;
       await _refreshFiles();
       if (openScript) {
         final content = await File(downloaded.path).readAsString();
+        if (!mounted) return;
         final script = ScriptDocument.fromJsonText(downloaded.name, content);
         widget.onScriptDownloaded(script);
       }
@@ -2949,6 +2951,7 @@ class _DownloadPageState extends State<DownloadPage> {
   Future<void> _openDownloaded(DownloadedFile downloaded) async {
     try {
       final content = await File(downloaded.path).readAsString();
+      if (!mounted) return;
       final script = ScriptDocument.fromJsonText(downloaded.name, content);
       widget.onScriptDownloaded(script);
       if (mounted) setState(() => _message = '已打开 ${downloaded.name}');
