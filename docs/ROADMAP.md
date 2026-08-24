@@ -12,7 +12,7 @@
 
 ## 2. 当前状态
 
-当前基线提交：`9b1dd69 feat(download): 增加故事目录筛选与World Bloom元数据`
+当前基线提交：`82bb376 build(release): 替换 Android 与 iOS 应用图标`
 
 已完成：
 
@@ -57,6 +57,7 @@
 - 编辑器校对标签可换行，适配窄屏和较大系统字体
 - 全局错误日志、Android/iOS CI 构建门禁
 - Android/iOS 正式显示名和包标识基础配置
+- Android/iOS 应用图标资源及 Windows 可复现生成脚本
 - iOS CocoaPods 构建入口和 iOS 15.0 部署目标
 - Android 可选发布签名配置和密钥示例
 
@@ -208,7 +209,7 @@ feat(platform): 完善 Android 与 iOS 文件和下载体验
 
 ### 阶段六：发布准备
 
-当前状态：已完成显示名、Android/iOS 包标识、iOS CocoaPods 构建入口、Android 可选签名配置、错误日志、CI 构建门禁和发布文档；实际证书、iOS 签名与商店发布仍需发布者环境。
+当前状态：已完成显示名、Android/iOS 包标识、应用图标、iOS CocoaPods 构建入口、Android 可选签名配置、错误日志、CI 构建门禁和发布文档；实际证书、iOS 签名与商店发布仍需发布者环境。
 
 目标：形成可发布、可维护的移动应用。
 
