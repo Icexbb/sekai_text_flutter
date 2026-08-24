@@ -12,7 +12,7 @@
 
 ## 2. 当前状态
 
-当前基线提交：`3879a3b feat(subtitle): 增加 Character2d 角色映射`
+当前基线提交：`61634e9 fix(download): 校验并恢复目录缓存`
 
 已完成：
 
