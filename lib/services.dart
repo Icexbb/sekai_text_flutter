@@ -180,6 +180,14 @@ class FileService {
     return files;
   }
 
+  static Future<void> clearCaches() async {
+    final directory = await getApplicationDocumentsDirectory();
+    for (final name in ['downloads', 'catalog']) {
+      final cache = Directory('${directory.path}/$name');
+      if (await cache.exists()) await cache.delete(recursive: true);
+    }
+  }
+
   static String _safeFileName(String value) {
     final name = value.trim().isEmpty ? 'script.json' : value.trim();
     return name.replaceAll(RegExp(r'[<>:"/\\|?*]'), '_');

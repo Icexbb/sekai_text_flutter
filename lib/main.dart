@@ -1518,6 +1518,32 @@ class SettingsPage extends StatelessWidget {
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode> onThemeModeChanged;
 
+  Future<void> _clearCaches(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('清理下载缓存？'),
+        content: const Text('会删除已下载剧本和故事目录缓存，不会删除当前项目。'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('清理'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    await FileService.clearCaches();
+    if (context.mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('下载和目录缓存已清理')));
+    }
+  }
+
   @override
   Widget build(BuildContext context) => ListView(
     padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
@@ -1538,6 +1564,14 @@ class SettingsPage extends StatelessWidget {
           value: themeMode == ThemeMode.dark,
           onChanged: (enabled) =>
               onThemeModeChanged(enabled ? ThemeMode.dark : ThemeMode.light),
+        ),
+      ),
+      Card(
+        child: ListTile(
+          leading: const Icon(Icons.cleaning_services_outlined),
+          title: const Text('清理下载缓存'),
+          subtitle: const Text('删除剧本下载和故事目录缓存，保留本地翻译项目'),
+          onTap: () => _clearCaches(context),
         ),
       ),
       const Card(
