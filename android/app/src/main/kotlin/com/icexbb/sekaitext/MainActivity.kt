@@ -47,12 +47,33 @@ class MainActivity : FlutterActivity() {
 
     private fun handleIncomingIntent(intent: Intent?) {
         if (intent == null) return
-        val uri = when (intent.action) {
-            Intent.ACTION_VIEW -> intent.data
-            Intent.ACTION_SEND -> intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
-            else -> null
-        } ?: return
-        copyIncomingFile(uri)
+        when (intent.action) {
+            Intent.ACTION_VIEW -> intent.data?.let(::copyIncomingFile)
+            Intent.ACTION_SEND -> {
+                val uri = intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
+                if (uri != null) {
+                    copyIncomingFile(uri)
+                } else {
+                    intent.getStringExtra(Intent.EXTRA_TEXT)?.let(::copyIncomingText)
+                }
+            }
+        }
+    }
+
+    private fun copyIncomingText(text: String) {
+        val directory = File(cacheDir, "incoming")
+        if (!directory.exists() && !directory.mkdirs()) return
+        val targetDirectory = File(directory, UUID.randomUUID().toString())
+        if (!targetDirectory.mkdirs()) return
+        val target = File(targetDirectory, "incoming.txt")
+        try {
+            target.writeText(text, Charsets.UTF_8)
+        } catch (_: Exception) {
+            targetDirectory.deleteRecursively()
+            return
+        }
+
+        deliverIncomingFile(target)
     }
 
     private fun copyIncomingFile(uri: Uri) {
