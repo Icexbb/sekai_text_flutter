@@ -2153,12 +2153,16 @@ class _DownloadPageState extends State<DownloadPage> {
 
   Future<void> _download() async {
     if (_urlController.text.trim().isEmpty) return;
-    final task = await _taskFor(
-      url: _urlController.text,
-      fileName: _nameController.text,
-      title: '自定义下载',
-    );
-    await _runTask(task, successMessage: '已保存到应用文档目录：${task.fileName}');
+    try {
+      final task = await _taskFor(
+        url: _urlController.text,
+        fileName: _nameController.text,
+        title: '自定义下载',
+      );
+      await _runTask(task, successMessage: '已保存到应用文档目录：${task.fileName}');
+    } catch (error) {
+      if (mounted) setState(() => _message = '下载地址无效：$error');
+    }
   }
 
   Future<void> _resumeTask(DownloadTaskRecord task) async {
@@ -2208,7 +2212,7 @@ class _DownloadPageState extends State<DownloadPage> {
             ?.copyWith(fontWeight: FontWeight.w700),
       ),
       const SizedBox(height: 6),
-      const Text('输入任意可访问的 JSON 地址，文件会保存到应用私有目录。'),
+      const Text('输入可访问的 JSON、.asset 或 TXT 地址；iOS 需要使用 HTTPS。文件会保存到应用私有目录。'),
       const SizedBox(height: 18),
       TextField(
         controller: _urlController,

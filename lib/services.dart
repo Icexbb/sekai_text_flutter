@@ -43,10 +43,21 @@ class DownloadCancelledException implements Exception {
 class FileService {
   static String sanitizeFileName(String value) => _safeFileName(value);
 
+  static Uri validateUrl(String value) {
+    final uri = Uri.parse(value.trim());
+    if (uri.scheme != 'http' && uri.scheme != 'https') {
+      throw const FormatException('只支持 HTTP/HTTPS 下载地址');
+    }
+    if (Platform.isIOS && uri.scheme != 'https') {
+      throw const FormatException('iOS 仅支持 HTTPS 下载地址');
+    }
+    return uri;
+  }
+
   static Future<PickedTextFile?> pickTextFile() async {
     final result = await FilePicker.platform.pickFiles(
       type: FileType.custom,
-      allowedExtensions: ['json', 'txt'],
+      allowedExtensions: ['json', 'asset', 'txt'],
       withData: true,
     );
     if (result == null || result.files.isEmpty) return null;
@@ -110,7 +121,7 @@ class FileService {
     DownloadCancellationToken? cancellationToken,
     void Function(double? progress)? onProgress,
   }) async {
-    final uri = Uri.parse(url.trim());
+    final uri = validateUrl(url);
     final directory = await getApplicationDocumentsDirectory();
     final downloadDirectory = Directory('${directory.path}/downloads');
     await downloadDirectory.create(recursive: true);
@@ -162,10 +173,7 @@ class FileService {
     DownloadCancellationToken? cancellationToken,
     void Function(double? progress)? onProgress,
   }) async {
-    final uri = Uri.parse(url.trim());
-    if (uri.scheme != 'http' && uri.scheme != 'https') {
-      throw const FormatException('只支持 HTTP/HTTPS 下载地址');
-    }
+    final uri = validateUrl(url);
     if (cancellationToken?.isCancelled ?? false) {
       throw const DownloadCancelledException();
     }
@@ -244,10 +252,7 @@ class FileService {
     DownloadCancellationToken? cancellationToken,
     void Function(double? progress)? onProgress,
   }) async {
-    final uri = Uri.parse(url.trim());
-    if (uri.scheme != 'http' && uri.scheme != 'https') {
-      throw const FormatException('只支持 HTTP/HTTPS 下载地址');
-    }
+    final uri = validateUrl(url);
 
     final client = HttpClient()
       ..connectionTimeout = const Duration(seconds: 15);
@@ -612,6 +617,7 @@ class DownloadTaskService {
     required String fileName,
     required String title,
   }) async {
+    FileService.validateUrl(url);
     final task = DownloadTaskRecord(
       id: DateTime.now().microsecondsSinceEpoch.toString(),
       url: url.trim(),

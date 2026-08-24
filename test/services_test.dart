@@ -49,4 +49,15 @@ void main() {
       'chapter_01_story.json',
     );
   });
+
+  test('accepts web download URLs and rejects unsupported schemes', () {
+    expect(
+      FileService.validateUrl('https://example.com/story.asset').scheme,
+      'https',
+    );
+    expect(
+      () => FileService.validateUrl('file:///tmp/story.asset'),
+      throwsA(isA<FormatException>()),
+    );
+  });
 }
