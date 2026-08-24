@@ -8,16 +8,18 @@ class StoryLine {
     required this.kind,
     required this.speaker,
     required this.sourceText,
+    List<String>? voiceIds,
     this.translation = '',
     this.reference = '',
     this.mismatch = false,
     this.proofread = false,
-  });
+  }) : voiceIds = voiceIds ?? const [];
 
   final int sourceIndex;
   final StoryLineKind kind;
   final String speaker;
   final String sourceText;
+  final List<String> voiceIds;
   String translation;
   String reference;
   bool mismatch;
@@ -48,6 +50,7 @@ class StoryLine {
     'kind': kind.name,
     'speaker': speaker,
     'sourceText': sourceText,
+    'voiceIds': voiceIds,
     'translation': translation,
     'reference': reference,
     'mismatch': mismatch,
@@ -61,6 +64,9 @@ class StoryLine {
         : StoryLineKind.dialogue,
     speaker: '${json['speaker'] ?? ''}',
     sourceText: '${json['sourceText'] ?? ''}',
+    voiceIds: json['voiceIds'] is List
+        ? (json['voiceIds'] as List).map((item) => '$item').toList()
+        : const [],
     translation: '${json['translation'] ?? ''}',
     reference: '${json['reference'] ?? ''}',
     mismatch: json['mismatch'] == true,
@@ -115,6 +121,7 @@ class ScriptDocument {
             kind: StoryLineKind.dialogue,
             speaker: speaker.isEmpty ? '未知角色' : speaker,
             sourceText: '${talk['Body'] ?? ''}'.trimRight(),
+            voiceIds: _voiceIds(talk['Voices']),
           ),
         );
       } else if (action == 6) {
@@ -151,6 +158,15 @@ class ScriptDocument {
   static int _intValue(dynamic value) {
     if (value is int) return value;
     return int.tryParse('$value') ?? 0;
+  }
+
+  static List<String> _voiceIds(dynamic value) {
+    if (value is! List) return const [];
+    return value
+        .whereType<Map>()
+        .map((voice) => '${voice['VoiceId'] ?? ''}'.trim())
+        .where((voice) => voice.isNotEmpty)
+        .toList();
   }
 }
 

@@ -6,7 +6,7 @@ void main() {
   test('parses GameScript snippets in source order', () {
     const json = '''
     {
-      "TalkData": [{"WindowDisplayName":"ichika_01","Body":"こんにちは"}],
+      "TalkData": [{"WindowDisplayName":"ichika_01","Body":"こんにちは","Voices":[{"VoiceId":"voice_001"}]}],
       "SpecialEffectData": [{"EffectType":8,"StringVal":"教室"}],
       "Snippets": [
         {"Action":6,"ReferenceIndex":0},
@@ -18,6 +18,7 @@ void main() {
     final script = ScriptDocument.fromJsonText('sample.json', json);
     expect(script.lines.map((line) => line.label), ['场景', 'ichika']);
     expect(script.lines.first.sourceText, '教室');
+    expect(script.lines.last.voiceIds, ['voice_001']);
   });
 
   test('imports and exports PRSK-style translation text', () {

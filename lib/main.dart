@@ -947,6 +947,11 @@ class _EditorLineCard extends StatelessWidget {
                   ),
                 ),
                 const Spacer(),
+                if (line.voiceIds.isNotEmpty)
+                  Chip(
+                    avatar: const Icon(Icons.volume_up_outlined, size: 16),
+                    label: Text('语音 ${line.voiceIds.length}'),
+                  ),
                 if (line.reference.isNotEmpty)
                   IconButton(
                     tooltip: '采用参考译文',
