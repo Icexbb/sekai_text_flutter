@@ -8,17 +8,18 @@
 故事目录 → 下载剧本 → 加载剧本 → 翻译编辑 → 导入校对稿 → 差异校对 → 导出译文
 ```
 
-`SekaiTools` 和 `PRSK_Editor` 仅作为数据格式、功能行为和兼容性的参考。Flutter 应用重新设计移动端架构和交互，不直接复制参考项目的代码或桌面 UI。
+`SekaiTools` 是主要参考，优先用于 GameScript 数据结构、事件顺序和数据组织；`PRSK_Editor` 仅作为翻译/校对交互的备用参考。Flutter 应用重新设计移动端架构和交互，不直接复制参考项目的代码或桌面 UI。
 
 ## 2. 当前状态
 
-当前基线提交：`920d8b2 docs(asset): 更新角色目录说明`
+当前基线提交：`79b8d56 feat(subtitle): 保留 GameScript 事件元数据`
 
 已完成：
 
 - Flutter Android/iOS 工程基础结构
 - GameScript JSON 剧本解析
 - 角色、场景和 `Snippets` 顺序还原
+- 保留 SekaiTools GameScript 的窗口名、结束标记、角色/2D 角色标识、震动和地点效果元数据
 - 翻译文本导入与 UTF-8 导出
 - 逐行翻译编辑
 - 校对参考文件导入和差异筛选

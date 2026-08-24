@@ -2,7 +2,7 @@
 
 面向 Android 和 iOS 的 Project Sekai 剧本下载、翻译与校对工具。
 
-SekaiTools 与 PRSK_Editor 仅用于了解 GameScript JSON、翻译文本和校对行为；本项目使用 Flutter 重新实现移动端界面与数据层，不复制参考项目代码。
+本项目主要参考 SekaiTools 的 GameScript 数据结构、事件顺序和数据组织方式，并以 PRSK_Editor 作为翻译/校对交互的备用参考；本项目使用 Flutter 重新实现移动端界面与数据层，不复制参考项目代码。
 
 ## 当前能力
 
