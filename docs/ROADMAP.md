@@ -12,7 +12,7 @@
 
 ## 2. 当前状态
 
-当前基线提交：`158ae2c feat(subtitle): 增加对白标点规范工具`
+当前基线提交：`9b1dd69 feat(download): 增加故事目录筛选与World Bloom元数据`
 
 已完成：
 
@@ -35,6 +35,7 @@
 - 模型、格式转换和界面测试
 - `AGENT.md` 协作及 Git 提交规范
 - 主线、活动、特殊剧情、活动卡面、按角色分组的角色剧情和地图对话目录
+- 参考 SekaiTools 加载 `worldBlooms.json`，支持活动类型、角色、地图地点和卡面稀有度筛选
 - 使用官方 `cardEpisodes.json` 还原卡面剧情的真实章节 ID、标题和下载地址
 - 目录缓存、应用私有文件缓存、下载进度、取消和离线回退
 - 参考 SekaiTools 的数据源模板，支持 Sekai Best 与 Haruki NEO，并按来源隔离目录缓存
