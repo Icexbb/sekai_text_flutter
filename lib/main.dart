@@ -6,7 +6,21 @@ import 'package:flutter/material.dart';
 import 'models.dart';
 import 'services.dart';
 
-void main() => runApp(const SekaiTextApp());
+void main() {
+  FlutterError.onError = (details) {
+    FlutterError.presentError(details);
+    unawaited(
+      ErrorLogService.record(
+        details.exception,
+        details.stack ?? StackTrace.current,
+      ),
+    );
+  };
+  runZonedGuarded(
+    () => runApp(const SekaiTextApp()),
+    (error, stackTrace) => unawaited(ErrorLogService.record(error, stackTrace)),
+  );
+}
 
 class SekaiTextApp extends StatefulWidget {
   const SekaiTextApp({super.key});
@@ -1053,6 +1067,10 @@ class _EditorLineCard extends StatelessWidget {
       onChanged();
     }
 
+    final avatarText = line.speaker.trim().isEmpty
+        ? '?'
+        : line.speaker.trim().substring(0, 1);
+
     return Card(
       color: background,
       shape: RoundedRectangleBorder(
@@ -1069,6 +1087,8 @@ class _EditorLineCard extends StatelessWidget {
           children: [
             Row(
               children: [
+                CircleAvatar(radius: 16, child: Text(avatarText)),
+                const SizedBox(width: 8),
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 8,
