@@ -2807,15 +2807,23 @@ class SettingsPage extends StatelessWidget {
       ),
       const SizedBox(height: 16),
       Card(
-        child: SwitchListTile(
-          secondary: const Icon(Icons.dark_mode_outlined),
-          title: const Text('深色模式'),
-          subtitle: Text(
-            themeMode == ThemeMode.system ? '当前跟随系统设置' : '手动固定界面主题',
+        child: ListTile(
+          leading: const Icon(Icons.dark_mode_outlined),
+          title: const Text('界面主题'),
+          subtitle: Text(_themeModeLabel(themeMode)),
+          trailing: DropdownButtonHideUnderline(
+            child: DropdownButton<ThemeMode>(
+              value: themeMode,
+              items: const [
+                DropdownMenuItem(value: ThemeMode.system, child: Text('跟随系统')),
+                DropdownMenuItem(value: ThemeMode.light, child: Text('浅色')),
+                DropdownMenuItem(value: ThemeMode.dark, child: Text('深色')),
+              ],
+              onChanged: (mode) {
+                if (mode != null) onThemeModeChanged(mode);
+              },
+            ),
           ),
-          value: themeMode == ThemeMode.dark,
-          onChanged: (enabled) =>
-              onThemeModeChanged(enabled ? ThemeMode.dark : ThemeMode.light),
         ),
       ),
       const _DataSourceSettingCard(),
@@ -2861,6 +2869,12 @@ class SettingsPage extends StatelessWidget {
       ),
     ],
   );
+
+  String _themeModeLabel(ThemeMode mode) => switch (mode) {
+    ThemeMode.system => '当前跟随系统设置',
+    ThemeMode.light => '当前使用浅色主题',
+    ThemeMode.dark => '当前使用深色主题',
+  };
 }
 
 class _DataSourceSettingCard extends StatefulWidget {
