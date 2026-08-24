@@ -1384,6 +1384,8 @@ class _DownloadPageState extends State<DownloadPage> {
 
   void _cancelDownload() {
     _downloadToken?.cancel();
+    final task = _activeTask;
+    if (task != null) unawaited(BackgroundDownloadService.pauseTask(task.id));
     if (mounted) setState(() => _message = '正在取消下载…');
   }
 

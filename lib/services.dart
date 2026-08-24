@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:background_downloader/background_downloader.dart' as bd;
 import 'package:file_picker/file_picker.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:path_provider/path_provider.dart';
@@ -379,6 +381,179 @@ class ErrorLogService {
   }
 }
 
+class BackgroundDownloadService {
+  static Future<void>? _startFuture;
+  static StreamSubscription<bd.TaskUpdate>? _updatesSubscription;
+
+  static bd.FileDownloader get _downloader => bd.FileDownloader();
+
+  static Future<void> initialize() {
+    return _startFuture ??= _initialize();
+  }
+
+  static Future<void> _initialize() async {
+    _updatesSubscription ??= _downloader.updates.listen(_handleUpdate);
+    await _downloader.start(
+      markDownloadedComplete: true,
+      doRescheduleKilledTasks: true,
+    );
+  }
+
+  static void _handleUpdate(bd.TaskUpdate update) {
+    switch (update) {
+      case bd.TaskStatusUpdate():
+        unawaited(
+          DownloadTaskService.applyNativeStatus(
+            update.task.taskId,
+            update.status,
+            update.exception?.toString(),
+          ),
+        );
+      case bd.TaskProgressUpdate():
+        // Progress is consumed by the foreground call; the plugin database
+        // keeps the latest value for the next app launch.
+        break;
+    }
+  }
+
+  static bd.DownloadTask _taskFor(DownloadTaskRecord task) {
+    return bd.DownloadTask(
+      taskId: task.id,
+      url: task.url,
+      filename: task.fileName,
+      directory: 'downloads',
+      baseDirectory: bd.BaseDirectory.applicationDocuments,
+      updates: bd.Updates.statusAndProgress,
+      retries: 3,
+      allowPause: true,
+      displayName: task.title,
+      metaData: task.id,
+    );
+  }
+
+  static Future<DownloadedFile> download(
+    DownloadTaskRecord task, {
+    DownloadCancellationToken? cancellationToken,
+    void Function(double? progress)? onProgress,
+  }) async {
+    await initialize();
+    final nativeTask = _taskFor(task);
+    final existing = await _downloader.database.recordForId(task.id);
+    if (existing != null) {
+      if (existing.status == bd.TaskStatus.complete) {
+        return _downloadedFile(nativeTask);
+      }
+      if (existing.status == bd.TaskStatus.paused) {
+        if (await _resumeExisting(nativeTask)) {
+          return _waitForExisting(
+            nativeTask,
+            cancellationToken: cancellationToken,
+            onProgress: onProgress,
+          );
+        }
+      }
+      if (existing.status.isNotFinalState &&
+          existing.status != bd.TaskStatus.paused) {
+        return _waitForExisting(
+          nativeTask,
+          cancellationToken: cancellationToken,
+          onProgress: onProgress,
+        );
+      }
+      await _downloader.database.deleteRecordWithId(task.id);
+    }
+
+    Timer? cancellationTimer;
+    var pauseRequested = false;
+    if (cancellationToken != null) {
+      cancellationTimer = Timer.periodic(const Duration(milliseconds: 250), (
+        timer,
+      ) {
+        if (!cancellationToken.isCancelled || pauseRequested) return;
+        pauseRequested = true;
+        unawaited(_downloader.pause(nativeTask));
+      });
+    }
+    try {
+      final update = await _downloader.download(
+        nativeTask,
+        onProgress: onProgress,
+      );
+      if (update.status == bd.TaskStatus.complete) {
+        return await _downloadedFile(nativeTask);
+      }
+      if (update.status == bd.TaskStatus.paused ||
+          update.status == bd.TaskStatus.canceled ||
+          cancellationToken?.isCancelled == true) {
+        throw const DownloadCancelledException();
+      }
+      throw HttpException(
+        '后台下载失败${update.exception == null ? '' : '：${update.exception}'}',
+      );
+    } finally {
+      cancellationTimer?.cancel();
+    }
+  }
+
+  static Future<DownloadedFile> _waitForExisting(
+    bd.DownloadTask task, {
+    DownloadCancellationToken? cancellationToken,
+    void Function(double? progress)? onProgress,
+  }) async {
+    var pauseRequested = false;
+    while (true) {
+      if (cancellationToken?.isCancelled == true && !pauseRequested) {
+        pauseRequested = true;
+        await pauseTask(task.taskId);
+      }
+      final record = await _downloader.database.recordForId(task.taskId);
+      if (record == null) {
+        throw HttpException('后台下载任务不存在');
+      }
+      onProgress?.call(record.progress >= 0 ? record.progress : null);
+      switch (record.status) {
+        case bd.TaskStatus.complete:
+          return _downloadedFile(task);
+        case bd.TaskStatus.failed:
+        case bd.TaskStatus.notFound:
+          throw HttpException(
+            '后台下载失败${record.exception == null ? '' : '：${record.exception}'}',
+          );
+        case bd.TaskStatus.paused:
+        case bd.TaskStatus.canceled:
+          throw const DownloadCancelledException();
+        case bd.TaskStatus.enqueued:
+        case bd.TaskStatus.running:
+        case bd.TaskStatus.waitingToRetry:
+          await Future<void>.delayed(const Duration(milliseconds: 400));
+      }
+    }
+  }
+
+  static Future<bool> _resumeExisting(bd.DownloadTask task) async {
+    final resumed = await _downloader.resume(task);
+    if (!resumed) {
+      await _downloader.database.deleteRecordWithId(task.taskId);
+    }
+    return resumed;
+  }
+
+  static Future<void> pauseTask(String taskId) async {
+    await initialize();
+    final task = await _downloader.taskForId(taskId);
+    final candidate = task is bd.DownloadTask
+        ? task
+        : (await _downloader.database.recordForId(taskId))?.task;
+    if (candidate is bd.DownloadTask) {
+      await _downloader.pause(candidate);
+    }
+  }
+
+  static Future<DownloadedFile> _downloadedFile(bd.DownloadTask task) async {
+    return DownloadedFile(name: task.filename, path: await task.filePath());
+  }
+}
+
 class DownloadTaskService {
   static bool _resuming = false;
 
@@ -431,9 +606,8 @@ class DownloadTaskService {
     task.updatedAt = DateTime.now();
     await _update(task);
     try {
-      final downloaded = await FileService.downloadText(
-        url: task.url,
-        fileName: task.fileName,
+      final downloaded = await BackgroundDownloadService.download(
+        task,
         cancellationToken: cancellationToken,
         onProgress: onProgress,
       );
@@ -456,10 +630,17 @@ class DownloadTaskService {
     if (_resuming) return;
     _resuming = true;
     try {
+      await BackgroundDownloadService.initialize();
       final tasks = await list();
       for (final task in tasks) {
         if (task.status != DownloadTaskStatus.queued &&
             task.status != DownloadTaskStatus.downloading) {
+          continue;
+        }
+        final nativeRecord = await bd.FileDownloader().database.recordForId(
+          task.id,
+        );
+        if (nativeRecord != null && nativeRecord.status.isNotFinalState) {
           continue;
         }
         try {
@@ -471,6 +652,30 @@ class DownloadTaskService {
     } finally {
       _resuming = false;
     }
+  }
+
+  static Future<void> applyNativeStatus(
+    String id,
+    bd.TaskStatus status,
+    String? error,
+  ) async {
+    final tasks = await list();
+    final matching = tasks.where((item) => item.id == id);
+    final task = matching.isEmpty ? null : matching.first;
+    if (task == null) return;
+    task.status = switch (status) {
+      bd.TaskStatus.enqueued ||
+      bd.TaskStatus.running ||
+      bd.TaskStatus.waitingToRetry => DownloadTaskStatus.downloading,
+      bd.TaskStatus.complete => DownloadTaskStatus.completed,
+      bd.TaskStatus.paused ||
+      bd.TaskStatus.canceled => DownloadTaskStatus.paused,
+      bd.TaskStatus.failed ||
+      bd.TaskStatus.notFound => DownloadTaskStatus.failed,
+    };
+    task.error = error;
+    task.updatedAt = DateTime.now();
+    await _update(task);
   }
 
   static Future<void> _update(DownloadTaskRecord task) async {
