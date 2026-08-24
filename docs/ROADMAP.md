@@ -12,7 +12,7 @@
 
 ## 2. 当前状态
 
-当前基线提交：`3c125cd feat(subtitle): 增加未翻译行筛选`
+当前基线提交：`5930113 ci(release): 增加 Android App Bundle 构建门禁`
 
 已完成：
 
