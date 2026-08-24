@@ -610,6 +610,99 @@ class _EditorPageState extends State<EditorPage> {
     setState(() => _message = count == 0 ? '没有待确认的参考行' : '已确认 $count 行');
   }
 
+  void _insertLineAfter(StoryLine line) {
+    final script = widget.script;
+    if (script == null) return;
+    final index = script.lines.indexOf(line);
+    script.insertDialogueAfter(index);
+    widget.onEdited?.call(script);
+    setState(() => _message = '已在第 ${index + 1} 行后新增对话');
+  }
+
+  Future<void> _removeLine(StoryLine line) async {
+    final script = widget.script;
+    if (script == null) return;
+    final index = script.lines.indexOf(line);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('删除事件？'),
+        content: Text('将删除第 ${index + 1} 行“${line.label}”及其当前译文。'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('删除'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    script.removeLineAt(index);
+    widget.onEdited?.call(script);
+    setState(() => _message = '已删除事件');
+  }
+
+  void _mergeLine(StoryLine line) {
+    final script = widget.script;
+    if (script == null) return;
+    final index = script.lines.indexOf(line);
+    if (!script.mergeLineWithNext(index)) {
+      setState(() => _message = '只能合并相邻且角色相同的事件');
+      return;
+    }
+    widget.onEdited?.call(script);
+    setState(() => _message = '已合并当前事件与下一事件');
+  }
+
+  Future<void> _showSpeakerStats(ScriptDocument script) async {
+    final stats = <String, _SpeakerStat>{};
+    for (final line in script.lines.where((line) => line.isDialogue)) {
+      final stat = stats.putIfAbsent(line.speaker, _SpeakerStat.new);
+      stat.lines++;
+      stat.translated += line.translation.trim().isEmpty ? 0 : 1;
+      stat.characters += line.translation.replaceAll('\n', '').length;
+    }
+    final rows = stats.entries.toList()
+      ..sort((a, b) => b.value.characters.compareTo(a.value.characters));
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('角色统计'),
+        content: SizedBox(
+          width: 420,
+          child: rows.isEmpty
+              ? const Text('暂无角色对话')
+              : ListView.builder(
+                  shrinkWrap: true,
+                  itemCount: rows.length,
+                  itemBuilder: (context, index) {
+                    final entry = rows[index];
+                    final stat = entry.value;
+                    return ListTile(
+                      dense: true,
+                      title: Text(entry.key),
+                      subtitle: Text(
+                        '${stat.translated}/${stat.lines} 行已翻译 · ${stat.characters} 字',
+                      ),
+                    );
+                  },
+                ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('关闭'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final script = widget.script;
@@ -814,6 +907,11 @@ class _EditorPageState extends State<EditorPage> {
                     icon: const Icon(Icons.done_all),
                     label: const Text('全部确认'),
                   ),
+                OutlinedButton.icon(
+                  onPressed: () => _showSpeakerStats(script),
+                  icon: const Icon(Icons.bar_chart),
+                  label: const Text('角色统计'),
+                ),
               ],
             ),
           ),
@@ -836,6 +934,9 @@ class _EditorPageState extends State<EditorPage> {
                           key: ValueKey('${script.name}-${line.sourceIndex}'),
                           line: line,
                           isFocused: line.sourceIndex == _focusedSourceIndex,
+                          onInsertLine: () => _insertLineAfter(line),
+                          onRemoveLine: () => _removeLine(line),
+                          onMergeLine: () => _mergeLine(line),
                           onChanged: () {
                             setState(() {});
                             final current = widget.script;
@@ -883,17 +984,29 @@ class _EmptyEditor extends StatelessWidget {
   );
 }
 
+class _SpeakerStat {
+  int lines = 0;
+  int translated = 0;
+  int characters = 0;
+}
+
 class _EditorLineCard extends StatelessWidget {
   const _EditorLineCard({
     required this.line,
     required this.onChanged,
     required this.isFocused,
+    required this.onInsertLine,
+    required this.onRemoveLine,
+    required this.onMergeLine,
     super.key,
   });
 
   final StoryLine line;
   final VoidCallback onChanged;
   final bool isFocused;
+  final VoidCallback onInsertLine;
+  final VoidCallback onRemoveLine;
+  final VoidCallback onMergeLine;
 
   @override
   Widget build(BuildContext context) {
@@ -947,6 +1060,24 @@ class _EditorLineCard extends StatelessWidget {
                   ),
                 ),
                 const Spacer(),
+                if (line.inserted)
+                  const Chip(
+                    avatar: Icon(Icons.add, size: 16),
+                    label: Text('新增'),
+                  ),
+                PopupMenuButton<String>(
+                  tooltip: '事件操作',
+                  onSelected: (value) {
+                    if (value == 'insert') onInsertLine();
+                    if (value == 'merge') onMergeLine();
+                    if (value == 'remove') onRemoveLine();
+                  },
+                  itemBuilder: (context) => const [
+                    PopupMenuItem(value: 'insert', child: Text('在下方新增对话')),
+                    PopupMenuItem(value: 'merge', child: Text('与下一事件合并')),
+                    PopupMenuItem(value: 'remove', child: Text('删除此事件')),
+                  ],
+                ),
                 if (line.voiceIds.isNotEmpty)
                   Chip(
                     avatar: const Icon(Icons.volume_up_outlined, size: 16),

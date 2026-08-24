@@ -145,4 +145,28 @@ void main() {
     expect(script.lines.single.translation, '参考译文。');
     expect(script.lines.single.proofread, isTrue);
   });
+
+  test('supports inserting, merging and removing dialogue events', () {
+    final script = ScriptDocument.fromJsonText('sample.json', '''
+    {"TalkData":[
+      {"WindowDisplayName":"一歌_01","Body":"第一句"},
+      {"WindowDisplayName":"一歌_01","Body":"第二句"},
+      {"WindowDisplayName":"咲希_01","Body":"第三句"}
+    ],"SpecialEffectData":[],"Snippets":[
+      {"Action":1,"ReferenceIndex":0},
+      {"Action":1,"ReferenceIndex":1},
+      {"Action":1,"ReferenceIndex":2}
+    ]}
+    ''');
+
+    script.lines[0].translation = '第一句。';
+    script.lines[1].translation = '第二句。';
+    script.insertDialogueAfter(0);
+    expect(script.lines[1].inserted, isTrue);
+    expect(script.lines[1].speaker, '一歌');
+    expect(script.mergeLineWithNext(1), isTrue);
+    expect(script.lines, hasLength(3));
+    script.removeLineAt(1);
+    expect(script.lines.map((line) => line.sourceIndex), [0, 1]);
+  });
 }

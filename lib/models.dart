@@ -9,17 +9,19 @@ class StoryLine {
     required this.speaker,
     required this.sourceText,
     List<String>? voiceIds,
+    this.inserted = false,
     this.translation = '',
     this.reference = '',
     this.mismatch = false,
     this.proofread = false,
-  }) : voiceIds = voiceIds ?? const [];
+  }) : voiceIds = List<String>.from(voiceIds ?? const []);
 
-  final int sourceIndex;
+  int sourceIndex;
   final StoryLineKind kind;
   final String speaker;
-  final String sourceText;
+  String sourceText;
   final List<String> voiceIds;
+  final bool inserted;
   String translation;
   String reference;
   bool mismatch;
@@ -51,6 +53,7 @@ class StoryLine {
     'speaker': speaker,
     'sourceText': sourceText,
     'voiceIds': voiceIds,
+    'inserted': inserted,
     'translation': translation,
     'reference': reference,
     'mismatch': mismatch,
@@ -67,6 +70,7 @@ class StoryLine {
     voiceIds: json['voiceIds'] is List
         ? (json['voiceIds'] as List).map((item) => '$item').toList()
         : const [],
+    inserted: json['inserted'] == true,
     translation: '${json['translation'] ?? ''}',
     reference: '${json['reference'] ?? ''}',
     mismatch: json['mismatch'] == true,
@@ -167,6 +171,64 @@ class ScriptDocument {
         .map((voice) => '${voice['VoiceId'] ?? ''}'.trim())
         .where((voice) => voice.isNotEmpty)
         .toList();
+  }
+
+  void insertDialogueAfter(int index, {String? speaker}) {
+    if (index < 0 || index >= lines.length) return;
+    final current = lines[index];
+    lines.insert(
+      index + 1,
+      StoryLine(
+        sourceIndex: index + 1,
+        kind: StoryLineKind.dialogue,
+        speaker: speaker?.trim().isNotEmpty == true
+            ? speaker!.trim()
+            : current.speaker,
+        sourceText: '',
+        inserted: true,
+      ),
+    );
+    _reindexLines();
+  }
+
+  void removeLineAt(int index) {
+    if (index < 0 || index >= lines.length) return;
+    lines.removeAt(index);
+    _reindexLines();
+  }
+
+  bool mergeLineWithNext(int index) {
+    if (index < 0 || index + 1 >= lines.length) return false;
+    final current = lines[index];
+    final next = lines[index + 1];
+    if (current.kind != next.kind ||
+        (current.isDialogue && current.speaker != next.speaker)) {
+      return false;
+    }
+    current.sourceText = _joinParts(current.sourceText, next.sourceText);
+    current.translation = _joinParts(current.translation, next.translation);
+    current.reference = _joinParts(current.reference, next.reference);
+    final voices = {...current.voiceIds, ...next.voiceIds};
+    current.voiceIds
+      ..clear()
+      ..addAll(voices);
+    current.proofread = false;
+    current.mismatch = current.mismatch || next.mismatch;
+    lines.removeAt(index + 1);
+    _reindexLines();
+    return true;
+  }
+
+  void _reindexLines() {
+    for (var index = 0; index < lines.length; index++) {
+      lines[index].sourceIndex = index;
+    }
+  }
+
+  static String _joinParts(String first, String second) {
+    if (first.isEmpty) return second;
+    if (second.isEmpty) return first;
+    return '$first\n$second';
   }
 }
 
