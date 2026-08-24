@@ -222,6 +222,30 @@ void main() {
     );
   });
 
+  test('groups role stories by character with localized labels', () {
+    final catalog = StoryCatalog.fromJson(
+      events: const [],
+      eventStories: const [],
+      unitStories: const [],
+      specialStories: const [],
+      cards: [
+        {'id': 101, 'characterId': 1, 'assetbundleName': 'res001_no001'},
+        {'id': 201, 'characterId': 2, 'assetbundleName': 'res002_no001'},
+      ],
+      cardEpisodes: [
+        {'cardId': 101, 'seq': 1, 'scenarioId': 'ichika_01'},
+        {'cardId': 201, 'seq': 1, 'scenarioId': 'saki_01'},
+      ],
+    );
+
+    expect(catalog.initialCardStories, hasLength(2));
+    expect(
+      catalog.initialCardStories.map((story) => story.title),
+      containsAll(<String>['星乃一歌', '天马咲希']),
+    );
+    expect(StoryCategory.card.label, '角色剧情');
+  });
+
   test('uses source-specific special story asset bundle rules', () {
     final best = StoryCatalog.fromJson(
       events: const [],

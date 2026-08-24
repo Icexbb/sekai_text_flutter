@@ -572,7 +572,7 @@ extension StoryCategoryLabel on StoryCategory {
     StoryCategory.main => '主线剧情',
     StoryCategory.event => '活动剧情',
     StoryCategory.eventCard => '活动卡面',
-    StoryCategory.card => '初始卡面',
+    StoryCategory.card => '角色剧情',
     StoryCategory.area => '地图对话',
     StoryCategory.special => '特殊剧情',
   };
@@ -878,28 +878,36 @@ class StoryCatalog {
     }
     eventCardStories.sort((a, b) => b.id.compareTo(a.id));
 
-    final initialCardChapters = <StoryChapter>[];
+    final cardChaptersByCharacter = <int, List<StoryChapter>>{};
     for (final card in _mapList(cards)) {
       if ('${card['assetbundleName'] ?? ''}'.isEmpty) continue;
-      initialCardChapters.addAll(
-        _cardChapters(
-          card: card,
-          prefix: 'card',
-          episodes: episodesByCardId['${card['id']}'],
-          source: source,
-        ),
+      final characterId = _intValue(card['characterId']);
+      final chapters = _cardChapters(
+        card: card,
+        prefix: 'card',
+        episodes: episodesByCardId['${card['id']}'],
+        source: source,
       );
+      if (characterId > 0 && chapters.isNotEmpty) {
+        cardChaptersByCharacter
+            .putIfAbsent(characterId, () => [])
+            .addAll(chapters);
+      }
     }
-    final initialCardStories = initialCardChapters.isEmpty
-        ? const <StoryCollection>[]
-        : [
-            StoryCollection(
-              id: 'card:all',
-              title: '全部卡面',
-              category: StoryCategory.card,
-              chapters: initialCardChapters,
-            ),
-          ];
+    final initialCardStories =
+        cardChaptersByCharacter.entries
+            .map(
+              (entry) => StoryCollection(
+                id: 'card:character:${entry.key}',
+                title:
+                    _characterDisplayNames[entry.key] ??
+                    (_characterNames[entry.key] ?? '角色${entry.key}'),
+                category: StoryCategory.card,
+                chapters: entry.value,
+              ),
+            )
+            .toList()
+          ..sort((a, b) => a.id.compareTo(b.id));
 
     final areaNames = <int, String>{};
     for (final area in _mapList(areas)) {
@@ -1077,6 +1085,35 @@ class StoryCatalog {
     24: 'luka',
     25: 'meiko',
     26: 'kaito',
+  };
+
+  static const _characterDisplayNames = <int, String>{
+    1: '星乃一歌',
+    2: '天马咲希',
+    3: '望月穗波',
+    4: '日野森志步',
+    5: '花里实乃理',
+    6: '桜井遥',
+    7: '桃井爱莉',
+    8: '日野森雫',
+    9: '小豆泽心羽',
+    10: '白石杏',
+    11: '东云彰人',
+    12: '青柳冬弥',
+    13: '天马司',
+    14: '凤笑梦',
+    15: '草薙宁宁',
+    16: '神代类',
+    17: '宵崎奏',
+    18: '朝比奈真冬',
+    19: '东云绘名',
+    20: '晓山瑞希',
+    21: '初音未来',
+    22: '镜音铃',
+    23: '镜音连',
+    24: '巡音流歌',
+    25: 'MEIKO',
+    26: 'KAITO',
   };
 }
 
