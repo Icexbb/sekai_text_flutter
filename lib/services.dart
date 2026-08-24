@@ -118,6 +118,23 @@ class FileService {
     );
   }
 
+  static Future<void> shareJsonFile({
+    required String fileName,
+    required String content,
+  }) async {
+    await Share.shareXFiles(
+      [
+        XFile.fromData(
+          Uint8List.fromList(utf8.encode(content)),
+          name: fileName,
+          mimeType: 'application/json',
+        ),
+      ],
+      subject: fileName,
+      text: 'Sekai Text 项目快照：$fileName',
+    );
+  }
+
   static Future<DownloadedFile> downloadText({
     required String url,
     String? fileName,

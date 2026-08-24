@@ -350,6 +350,24 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     }
   }
 
+  Future<void> _shareProject(ProjectSnapshot project) async {
+    try {
+      await FileService.shareJsonFile(
+        fileName: '${project.name}_sekai_project.json',
+        content: jsonEncode(project.toJson()),
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('已打开项目快照分享面板')));
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('项目分享失败：$error')));
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final pages = [
@@ -362,6 +380,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         onDeleteProject: _deleteProject,
         onImportProject: _importProject,
         onExportProject: _exportProject,
+        onShareProject: _shareProject,
       ),
       DownloadPage(
         onScriptDownloaded: _setScript,
@@ -421,6 +440,7 @@ class HomePage extends StatelessWidget {
     required this.onDeleteProject,
     required this.onImportProject,
     required this.onExportProject,
+    required this.onShareProject,
     super.key,
   });
 
@@ -431,6 +451,7 @@ class HomePage extends StatelessWidget {
   final Future<void> Function(ProjectSnapshot) onDeleteProject;
   final Future<void> Function() onImportProject;
   final Future<void> Function(ProjectSnapshot) onExportProject;
+  final Future<void> Function(ProjectSnapshot) onShareProject;
 
   Future<void> _confirmDelete(
     BuildContext context,
@@ -554,11 +575,16 @@ class HomePage extends StatelessWidget {
                               _confirmDelete(context, project);
                             }
                             if (value == 'export') onExportProject(project);
+                            if (value == 'share') onShareProject(project);
                           },
                           itemBuilder: (context) => const [
                             PopupMenuItem(
                               value: 'export',
                               child: Text('导出项目快照'),
+                            ),
+                            PopupMenuItem(
+                              value: 'share',
+                              child: Text('分享项目快照'),
                             ),
                             PopupMenuItem(value: 'delete', child: Text('删除项目')),
                           ],
