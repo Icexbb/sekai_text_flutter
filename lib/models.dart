@@ -21,6 +21,8 @@ class StoryLine {
     this.reference = '',
     this.referenceSpeaker = '',
     this.mismatch = false,
+    this.translationMismatch = false,
+    this.referenceMismatch = false,
     this.proofread = false,
   }) : voiceIds = List<String>.from(voiceIds ?? const []);
 
@@ -41,6 +43,8 @@ class StoryLine {
   String reference;
   String referenceSpeaker;
   bool mismatch;
+  bool translationMismatch;
+  bool referenceMismatch;
   bool proofread;
 
   bool get isDialogue => kind == StoryLineKind.dialogue;
@@ -95,6 +99,8 @@ class StoryLine {
     'reference': reference,
     'referenceSpeaker': referenceSpeaker,
     'mismatch': mismatch,
+    'translationMismatch': translationMismatch,
+    'referenceMismatch': referenceMismatch,
     'proofread': proofread,
   };
 
@@ -120,6 +126,10 @@ class StoryLine {
     reference: '${json['reference'] ?? ''}',
     referenceSpeaker: '${json['referenceSpeaker'] ?? ''}',
     mismatch: json['mismatch'] == true,
+    translationMismatch:
+        json['translationMismatch'] == true ||
+        (json['mismatch'] == true && json['referenceMismatch'] != true),
+    referenceMismatch: json['referenceMismatch'] == true,
     proofread: json['proofread'] == true,
   );
 
@@ -300,9 +310,13 @@ class ScriptDocument {
   int clearTranslations() {
     var count = 0;
     for (final line in lines) {
-      if (line.translation.isNotEmpty || line.speakerTranslation.isNotEmpty) {
+      if (line.translation.isNotEmpty ||
+          line.speakerTranslation.isNotEmpty ||
+          line.translationMismatch) {
         line.translation = '';
         line.speakerTranslation = '';
+        line.translationMismatch = false;
+        line.mismatch = line.referenceMismatch;
         line.proofread = false;
         count++;
       }
@@ -313,9 +327,15 @@ class ScriptDocument {
   int clearReferences() {
     var count = 0;
     for (final line in lines) {
-      if (line.reference.isEmpty && line.referenceSpeaker.isEmpty) continue;
+      if (line.reference.isEmpty &&
+          line.referenceSpeaker.isEmpty &&
+          !line.referenceMismatch) {
+        continue;
+      }
       line.reference = '';
       line.referenceSpeaker = '';
+      line.referenceMismatch = false;
+      line.mismatch = line.translationMismatch;
       line.proofread = false;
       count++;
     }
@@ -334,6 +354,8 @@ class ScriptDocument {
       }
       line.translation = line.sourceText;
       line.speakerTranslation = '';
+      line.translationMismatch = false;
+      line.mismatch = line.referenceMismatch;
       line.proofread = false;
       count++;
     }
@@ -578,11 +600,14 @@ class ScriptDocument {
       ..clear()
       ..addAll(voices);
     current.proofread = false;
-    current.mismatch =
-        current.mismatch ||
-        next.mismatch ||
+    current.translationMismatch =
+        current.translationMismatch ||
+        next.translationMismatch ||
         speakerTranslationConflict ||
         referenceSpeakerConflict;
+    current.referenceMismatch =
+        current.referenceMismatch || next.referenceMismatch;
+    current.mismatch = current.translationMismatch || current.referenceMismatch;
     lines.removeAt(index + 1);
     _reindexLines();
     return true;
@@ -603,6 +628,7 @@ class ScriptDocument {
     if (from == target) return false;
     final line = lines.removeAt(from);
     lines.insert(target, line);
+    line.translationMismatch = true;
     line.mismatch = true;
     line.proofread = false;
     _reindexLines();
@@ -642,6 +668,7 @@ class ScriptDocument {
     }
     if (!moved) return false;
     for (final line in selectedLines) {
+      line.translationMismatch = true;
       line.mismatch = true;
       line.proofread = false;
     }
@@ -1487,17 +1514,27 @@ class TranslationDocument {
     var cursor = 0;
     final extras = <String>[];
     for (final line in script.lines) {
+      if (asReference) {
+        line.referenceMismatch = false;
+      } else {
+        line.translationMismatch = false;
+      }
+      line.mismatch = line.translationMismatch || line.referenceMismatch;
+    }
+    for (final line in script.lines) {
       if (cursor >= imported.length) {
         if (asReference) {
           line.reference = '';
-          line.mismatch = true;
+          line.referenceSpeaker = '';
+          line.referenceMismatch = true;
           line.proofread = false;
         } else {
           line.translation = '';
           line.speakerTranslation = '';
-          line.mismatch = true;
+          line.translationMismatch = true;
           line.proofread = false;
         }
+        line.mismatch = line.translationMismatch || line.referenceMismatch;
         continue;
       }
 
@@ -1508,7 +1545,8 @@ class TranslationDocument {
       if (asReference) {
         line.reference = importedLine.text;
         line.referenceSpeaker = line.isDialogue ? importedLine.speaker : '';
-        line.mismatch = !kindMatches;
+        line.referenceMismatch = !kindMatches;
+        line.mismatch = line.translationMismatch || line.referenceMismatch;
         line.proofread =
             !line.mismatch &&
             line.reference.isNotEmpty &&
@@ -1517,7 +1555,8 @@ class TranslationDocument {
       } else {
         line.translation = importedLine.text;
         line.speakerTranslation = line.isDialogue ? importedLine.speaker : '';
-        line.mismatch = !kindMatches;
+        line.translationMismatch = !kindMatches;
+        line.mismatch = line.translationMismatch || line.referenceMismatch;
         line.proofread =
             !line.mismatch &&
             line.reference.isNotEmpty &&

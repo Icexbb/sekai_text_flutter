@@ -783,6 +783,25 @@ void main() {
     expect(script.lines.single.proofread, isFalse);
   });
 
+  test(
+    'keeps translation alignment problems when loading a valid reference',
+    () {
+      final script = ScriptDocument.fromJsonText('mismatch-sources.json', '''
+    {"TalkData":[{"WindowDisplayName":"一歌_01","Body":"こんにちは"}],"SpecialEffectData":[],"Snippets":[{"Action":1,"ReferenceIndex":0}]}
+    ''');
+      TranslationDocument.applyTo(script, '场景：译文类型错误。');
+      expect(script.lines.single.translationMismatch, isTrue);
+
+      TranslationDocument.applyTo(script, '一歌：参考译文。', asReference: true);
+      expect(script.lines.single.referenceMismatch, isFalse);
+      expect(script.lines.single.mismatch, isTrue);
+
+      expect(script.clearReferences(), 1);
+      expect(script.lines.single.mismatch, isTrue);
+      expect(script.lines.single.translationMismatch, isTrue);
+    },
+  );
+
   test('supports inserting, merging and removing dialogue events', () {
     final script = ScriptDocument.fromJsonText('sample.json', '''
     {"TalkData":[
