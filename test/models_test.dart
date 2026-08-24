@@ -722,10 +722,17 @@ void main() {
     ]}
     ''');
 
-    TranslationDocument.applyTo(script, '一歌：第一句。\n错误场景行');
+    final report = TranslationDocument.applyTo(script, '一歌：第一句。\n错误场景行');
     expect(script.lines[0].mismatch, isFalse);
     expect(script.lines[1].mismatch, isTrue);
     expect(script.translationExtras, isEmpty);
+    expect(report.sourceCount, 2);
+    expect(report.importedCount, 2);
+    expect(report.matchedCount, 1);
+    expect(report.typeMismatchCount, 1);
+    expect(report.missingCount, 0);
+    expect(report.extraCount, 0);
+    expect(report.hasIssues, isTrue);
   });
 
   test('marks missing translation events as alignment problems', () {
@@ -739,11 +746,32 @@ void main() {
     ]}
     ''');
 
-    TranslationDocument.applyTo(script, '一歌：第一句。');
+    final report = TranslationDocument.applyTo(script, '一歌：第一句。');
     expect(script.lines.first.mismatch, isFalse);
     expect(script.lines.last.translation, isEmpty);
     expect(script.lines.last.mismatch, isTrue);
     expect(script.lines.last.proofread, isFalse);
+    expect(report.matchedCount, 1);
+    expect(report.missingCount, 1);
+    expect(report.extraCount, 0);
+  });
+
+  test('reports extra translation lines for proofreading diagnostics', () {
+    final script = ScriptDocument.fromJsonText('extra.json', '''
+    {"TalkData":[{"WindowDisplayName":"一歌_01","Body":"第一句"}],"SpecialEffectData":[],"Snippets":[{"Action":1,"ReferenceIndex":0}]}
+    ''');
+
+    final report = TranslationDocument.applyTo(
+      script,
+      '一歌：第一句。\n场景多出来了。',
+      asReference: true,
+    );
+
+    expect(report.asReference, isTrue);
+    expect(report.matchedCount, 1);
+    expect(report.extraCount, 1);
+    expect(report.summary, contains('多出 1'));
+    expect(script.referenceExtras, ['场景：场景多出来了。']);
   });
 
   test('keeps translated speaker names in the SekaiTools format', () {

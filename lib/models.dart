@@ -1485,6 +1485,40 @@ class ImportedTranslation {
   final String text;
 }
 
+class TranslationImportReport {
+  const TranslationImportReport({
+    required this.asReference,
+    required this.sourceCount,
+    required this.importedCount,
+    required this.matchedCount,
+    required this.typeMismatchCount,
+    required this.missingCount,
+    required this.extraCount,
+  });
+
+  final bool asReference;
+  final int sourceCount;
+  final int importedCount;
+  final int matchedCount;
+  final int typeMismatchCount;
+  final int missingCount;
+  final int extraCount;
+
+  bool get hasIssues =>
+      typeMismatchCount > 0 || missingCount > 0 || extraCount > 0;
+
+  String get summary {
+    final kind = asReference ? '校对参考' : '译文';
+    final details = <String>[
+      '匹配 $matchedCount',
+      if (typeMismatchCount > 0) '类型不一致 $typeMismatchCount',
+      if (missingCount > 0) '缺失 $missingCount',
+      if (extraCount > 0) '多出 $extraCount',
+    ];
+    return '已加载$kind：原稿 $sourceCount 行，文件 $importedCount 行（${details.join('，')}）';
+  }
+}
+
 class TranslationDocument {
   static List<ImportedTranslation> parse(String content) {
     final result = <ImportedTranslation>[];
@@ -1513,13 +1547,16 @@ class TranslationDocument {
     return result;
   }
 
-  static void applyTo(
+  static TranslationImportReport applyTo(
     ScriptDocument script,
     String content, {
     bool asReference = false,
   }) {
     final imported = parse(content);
     var cursor = 0;
+    var matchedCount = 0;
+    var typeMismatchCount = 0;
+    var missingCount = 0;
     final extras = <String>[];
     for (final line in script.lines) {
       if (asReference) {
@@ -1531,6 +1568,7 @@ class TranslationDocument {
     }
     for (final line in script.lines) {
       if (cursor >= imported.length) {
+        missingCount++;
         if (asReference) {
           line.reference = '';
           line.referenceSpeaker = '';
@@ -1550,6 +1588,11 @@ class TranslationDocument {
       final kindMatches = line.isDialogue
           ? importedLine.speaker != '场景'
           : importedLine.speaker == '场景';
+      if (kindMatches) {
+        matchedCount++;
+      } else {
+        typeMismatchCount++;
+      }
       if (asReference) {
         line.reference = importedLine.text;
         line.referenceSpeaker = line.isDialogue ? importedLine.speaker : '';
@@ -1585,6 +1628,15 @@ class TranslationDocument {
         ..clear()
         ..addAll(extras);
     }
+    return TranslationImportReport(
+      asReference: asReference,
+      sourceCount: script.lines.length,
+      importedCount: imported.length,
+      matchedCount: matchedCount,
+      typeMismatchCount: typeMismatchCount,
+      missingCount: missingCount,
+      extraCount: extras.length,
+    );
   }
 
   static void adoptReference(StoryLine line) {

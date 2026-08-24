@@ -181,13 +181,16 @@ class _AppShellState extends State<AppShell> {
         );
         if (confirmed != true) return;
       }
-      TranslationDocument.applyTo(script, content, asReference: reference);
+      final report = TranslationDocument.applyTo(
+        script,
+        content,
+        asReference: reference,
+      );
       _onEdited(script);
       if (mounted) {
         setState(() => _selectedIndex = 2);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(reference ? '已加载下载文件为校对参考' : '已加载下载文件为当前译文')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(report.summary)));
       }
     } catch (error) {
       if (mounted) {
@@ -800,13 +803,13 @@ class _EditorPageState extends State<EditorPage> {
       if (hasExisting && !await _confirmReplaceTranslation(reference)) return;
       if (!mounted || widget.script != script) return;
       _recordHistory();
-      TranslationDocument.applyTo(
+      final report = TranslationDocument.applyTo(
         script,
         picked.content,
         asReference: reference,
       );
       widget.onEdited?.call(script);
-      setState(() => _message = reference ? '已加载校对参考文件' : '已加载译文文件');
+      setState(() => _message = report.summary);
     } catch (error) {
       if (mounted) setState(() => _message = '读取翻译文件失败：$error');
     }
