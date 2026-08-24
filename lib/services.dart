@@ -683,7 +683,7 @@ class DownloadTaskService {
     );
     final tasks = await list();
     tasks.insert(0, task);
-    await _save(tasks.take(30).toList());
+    await _save(tasks);
     return task;
   }
 
@@ -895,7 +895,7 @@ class DownloadTaskService {
     } else {
       tasks.insert(0, task);
     }
-    await _save(tasks.take(30).toList());
+    await _save(tasks);
   }
 
   static Future<File> _file() async {
