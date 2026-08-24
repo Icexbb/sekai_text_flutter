@@ -1,4 +1,4 @@
-package com.example.sekai_text_flutter
+package com.icexbb.sekaitext
 
 import io.flutter.embedding.android.FlutterActivity
 
