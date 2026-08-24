@@ -214,6 +214,59 @@ void main() {
     );
   });
 
+  test('uses source-specific special story asset bundle rules', () {
+    final best = StoryCatalog.fromJson(
+      events: const [],
+      eventStories: const [],
+      unitStories: const [],
+      specialStories: [
+        {
+          'assetbundleName': 'special_parent',
+          'episodes': [
+            {'scenarioId': 'special_01', 'assetbundleName': 'special_episode'},
+          ],
+        },
+      ],
+    );
+    final haruki = StoryCatalog.fromJson(
+      events: const [],
+      eventStories: const [],
+      unitStories: const [],
+      specialStories: [
+        {
+          'assetbundleName': 'special_parent',
+          'episodes': [
+            {'scenarioId': 'special_01', 'assetbundleName': 'special_episode'},
+          ],
+        },
+      ],
+      source: StoryDataSource.harukiNeo,
+    );
+
+    expect(
+      best.specialStories.single.chapters.single.url,
+      contains('/special_parent/'),
+    );
+    expect(
+      haruki.specialStories.single.chapters.single.url,
+      contains('/special_episode/'),
+    );
+  });
+
+  test('does not fabricate card story URLs without official card episodes', () {
+    final catalog = StoryCatalog.fromJson(
+      events: const [],
+      eventStories: const [],
+      unitStories: const [],
+      specialStories: const [],
+      cards: [
+        {'id': 1, 'characterId': 1, 'assetbundleName': 'res001_no001'},
+      ],
+    );
+
+    expect(catalog.initialCardStories, isEmpty);
+  });
+
   test('round-trips a translation project snapshot', () {
     final script = ScriptDocument.fromJsonText('sample.json', '''
     {"TalkData":[{"WindowDisplayName":"一歌_01","Body":"こんにちは"}],"SpecialEffectData":[],"Snippets":[{"Action":1,"ReferenceIndex":0}]}

@@ -812,7 +812,10 @@ class StoryCatalog {
       final parentAssetName = '${story['assetbundleName'] ?? ''}';
       for (final episode in _mapList(story['episodes'])) {
         final scenarioId = '${episode['scenarioId'] ?? ''}';
-        final assetName = '${episode['assetbundleName'] ?? parentAssetName}';
+        final episodeAssetName = '${episode['assetbundleName'] ?? ''}'.trim();
+        final assetName = source.name == StoryDataSource.sekaiBest.name
+            ? parentAssetName
+            : (episodeAssetName.isEmpty ? parentAssetName : episodeAssetName);
         if (scenarioId.isEmpty || assetName.isEmpty) continue;
         specialChapters.add(
           _chapter(
@@ -974,11 +977,7 @@ class StoryCatalog {
     final characterId = _intValue(card['characterId']);
     final assetName = '${card['assetbundleName'] ?? ''}';
     if (cardId.isEmpty || characterId <= 0 || assetName.isEmpty) return [];
-    final cardNo = assetName.length >= 3
-        ? assetName.substring(assetName.length - 3)
-        : assetName.padLeft(3, '0');
     final character = _characterNames[characterId] ?? 'character$characterId';
-    final charId = characterId.toString().padLeft(3, '0');
     if (episodes != null && episodes.isNotEmpty) {
       final sortedEpisodes = List<Map<String, dynamic>>.from(episodes)
         ..sort((a, b) => _intValue(a['seq']).compareTo(_intValue(b['seq'])));
@@ -1002,21 +1001,7 @@ class StoryCatalog {
           }(),
       ].whereType<StoryChapter>().toList();
     }
-    return [
-      for (var episode = 1; episode <= 2; episode++)
-        () {
-          final scenarioId =
-              '$charId${cardNo}_$character'
-              '0$episode';
-          return StoryChapter(
-            id: '$prefix:$cardId:$episode',
-            title: '$character ${episode == 1 ? '前篇' : '后篇'}',
-            assetName: assetName,
-            url: source.memberStoryUrl(assetName, scenarioId),
-            fileName: '${prefix}_${cardId}_0$episode.json',
-          );
-        }(),
-    ];
+    return const <StoryChapter>[];
   }
 
   static List<Map<String, dynamic>> _mapList(dynamic value) {
