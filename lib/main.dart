@@ -448,7 +448,7 @@ class HomePage extends StatelessWidget {
         const _FeatureCard(
           icon: Icons.cloud_download_outlined,
           title: '下载剧本',
-          body: '从 sekai.best、pjsek.ai 或自定义地址下载 JSON。',
+          body: '从 Sekai Best、Haruki NEO 或自定义地址下载剧本。',
         ),
         const _FeatureCard(
           icon: Icons.translate,
