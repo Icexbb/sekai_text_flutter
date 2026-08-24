@@ -1022,6 +1022,15 @@ class CatalogService {
     String? cacheKey,
   }) => _loadSource(name: name, url: url, refresh: refresh, cacheKey: cacheKey);
 
+  static bool isJsonDocument(String content) {
+    try {
+      jsonDecode(content.replaceFirst('\uFEFF', ''));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   static Future<String> _loadSource({
     required String name,
     required String url,
@@ -1034,20 +1043,39 @@ class CatalogService {
     final prefix = cacheKey == null || cacheKey.isEmpty ? '' : '${cacheKey}_';
     final file = File('${cacheDirectory.path}/$prefix$name');
 
-    if (!refresh && await file.exists()) {
-      return file.readAsString();
+    if (!refresh) {
+      final cached = await _readValidCache(file);
+      if (cached != null) return cached;
     }
 
     try {
       final content = await FileService.fetchText(url);
+      if (!isJsonDocument(content)) {
+        throw const FormatException('服务器返回的目录不是有效 JSON');
+      }
       await file.writeAsString(content, flush: true);
       return content;
     } catch (error) {
-      if (await file.exists()) {
-        return file.readAsString();
-      }
+      final cached = await _readValidCache(file);
+      if (cached != null) return cached;
       throw Exception('无法加载 $name：$error');
     }
+  }
+
+  static Future<String?> _readValidCache(File file) async {
+    if (!await file.exists()) return null;
+    try {
+      final content = await file.readAsString();
+      if (isJsonDocument(content)) return content;
+    } catch (_) {
+      // A damaged cache should be discarded and fetched again.
+    }
+    try {
+      await file.delete();
+    } catch (_) {
+      // A read-only cache must not prevent a network refresh attempt.
+    }
+    return null;
   }
 
   static Future<StoryDataSource> _configuredSource() async {

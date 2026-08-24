@@ -62,4 +62,10 @@ void main() {
       throwsA(isA<FormatException>()),
     );
   });
+
+  test('recognizes valid and damaged catalog JSON documents', () {
+    expect(CatalogService.isJsonDocument('\uFEFF[]'), isTrue);
+    expect(CatalogService.isJsonDocument('{"events":[]}'), isTrue);
+    expect(CatalogService.isJsonDocument('<html>not json</html>'), isFalse);
+  });
 }
