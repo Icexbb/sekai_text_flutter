@@ -129,6 +129,74 @@ class _AppShellState extends State<AppShell> {
     unawaited(_saveProject(project));
   }
 
+  Future<void> _applyDownloadedTranslation(
+    DownloadedFile downloaded,
+    bool reference,
+  ) async {
+    final script = _script;
+    if (script == null) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('请先打开剧本，再加载译文或校对文件')));
+      }
+      return;
+    }
+    try {
+      final content = await File(downloaded.path).readAsString();
+      if (!mounted) return;
+      final hasExisting = reference
+          ? script.lines.any(
+                  (line) =>
+                      line.reference.isNotEmpty ||
+                      line.referenceSpeaker.isNotEmpty,
+                ) ||
+                script.referenceExtras.isNotEmpty
+          : script.lines.any(
+                  (line) =>
+                      line.translation.isNotEmpty ||
+                      line.speakerTranslation.isNotEmpty,
+                ) ||
+                script.translationExtras.isNotEmpty;
+      if (hasExisting) {
+        final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: Text(reference ? '替换校对参考？' : '替换当前译文？'),
+            content: Text(
+              reference
+                  ? '当前校对参考将被“${downloaded.name}”替换。'
+                  : '当前译文将被“${downloaded.name}”替换。',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('取消'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('继续'),
+              ),
+            ],
+          ),
+        );
+        if (confirmed != true) return;
+      }
+      TranslationDocument.applyTo(script, content, asReference: reference);
+      _onEdited(script);
+      if (mounted) {
+        setState(() => _selectedIndex = 2);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(reference ? '已加载下载文件为校对参考' : '已加载下载文件为当前译文')),
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('加载下载翻译文件失败：$error')));
+      }
+    }
+  }
+
   void _openProject(ProjectSnapshot project) {
     setState(() {
       _project = project;
@@ -240,7 +308,10 @@ class _AppShellState extends State<AppShell> {
         onImportProject: _importProject,
         onExportProject: _exportProject,
       ),
-      DownloadPage(onScriptDownloaded: _setScript),
+      DownloadPage(
+        onScriptDownloaded: _setScript,
+        onDownloadedTranslation: _applyDownloadedTranslation,
+      ),
       EditorPage(
         script: _script,
         onScriptChanged: _setScript,
@@ -2063,9 +2134,15 @@ class _EditorLineCardState extends State<_EditorLineCard> {
 }
 
 class DownloadPage extends StatefulWidget {
-  const DownloadPage({required this.onScriptDownloaded, super.key});
+  const DownloadPage({
+    required this.onScriptDownloaded,
+    required this.onDownloadedTranslation,
+    super.key,
+  });
 
   final ValueChanged<ScriptDocument> onScriptDownloaded;
+  final Future<void> Function(DownloadedFile file, bool reference)
+  onDownloadedTranslation;
 
   @override
   State<DownloadPage> createState() => _DownloadPageState();
@@ -3038,7 +3115,29 @@ class _DownloadPageState extends State<DownloadPage> {
             child: ListTile(
               leading: const Icon(Icons.insert_drive_file_outlined),
               title: Text(file.name),
-              trailing: const Icon(Icons.open_in_new),
+              trailing: PopupMenuButton<String>(
+                tooltip: '使用文件',
+                onSelected: (value) {
+                  if (value == 'script') {
+                    unawaited(_openDownloaded(file));
+                  } else if (value == 'translation') {
+                    unawaited(widget.onDownloadedTranslation(file, false));
+                  } else if (value == 'reference') {
+                    unawaited(widget.onDownloadedTranslation(file, true));
+                  }
+                },
+                itemBuilder: (context) => const [
+                  PopupMenuItem<String>(value: 'script', child: Text('作为剧本打开')),
+                  PopupMenuItem<String>(
+                    value: 'translation',
+                    child: Text('加载为译文'),
+                  ),
+                  PopupMenuItem<String>(
+                    value: 'reference',
+                    child: Text('加载为校对文件'),
+                  ),
+                ],
+              ),
               onTap: () => _openDownloaded(file),
             ),
           ),
