@@ -57,4 +57,74 @@ void main() {
     expect(find.text('待翻译原文'), findsOneWidget);
     expect(find.text('已翻译原文'), findsNothing);
   });
+
+  testWidgets('resets editor filters when switching scripts', (tester) async {
+    addTearDown(tester.view.reset);
+    tester.view
+      ..physicalSize = const Size(1200, 2000)
+      ..devicePixelRatio = 1;
+    final firstScript = ScriptDocument(
+      name: 'first.json',
+      lines: [
+        StoryLine(
+          sourceIndex: 0,
+          kind: StoryLineKind.dialogue,
+          speaker: '一歌',
+          sourceText: '第一份待翻译原文',
+        ),
+      ],
+    );
+    final secondScript = ScriptDocument(
+      name: 'second.json',
+      lines: [
+        StoryLine(
+          sourceIndex: 0,
+          kind: StoryLineKind.dialogue,
+          speaker: '咲希',
+          sourceText: '第二份已翻译原文',
+          translation: '第二份已翻译译文',
+        ),
+      ],
+    );
+    var currentScript = firstScript;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: StatefulBuilder(
+          builder: (context, setState) => Scaffold(
+            body: Column(
+              children: [
+                TextButton(
+                  onPressed: () => setState(() => currentScript = secondScript),
+                  child: const Text('切换剧本'),
+                ),
+                Expanded(
+                  child: EditorPage(
+                    script: currentScript,
+                    onScriptChanged: (_) {},
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    await tester.tap(find.text('只看未翻译'));
+    await tester.pump();
+    expect(find.text('第一份待翻译原文'), findsOneWidget);
+
+    await tester.tap(find.text('切换剧本'));
+    await tester.pump();
+
+    expect(find.text('第二份已翻译原文'), findsOneWidget);
+    expect(
+      tester
+          .widget<FilterChip>(find.widgetWithText(FilterChip, '只看未翻译'))
+          .selected,
+      isFalse,
+    );
+  });
 }

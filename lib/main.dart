@@ -687,9 +687,18 @@ class _EditorPageState extends State<EditorPage> {
   void didUpdateWidget(covariant EditorPage oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.script != widget.script) {
+      _searchController.clear();
+      _search = '';
+      _onlyDiff = false;
+      _onlyProblems = false;
+      _onlyUntranslated = false;
+      _sceneOnly = false;
+      _speakerFilter = null;
+      _editorMode = _EditorMode.translate;
       _history.clear();
       _lineKeys.clear();
       _focusedSourceIndex = null;
+      _message = null;
       _scheduleScrollRestore();
     }
   }
@@ -742,14 +751,14 @@ class _EditorPageState extends State<EditorPage> {
   }
 
   Future<void> _pickTranslation({required bool reference}) async {
-    if (widget.script == null) {
+    final script = widget.script;
+    if (script == null) {
       setState(() => _message = '请先加载剧本 JSON');
       return;
     }
     final picked = await FileService.pickTextFile();
-    if (picked == null) return;
+    if (!mounted || picked == null || widget.script != script) return;
     try {
-      final script = widget.script!;
       final hasExisting = reference
           ? script.lines.any(
                   (line) =>
@@ -764,7 +773,7 @@ class _EditorPageState extends State<EditorPage> {
                 ) ||
                 script.translationExtras.isNotEmpty;
       if (hasExisting && !await _confirmReplaceTranslation(reference)) return;
-      if (!mounted) return;
+      if (!mounted || widget.script != script) return;
       _recordHistory();
       TranslationDocument.applyTo(
         script,
