@@ -1109,17 +1109,7 @@ class TranslationDocument {
     var cursor = 0;
     final extras = <String>[];
     for (final line in script.lines) {
-      var found = -1;
-      for (var i = cursor; i < imported.length; i++) {
-        if (imported[i].speaker == line.speaker ||
-            (!line.isDialogue && imported[i].speaker == '场景')) {
-          found = i;
-          break;
-        }
-      }
-      if (found < 0 && cursor < imported.length) found = cursor;
-
-      if (found < 0) {
+      if (cursor >= imported.length) {
         if (asReference) {
           line.reference = '';
           line.mismatch = true;
@@ -1130,21 +1120,24 @@ class TranslationDocument {
         continue;
       }
 
-      final importedLine = imported[found];
+      final importedLine = imported[cursor++];
+      final expectedSpeaker = line.isDialogue ? line.speaker : '场景';
+      final speakerMatches = importedLine.speaker == expectedSpeaker;
       if (asReference) {
         line.reference = importedLine.text;
-        line.mismatch = importedLine.speaker != line.speaker;
+        line.mismatch = !speakerMatches;
         line.proofread =
             !line.mismatch &&
             line.reference.isNotEmpty &&
             line.reference == line.translation;
       } else {
         line.translation = importedLine.text;
-        line.mismatch = false;
+        line.mismatch = !speakerMatches;
         line.proofread =
-            line.reference.isNotEmpty && line.reference == line.translation;
+            !line.mismatch &&
+            line.reference.isNotEmpty &&
+            line.reference == line.translation;
       }
-      cursor = found + 1;
     }
 
     for (final extra in imported.skip(cursor)) {

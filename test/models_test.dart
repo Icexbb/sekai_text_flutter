@@ -242,6 +242,23 @@ void main() {
     expect(script.lines.single.proofread, isTrue);
   });
 
+  test('keeps translation imports aligned to GameScript event order', () {
+    final script = ScriptDocument.fromJsonText('order.json', '''
+    {"TalkData":[
+      {"WindowDisplayName":"一歌_01","Body":"第一句"},
+      {"WindowDisplayName":"咲希_01","Body":"第二句"}
+    ],"SpecialEffectData":[],"Snippets":[
+      {"Action":1,"ReferenceIndex":0},
+      {"Action":1,"ReferenceIndex":1}
+    ]}
+    ''');
+
+    TranslationDocument.applyTo(script, '一歌：第一句。\n一歌：错误顺序。');
+    expect(script.lines[0].mismatch, isFalse);
+    expect(script.lines[1].mismatch, isTrue);
+    expect(script.translationExtras, isEmpty);
+  });
+
   test('supports inserting, merging and removing dialogue events', () {
     final script = ScriptDocument.fromJsonText('sample.json', '''
     {"TalkData":[
