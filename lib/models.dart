@@ -882,12 +882,14 @@ class ProjectSnapshot {
     required this.name,
     required this.script,
     required this.updatedAt,
+    this.scrollOffset = 0,
   });
 
   final String id;
   final String name;
   final ScriptDocument script;
   final DateTime updatedAt;
+  final double scrollOffset;
 
   factory ProjectSnapshot.create(ScriptDocument script) => ProjectSnapshot(
     id: DateTime.now().microsecondsSinceEpoch.toString(),
@@ -896,11 +898,23 @@ class ProjectSnapshot {
     updatedAt: DateTime.now(),
   );
 
-  ProjectSnapshot withScript(ScriptDocument nextScript) => ProjectSnapshot(
+  ProjectSnapshot withScript(
+    ScriptDocument nextScript, {
+    double? scrollOffset,
+  }) => ProjectSnapshot(
     id: id,
     name: name,
     script: nextScript,
     updatedAt: DateTime.now(),
+    scrollOffset: scrollOffset ?? this.scrollOffset,
+  );
+
+  ProjectSnapshot withScrollOffset(double offset) => ProjectSnapshot(
+    id: id,
+    name: name,
+    script: script,
+    updatedAt: DateTime.now(),
+    scrollOffset: offset < 0 ? 0 : offset,
   );
 
   Map<String, dynamic> toJson() => {
@@ -911,6 +925,7 @@ class ProjectSnapshot {
     'lines': script.lines.map((line) => line.toJson()).toList(),
     'referenceExtras': script.referenceExtras,
     'translationExtras': script.translationExtras,
+    'scrollOffset': scrollOffset,
   };
 
   factory ProjectSnapshot.fromJson(Map<String, dynamic> json) {
@@ -946,7 +961,13 @@ class ProjectSnapshot {
       name: name,
       script: script,
       updatedAt: DateTime.tryParse('${json['updatedAt']}') ?? DateTime.now(),
+      scrollOffset: _doubleValue(json['scrollOffset']),
     );
+  }
+
+  static double _doubleValue(dynamic value) {
+    if (value is num) return value.toDouble();
+    return double.tryParse('$value') ?? 0;
   }
 
   static String _projectName(String fileName) {

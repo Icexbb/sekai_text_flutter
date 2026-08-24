@@ -175,12 +175,14 @@ void main() {
     script.lines.single.reference = '您好。';
 
     final snapshot = ProjectSnapshot.create(script);
-    final restored = ProjectSnapshot.fromJson(snapshot.toJson());
+    final saved = snapshot.withScrollOffset(184.5);
+    final restored = ProjectSnapshot.fromJson(saved.toJson());
 
     expect(restored.name, 'sample');
     expect(restored.script.lines.single.translation, '你好。');
     expect(restored.script.lines.single.reference, '您好。');
     expect(restored.script.sourceJson, script.sourceJson);
+    expect(restored.scrollOffset, 184.5);
   });
 
   test('keeps source and translation line breaks aligned', () {

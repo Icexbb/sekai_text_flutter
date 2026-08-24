@@ -132,6 +132,18 @@ class _AppShellState extends State<AppShell> {
     );
   }
 
+  void _onScrollChanged(double offset) {
+    final project = _project;
+    if (project == null || (project.scrollOffset - offset).abs() < 1) return;
+    final updated = project.withScrollOffset(offset);
+    _project = updated;
+    _saveTimer?.cancel();
+    _saveTimer = Timer(
+      const Duration(milliseconds: 600),
+      () => unawaited(_saveEditedProject(updated)),
+    );
+  }
+
   Future<void> _saveEditedProject(ProjectSnapshot project) async {
     await _saveProject(project);
     if (mounted) setState(() => _homeRevision++);
@@ -215,6 +227,8 @@ class _AppShellState extends State<AppShell> {
         script: _script,
         onScriptChanged: _setScript,
         onEdited: _onEdited,
+        initialScrollOffset: _project?.scrollOffset ?? 0,
+        onScrollChanged: _onScrollChanged,
       ),
       SettingsPage(
         themeMode: widget.themeMode,
@@ -504,12 +518,16 @@ class EditorPage extends StatefulWidget {
     required this.script,
     required this.onScriptChanged,
     this.onEdited,
+    this.initialScrollOffset = 0,
+    this.onScrollChanged,
     super.key,
   });
 
   final ScriptDocument? script;
   final ValueChanged<ScriptDocument> onScriptChanged;
   final ValueChanged<ScriptDocument>? onEdited;
+  final double initialScrollOffset;
+  final ValueChanged<double>? onScrollChanged;
 
   @override
   State<EditorPage> createState() => _EditorPageState();
@@ -533,7 +551,26 @@ class _EditorPageState extends State<EditorPage> {
   @override
   void initState() {
     super.initState();
+    _scrollController.addListener(_handleScroll);
     _loadCharacterDirectory();
+    _scheduleScrollRestore();
+  }
+
+  void _handleScroll() {
+    if (_scrollController.hasClients) {
+      widget.onScrollChanged?.call(_scrollController.offset);
+    }
+  }
+
+  void _scheduleScrollRestore() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scrollController.hasClients) return;
+      final target = widget.initialScrollOffset.clamp(
+        0.0,
+        _scrollController.position.maxScrollExtent,
+      );
+      _scrollController.jumpTo(target);
+    });
   }
 
   Future<void> _loadCharacterDirectory() async {
@@ -552,6 +589,7 @@ class _EditorPageState extends State<EditorPage> {
       _history.clear();
       _lineKeys.clear();
       _focusedSourceIndex = null;
+      _scheduleScrollRestore();
     }
   }
 
