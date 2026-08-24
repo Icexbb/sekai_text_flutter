@@ -366,14 +366,21 @@ class EditorPage extends StatefulWidget {
 
 class _EditorPageState extends State<EditorPage> {
   final _searchController = TextEditingController();
+  final _scrollController = ScrollController();
+  final _lineKeys = <int, GlobalKey>{};
   String _search = '';
   bool _onlyDiff = false;
+  bool _onlyProblems = false;
+  bool _sceneOnly = false;
+  String? _speakerFilter;
+  int? _focusedSourceIndex;
   String? _message;
   bool _busy = false;
 
   @override
   void dispose() {
     _searchController.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
@@ -437,8 +444,54 @@ class _EditorPageState extends State<EditorPage> {
           !_onlyDiff ||
           (line.reference.isNotEmpty && line.reference != line.translation) ||
           line.mismatch;
-      return matchesQuery && differs;
+      final problem =
+          !_onlyProblems ||
+          !validateLine(line).isValid ||
+          line.mismatch ||
+          (line.reference.isNotEmpty && line.reference != line.translation);
+      final scene = !_sceneOnly || !line.isDialogue;
+      final speaker = _speakerFilter == null || line.speaker == _speakerFilter;
+      return matchesQuery && differs && problem && scene && speaker;
     }).toList();
+  }
+
+  List<String> _speakers(ScriptDocument script) {
+    final names = <String>{
+      for (final line in script.lines)
+        if (line.isDialogue) line.speaker,
+    }.toList()..sort();
+    return names;
+  }
+
+  void _nextProblem() {
+    final script = widget.script;
+    if (script == null) return;
+    final problems = script.lines.where((line) {
+      return !validateLine(line).isValid ||
+          line.mismatch ||
+          (line.reference.isNotEmpty && line.reference != line.translation);
+    }).toList();
+    if (problems.isEmpty) {
+      setState(() => _message = '当前没有待处理问题');
+      return;
+    }
+    final current = _focusedSourceIndex == null
+        ? -1
+        : problems.indexWhere(
+            (line) => line.sourceIndex == _focusedSourceIndex,
+          );
+    final target = problems[(current + 1) % problems.length];
+    setState(() => _focusedSourceIndex = target.sourceIndex);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final context = _lineKeys[target.sourceIndex]?.currentContext;
+      if (context != null) {
+        Scrollable.ensureVisible(
+          context,
+          alignment: 0.18,
+          duration: const Duration(milliseconds: 250),
+        );
+      }
+    });
   }
 
   @override
@@ -447,6 +500,22 @@ class _EditorPageState extends State<EditorPage> {
     final visible = script == null
         ? const <StoryLine>[]
         : _visibleLines(script);
+    final translatedCount =
+        script?.lines
+            .where((line) => line.translation.trim().isNotEmpty)
+            .length ??
+        0;
+    final issueCount =
+        script?.lines
+            .where(
+              (line) =>
+                  !validateLine(line).isValid ||
+                  line.mismatch ||
+                  (line.reference.isNotEmpty &&
+                      line.reference != line.translation),
+            )
+            .length ??
+        0;
     return Column(
       children: [
         Padding(
@@ -516,24 +585,73 @@ class _EditorPageState extends State<EditorPage> {
           Expanded(child: _EmptyEditor(onOpen: _pickScript))
         else ...[
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
-            child: Row(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                '共 ${script.lines.length} 行 · 已翻译 $translatedCount 行 · 问题 $issueCount 条',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+            child: TextField(
+              controller: _searchController,
+              onChanged: (value) => setState(() => _search = value),
+              decoration: const InputDecoration(
+                prefixIcon: Icon(Icons.search),
+                hintText: '搜索角色或文本',
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
               children: [
-                Expanded(
-                  child: TextField(
-                    controller: _searchController,
-                    onChanged: (value) => setState(() => _search = value),
-                    decoration: const InputDecoration(
-                      prefixIcon: Icon(Icons.search),
-                      hintText: '搜索角色或文本',
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
                 FilterChip(
                   label: const Text('只看差异'),
                   selected: _onlyDiff,
                   onSelected: (value) => setState(() => _onlyDiff = value),
+                ),
+                FilterChip(
+                  label: const Text('只看问题'),
+                  selected: _onlyProblems,
+                  onSelected: (value) => setState(() => _onlyProblems = value),
+                ),
+                FilterChip(
+                  label: const Text('只看场景'),
+                  selected: _sceneOnly,
+                  onSelected: (value) => setState(() => _sceneOnly = value),
+                ),
+                PopupMenuButton<String>(
+                  tooltip: '按角色筛选',
+                  onSelected: (value) => setState(
+                    () => _speakerFilter = value == '__all__' ? null : value,
+                  ),
+                  itemBuilder: (context) => [
+                    const PopupMenuItem<String>(
+                      value: '__all__',
+                      child: Text('全部角色'),
+                    ),
+                    ..._speakers(script).map(
+                      (speaker) => PopupMenuItem<String>(
+                        value: speaker,
+                        child: Text(speaker),
+                      ),
+                    ),
+                  ],
+                  child: Chip(
+                    avatar: const Icon(Icons.person_outline, size: 18),
+                    label: Text(_speakerFilter ?? '全部角色'),
+                  ),
+                ),
+                OutlinedButton.icon(
+                  onPressed: _nextProblem,
+                  icon: const Icon(Icons.skip_next),
+                  label: const Text('下一条问题'),
                 ),
               ],
             ),
@@ -542,19 +660,29 @@ class _EditorPageState extends State<EditorPage> {
             child: visible.isEmpty
                 ? const Center(child: Text('没有匹配的行'))
                 : ListView.builder(
+                    controller: _scrollController,
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
                     itemCount: visible.length,
-                    itemBuilder: (context, index) => _EditorLineCard(
-                      key: ValueKey(
-                        '${script.name}-${visible[index].sourceIndex}',
-                      ),
-                      line: visible[index],
-                      onChanged: () {
-                        setState(() {});
-                        final current = widget.script;
-                        if (current != null) widget.onEdited?.call(current);
-                      },
-                    ),
+                    itemBuilder: (context, index) {
+                      final line = visible[index];
+                      final key = _lineKeys.putIfAbsent(
+                        line.sourceIndex,
+                        GlobalKey.new,
+                      );
+                      return KeyedSubtree(
+                        key: key,
+                        child: _EditorLineCard(
+                          key: ValueKey('${script.name}-${line.sourceIndex}'),
+                          line: line,
+                          isFocused: line.sourceIndex == _focusedSourceIndex,
+                          onChanged: () {
+                            setState(() {});
+                            final current = widget.script;
+                            if (current != null) widget.onEdited?.call(current);
+                          },
+                        ),
+                      );
+                    },
                   ),
           ),
         ],
@@ -598,11 +726,13 @@ class _EditorLineCard extends StatelessWidget {
   const _EditorLineCard({
     required this.line,
     required this.onChanged,
+    required this.isFocused,
     super.key,
   });
 
   final StoryLine line;
   final VoidCallback onChanged;
+  final bool isFocused;
 
   @override
   Widget build(BuildContext context) {
@@ -615,11 +745,28 @@ class _EditorLineCard extends StatelessWidget {
         : isDifferent
         ? colorScheme.tertiaryContainer
         : colorScheme.surfaceContainerHighest;
+    final sourceParts = line.sourceParts;
+    final translationParts = line.translationParts;
+    final partCount = sourceParts.length > translationParts.length
+        ? sourceParts.length
+        : translationParts.length;
+
+    void updateParts(List<String> parts) {
+      line.setTranslationParts(parts);
+      onChanged();
+    }
+
     return Card(
       color: background,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: isFocused
+            ? BorderSide(color: colorScheme.primary, width: 2)
+            : BorderSide.none,
+      ),
       margin: const EdgeInsets.only(bottom: 10),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+        padding: const EdgeInsets.fromLTRB(14, 12, 8, 14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -640,14 +787,10 @@ class _EditorLineCard extends StatelessWidget {
                   ),
                 ),
                 const Spacer(),
+                if (line.hasPartMismatch) const Chip(label: Text('分行不一致')),
                 if (line.mismatch) const Chip(label: Text('顺序不一致')),
                 if (isDifferent) const Chip(label: Text('有差异')),
               ],
-            ),
-            const SizedBox(height: 8),
-            Text(
-              line.sourceText.isEmpty ? '（空行）' : line.sourceText,
-              style: Theme.of(context).textTheme.bodyMedium,
             ),
             if (line.reference.isNotEmpty) ...[
               const SizedBox(height: 8),
@@ -658,21 +801,92 @@ class _EditorLineCard extends StatelessWidget {
               ),
             ],
             const SizedBox(height: 10),
-            TextFormField(
-              key: ValueKey('${line.sourceIndex}-${line.sourceText}'),
-              initialValue: line.translation,
-              minLines: 1,
-              maxLines: 5,
-              onChanged: (value) {
-                line.translation = value;
-                onChanged();
-              },
-              decoration: InputDecoration(
-                labelText: line.isDialogue ? '译文' : '场景译文',
-                helperText: check.isValid ? ' ' : check.messages.join(' · '),
-                helperStyle: TextStyle(color: colorScheme.error),
+            for (var index = 0; index < partCount; index++)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(
+                      width: 26,
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 14),
+                        child: Text('${index + 1}'),
+                      ),
+                    ),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            index < sourceParts.length
+                                ? sourceParts[index]
+                                : '（新增分行）',
+                            style: Theme.of(context).textTheme.bodyMedium,
+                          ),
+                          const SizedBox(height: 5),
+                          TextFormField(
+                            key: ValueKey(
+                              '${line.sourceIndex}-$index-${line.sourceText}',
+                            ),
+                            initialValue: index < translationParts.length
+                                ? translationParts[index]
+                                : '',
+                            minLines: 1,
+                            maxLines: 4,
+                            onChanged: (value) {
+                              final parts = List<String>.from(translationParts);
+                              while (parts.length <= index) {
+                                parts.add('');
+                              }
+                              parts[index] = value;
+                              updateParts(parts);
+                            },
+                            decoration: InputDecoration(
+                              labelText: line.isDialogue
+                                  ? '译文第 ${index + 1} 行'
+                                  : '场景译文第 ${index + 1} 行',
+                              helperText:
+                                  check.isValid && index == partCount - 1
+                                  ? ' '
+                                  : null,
+                              helperStyle: TextStyle(color: colorScheme.error),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: '在下方新增分行',
+                      onPressed: () {
+                        final parts = List<String>.from(translationParts);
+                        while (parts.length <= index) {
+                          parts.add('');
+                        }
+                        parts.insert(index + 1, '');
+                        updateParts(parts);
+                      },
+                      icon: const Icon(Icons.add_circle_outline),
+                    ),
+                    IconButton(
+                      tooltip: '删除此分行',
+                      onPressed: translationParts.length <= 1
+                          ? null
+                          : () {
+                              final parts = List<String>.from(translationParts);
+                              if (index < parts.length) parts.removeAt(index);
+                              updateParts(parts);
+                            },
+                      icon: const Icon(Icons.remove_circle_outline),
+                    ),
+                  ],
+                ),
               ),
-            ),
+            if (!check.isValid)
+              Text(
+                check.messages.join(' · '),
+                style: TextStyle(color: colorScheme.error),
+              ),
           ],
         ),
       ),

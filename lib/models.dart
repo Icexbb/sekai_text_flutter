@@ -25,6 +25,19 @@ class StoryLine {
 
   String get label => isDialogue ? speaker : '场景';
 
+  List<String> get sourceParts => sourceText.split('\n');
+
+  List<String> get translationParts {
+    if (translation.isEmpty) return List<String>.filled(sourceParts.length, '');
+    return translation.split('\n');
+  }
+
+  bool get hasPartMismatch => sourceParts.length != translationParts.length;
+
+  void setTranslationParts(List<String> parts) {
+    translation = parts.join('\n');
+  }
+
   Map<String, dynamic> toJson() => {
     'sourceIndex': sourceIndex,
     'kind': kind.name,
@@ -506,33 +519,39 @@ class LineCheck {
 }
 
 LineCheck validateLine(StoryLine line) {
-  if (!line.isDialogue || line.translation.trim().isEmpty) {
-    return line.isDialogue && line.translation.trim().isEmpty
-        ? const LineCheck(['译文为空'])
-        : const LineCheck([]);
-  }
-
   final messages = <String>[];
-  final text = line.translation.trim();
-  final last = text.substring(text.length - 1);
   const normalEnd = '、，。？！~♪☆.—';
   const unusualEnd = '）」』”';
-  if (!normalEnd.contains(last) && !unusualEnd.contains(last)) {
-    messages.add('句尾缺少标点');
+  if (line.isDialogue && line.translation.trim().isEmpty) {
+    messages.add('译文为空');
   }
-  if (unusualEnd.contains(last) &&
-      text.length > 1 &&
-      !normalEnd.contains(text[text.length - 2])) {
-    messages.add('括号/引号前缺少标点');
+  if (line.hasPartMismatch) {
+    messages.add('分行数与原文不一致');
   }
-  if (text.contains('，。') || text.contains('。,')) {
-    messages.add('省略号或标点重复');
-  }
-  if (text.replaceAll('…', '').length > 30) {
-    messages.add('单行超过 30 字');
-  }
-  if (text.contains('—') && !text.contains('——')) {
-    messages.add('破折号建议使用“——”');
+  for (var index = 0; index < line.translationParts.length; index++) {
+    final text = line.translationParts[index].trim();
+    if (text.isEmpty) {
+      if (line.isDialogue) messages.add('第 ${index + 1} 行为空');
+      continue;
+    }
+    final last = text.substring(text.length - 1);
+    if (!normalEnd.contains(last) && !unusualEnd.contains(last)) {
+      messages.add('第 ${index + 1} 行句尾缺少标点');
+    }
+    if (unusualEnd.contains(last) &&
+        text.length > 1 &&
+        !normalEnd.contains(text[text.length - 2])) {
+      messages.add('第 ${index + 1} 行括号/引号前缺少标点');
+    }
+    if (text.contains('，。') || text.contains('。,')) {
+      messages.add('第 ${index + 1} 行标点重复');
+    }
+    if (text.replaceAll('…', '').length > 30) {
+      messages.add('第 ${index + 1} 行超过 30 字');
+    }
+    if (text.contains('—') && !text.contains('——')) {
+      messages.add('第 ${index + 1} 行破折号建议使用“——”');
+    }
   }
   return LineCheck(messages);
 }

@@ -94,4 +94,20 @@ void main() {
     expect(restored.script.lines.single.reference, '您好。');
     expect(restored.script.sourceJson, script.sourceJson);
   });
+
+  test('keeps source and translation line breaks aligned', () {
+    final script = ScriptDocument.fromJsonText('sample.json', '''
+    {"TalkData":[{"WindowDisplayName":"一歌_01","Body":"第一行\\n第二行"}],"SpecialEffectData":[],"Snippets":[{"Action":1,"ReferenceIndex":0}]}
+    ''');
+    final line = script.lines.single;
+    expect(line.sourceParts, ['第一行', '第二行']);
+
+    line.setTranslationParts(['译文一。', '译文二。']);
+    expect(line.hasPartMismatch, isFalse);
+    expect(TranslationDocument.export(script), '一歌：译文一。\\N译文二。');
+
+    line.setTranslationParts(['只保留一行。']);
+    expect(line.hasPartMismatch, isTrue);
+    expect(validateLine(line).messages, contains('分行数与原文不一致'));
+  });
 }
