@@ -629,6 +629,16 @@ class BackgroundDownloadService {
     }
   }
 
+  static Future<void> cancelTask(String taskId) async {
+    if (!supportsNative) return;
+    await initialize();
+    final candidate = await _downloader.taskForId(taskId);
+    if (candidate != null) {
+      await _downloader.cancelTaskWithId(taskId);
+    }
+    await _downloader.database.deleteRecordWithId(taskId);
+  }
+
   static Future<DownloadedFile> _downloadedFile(bd.DownloadTask task) async {
     return DownloadedFile(name: task.filename, path: await task.filePath());
   }
@@ -784,6 +794,52 @@ class DownloadTaskService {
     } finally {
       _resuming = false;
     }
+  }
+
+  static Future<int> removeCompleted() async {
+    final tasks = await list();
+    final completed = tasks
+        .where((task) => task.status == DownloadTaskStatus.completed)
+        .toList();
+    if (completed.isEmpty) return 0;
+    for (final task in completed) {
+      if (BackgroundDownloadService.supportsNative) {
+        await BackgroundDownloadService.cancelTask(task.id);
+      }
+    }
+    await _save(
+      tasks
+          .where((task) => task.status != DownloadTaskStatus.completed)
+          .toList(),
+    );
+    return completed.length;
+  }
+
+  static Future<void> remove(DownloadTaskRecord task) async {
+    final isActive =
+        task.status == DownloadTaskStatus.queued ||
+        task.status == DownloadTaskStatus.downloading;
+    if (isActive && BackgroundDownloadService.supportsNative) {
+      await BackgroundDownloadService.cancelTask(task.id);
+    }
+    final tasks = await list();
+    tasks.removeWhere((item) => item.id == task.id);
+    await _save(tasks);
+  }
+
+  static Future<void> cancelAllAndClear() async {
+    final tasks = await list();
+    if (BackgroundDownloadService.supportsNative) {
+      for (final task in tasks) {
+        final isActive =
+            task.status == DownloadTaskStatus.queued ||
+            task.status == DownloadTaskStatus.downloading;
+        if (isActive) {
+          await BackgroundDownloadService.cancelTask(task.id);
+        }
+      }
+    }
+    await _save(const []);
   }
 
   static Future<void> applyNativeStatus(

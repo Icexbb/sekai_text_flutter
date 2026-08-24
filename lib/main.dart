@@ -2710,6 +2710,51 @@ class _DownloadPageState extends State<DownloadPage> {
     await _runTask(task, successMessage: '已完成下载：${task.fileName}');
   }
 
+  Future<void> _removeTask(DownloadTaskRecord task) async {
+    if (_activeTask?.id == task.id) {
+      if (mounted) setState(() => _message = '当前下载请先暂停，再移除任务');
+      return;
+    }
+    final active =
+        task.status == DownloadTaskStatus.queued ||
+        task.status == DownloadTaskStatus.downloading;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(active ? '取消下载任务？' : '移除下载记录？'),
+        content: Text(
+          active
+              ? '将取消“${task.title.isEmpty ? task.fileName : task.title}”的后台任务，并移除任务记录。'
+              : '只移除任务记录，不删除已下载文件。',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(active ? '取消并移除' : '移除'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    await DownloadTaskService.remove(task);
+    await _refreshTasks();
+    if (mounted) setState(() => _message = '已移除下载任务记录');
+  }
+
+  Future<void> _clearCompletedTasks() async {
+    final count = await DownloadTaskService.removeCompleted();
+    await _refreshTasks();
+    if (mounted) {
+      setState(
+        () => _message = count == 0 ? '没有已完成的任务记录' : '已清理 $count 条已完成任务记录',
+      );
+    }
+  }
+
   String _taskStatusLabel(DownloadTaskStatus status) => switch (status) {
     DownloadTaskStatus.queued => '等待中',
     DownloadTaskStatus.downloading => '上次运行中断',
@@ -2811,7 +2856,23 @@ class _DownloadPageState extends State<DownloadPage> {
         ),
       if (_tasks.isNotEmpty) ...[
         const SizedBox(height: 24),
-        Text('下载任务', style: Theme.of(context).textTheme.titleMedium),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                '下载任务',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            ),
+            if (_tasks.any(
+              (task) => task.status == DownloadTaskStatus.completed,
+            ))
+              TextButton(
+                onPressed: _clearCompletedTasks,
+                child: const Text('清理已完成'),
+              ),
+          ],
+        ),
         const SizedBox(height: 8),
         ..._tasks.map(
           (task) => Card(
@@ -2839,15 +2900,24 @@ class _DownloadPageState extends State<DownloadPage> {
                   ],
                 ],
               ),
-              trailing:
-                  task.status == DownloadTaskStatus.completed ||
-                      _activeTask?.id == task.id
-                  ? null
-                  : IconButton(
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (task.status != DownloadTaskStatus.completed &&
+                      _activeTask?.id != task.id)
+                    IconButton(
                       tooltip: '继续下载',
                       onPressed: _downloading ? null : () => _resumeTask(task),
                       icon: const Icon(Icons.play_arrow_outlined),
                     ),
+                  if (_activeTask?.id != task.id)
+                    IconButton(
+                      tooltip: '移除任务记录',
+                      onPressed: _downloading ? null : () => _removeTask(task),
+                      icon: const Icon(Icons.delete_outline),
+                    ),
+                ],
+              ),
             ),
           ),
         ),
@@ -2906,6 +2976,7 @@ class SettingsPage extends StatelessWidget {
       ),
     );
     if (confirmed != true) return;
+    await DownloadTaskService.cancelAllAndClear();
     await FileService.clearCaches();
     if (context.mounted) {
       ScaffoldMessenger.of(context)
