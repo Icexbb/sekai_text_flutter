@@ -1876,6 +1876,7 @@ class _DownloadPageState extends State<DownloadPage> {
     text: 'https://sekai-world.github.io/sekai-master-db-diff/events.json',
   );
   final _nameController = TextEditingController(text: 'events.json');
+  final _catalogSearchController = TextEditingController();
   List<DownloadedFile> _files = const [];
   List<DownloadTaskRecord> _tasks = const [];
   String? _message;
@@ -1887,6 +1888,7 @@ class _DownloadPageState extends State<DownloadPage> {
   String _catalogEventTypeFilter = '';
   int _catalogAreaFilter = 0;
   String _catalogRarityFilter = '';
+  String _catalogSearch = '';
   String? _collectionId;
   String? _chapterId;
   DownloadCancellationToken? _downloadToken;
@@ -1904,6 +1906,7 @@ class _DownloadPageState extends State<DownloadPage> {
   void dispose() {
     _urlController.dispose();
     _nameController.dispose();
+    _catalogSearchController.dispose();
     super.dispose();
   }
 
@@ -1922,12 +1925,34 @@ class _DownloadPageState extends State<DownloadPage> {
         _catalog?.forCategory(_category) ?? const <StoryCollection>[];
     return collections
         .where((collection) => _eventTypeMatches(collection))
+        .where(_catalogSearchMatchesCollection)
         .where((collection) => collection.chapters.any(_catalogChapterMatches))
         .toList();
   }
 
-  List<StoryChapter> _chaptersFor(StoryCollection collection) =>
-      collection.chapters.where(_catalogChapterMatches).toList();
+  List<StoryChapter> _chaptersFor(StoryCollection collection) {
+    final query = _catalogSearch.trim().toLowerCase();
+    final collectionMatches =
+        query.isNotEmpty && collection.title.toLowerCase().contains(query);
+    return collection.chapters
+        .where(_catalogChapterMatches)
+        .where(
+          (chapter) =>
+              query.isEmpty ||
+              collectionMatches ||
+              chapter.title.toLowerCase().contains(query),
+        )
+        .toList();
+  }
+
+  bool _catalogSearchMatchesCollection(StoryCollection collection) {
+    final query = _catalogSearch.trim().toLowerCase();
+    if (query.isEmpty) return true;
+    return collection.title.toLowerCase().contains(query) ||
+        collection.chapters.any(
+          (chapter) => chapter.title.toLowerCase().contains(query),
+        );
+  }
 
   bool _eventTypeMatches(StoryCollection collection) =>
       _catalogEventTypeFilter.isEmpty ||
@@ -2050,6 +2075,8 @@ class _DownloadPageState extends State<DownloadPage> {
       if (!mounted) return;
       setState(() {
         _catalog = catalog;
+        _catalogSearch = '';
+        _catalogSearchController.clear();
         _catalogCharacterFilter = 0;
         _catalogEventTypeFilter = '';
         _catalogAreaFilter = 0;
@@ -2072,6 +2099,8 @@ class _DownloadPageState extends State<DownloadPage> {
         _catalog?.forCategory(category) ?? const <StoryCollection>[];
     setState(() {
       _category = category;
+      _catalogSearch = '';
+      _catalogSearchController.clear();
       _catalogCharacterFilter = 0;
       _catalogEventTypeFilter = '';
       _catalogAreaFilter = 0;
@@ -2430,6 +2459,21 @@ class _DownloadPageState extends State<DownloadPage> {
                       ),
                     )
                     .toList(),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _catalogSearchController,
+                onChanged: (value) {
+                  setState(() {
+                    _catalogSearch = value;
+                    _resetCatalogSelection();
+                  });
+                },
+                decoration: const InputDecoration(
+                  prefixIcon: Icon(Icons.search),
+                  labelText: '搜索故事或章节',
+                  hintText: '输入标题关键词',
+                ),
               ),
               _buildCatalogFilters(context),
               const SizedBox(height: 12),
