@@ -1,0 +1,736 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+
+import 'models.dart';
+import 'services.dart';
+
+void main() => runApp(const SekaiTextApp());
+
+class SekaiTextApp extends StatelessWidget {
+  const SekaiTextApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    const primary = Color(0xff6750a4);
+    return MaterialApp(
+      title: 'Sekai Text',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(seedColor: primary),
+        useMaterial3: true,
+        inputDecorationTheme: const InputDecorationTheme(
+          border: OutlineInputBorder(),
+          isDense: true,
+        ),
+      ),
+      home: const AppShell(),
+    );
+  }
+}
+
+class AppShell extends StatefulWidget {
+  const AppShell({super.key});
+
+  @override
+  State<AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends State<AppShell> {
+  var _selectedIndex = 0;
+  ScriptDocument? _script;
+
+  void _setScript(ScriptDocument script) {
+    setState(() {
+      _script = script;
+      _selectedIndex = 2;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pages = [
+      HomePage(
+        script: _script,
+        onOpenEditor: () => setState(() => _selectedIndex = 2),
+      ),
+      DownloadPage(onScriptDownloaded: _setScript),
+      EditorPage(
+        script: _script,
+        onScriptChanged: (script) => setState(() => _script = script),
+      ),
+      const SettingsPage(),
+    ];
+    return Scaffold(
+      body: SafeArea(child: pages[_selectedIndex]),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _selectedIndex,
+        onDestinationSelected: (index) =>
+            setState(() => _selectedIndex = index),
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home),
+            label: '首页',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.download_outlined),
+            selectedIcon: Icon(Icons.download),
+            label: '下载',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.edit_note_outlined),
+            selectedIcon: Icon(Icons.edit_note),
+            label: '编辑',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.settings_outlined),
+            selectedIcon: Icon(Icons.settings),
+            label: '设置',
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class HomePage extends StatelessWidget {
+  const HomePage({required this.script, required this.onOpenEditor, super.key});
+
+  final ScriptDocument? script;
+  final VoidCallback onOpenEditor;
+
+  @override
+  Widget build(BuildContext context) {
+    final hasScript = script != null;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
+      children: [
+        Text(
+          'Sekai Text',
+          style: Theme.of(context).textTheme.headlineMedium
+              ?.copyWith(fontWeight: FontWeight.w700),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'Project Sekai 剧本翻译与校对工具',
+          style: Theme.of(context).textTheme.bodyLarge,
+        ),
+        const SizedBox(height: 24),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Row(
+              children: [
+                CircleAvatar(
+                  radius: 28,
+                  backgroundColor: Theme.of(context)
+                      .colorScheme
+                      .primaryContainer,
+                  child: Icon(
+                    Icons.menu_book,
+                    color: Theme.of(context).colorScheme.onPrimaryContainer,
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        hasScript ? script!.name : '还没有打开剧本',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        hasScript
+                            ? '${script!.lines.length} 个事件，可进入编辑'
+                            : '从 JSON 剧本文件开始翻译',
+                      ),
+                    ],
+                  ),
+                ),
+                if (hasScript)
+                  IconButton(
+                    onPressed: onOpenEditor,
+                    icon: const Icon(Icons.arrow_forward),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        const _FeatureCard(
+          icon: Icons.cloud_download_outlined,
+          title: '下载剧本',
+          body: '从 sekai.best、pjsek.ai 或自定义地址下载 JSON。',
+        ),
+        const _FeatureCard(
+          icon: Icons.translate,
+          title: '翻译编辑',
+          body: '逐行查看原文、填写译文，并保留角色与场景顺序。',
+        ),
+        const _FeatureCard(
+          icon: Icons.compare_outlined,
+          title: '校对对比',
+          body: '加载另一份译文，快速定位新增、缺失和内容差异。',
+        ),
+        const SizedBox(height: 14),
+        Text('兼容格式', style: Theme.of(context).textTheme.titleSmall),
+        const SizedBox(height: 6),
+        Text(
+          '剧本：SekaiTools 导出的 GameScript JSON\n翻译：角色：译文；场景行直接写文本；分行使用 \\N。',
+          style: Theme.of(context).textTheme.bodyMedium,
+        ),
+      ],
+    );
+  }
+}
+
+class _FeatureCard extends StatelessWidget {
+  const _FeatureCard({
+    required this.icon,
+    required this.title,
+    required this.body,
+  });
+
+  final IconData icon;
+  final String title;
+  final String body;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    margin: const EdgeInsets.only(bottom: 10),
+    child: ListTile(
+      leading: Icon(icon),
+      title: Text(title),
+      subtitle: Text(body),
+    ),
+  );
+}
+
+class EditorPage extends StatefulWidget {
+  const EditorPage({
+    required this.script,
+    required this.onScriptChanged,
+    super.key,
+  });
+
+  final ScriptDocument? script;
+  final ValueChanged<ScriptDocument> onScriptChanged;
+
+  @override
+  State<EditorPage> createState() => _EditorPageState();
+}
+
+class _EditorPageState extends State<EditorPage> {
+  final _searchController = TextEditingController();
+  String _search = '';
+  bool _onlyDiff = false;
+  String? _message;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickScript() async {
+    setState(() => _busy = true);
+    try {
+      final picked = await FileService.pickTextFile();
+      if (picked == null) return;
+      final script = ScriptDocument.fromJsonText(picked.name, picked.content);
+      widget.onScriptChanged(script);
+      setState(() => _message = '已加载 ${script.lines.length} 个剧本事件');
+    } catch (error) {
+      setState(() => _message = '读取剧本失败：$error');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _pickTranslation({required bool reference}) async {
+    if (widget.script == null) {
+      setState(() => _message = '请先加载剧本 JSON');
+      return;
+    }
+    final picked = await FileService.pickTextFile();
+    if (picked == null) return;
+    try {
+      TranslationDocument.applyTo(
+        widget.script!,
+        picked.content,
+        asReference: reference,
+      );
+      setState(() => _message = reference ? '已加载校对参考文件' : '已加载译文文件');
+    } catch (error) {
+      setState(() => _message = '读取翻译文件失败：$error');
+    }
+  }
+
+  Future<void> _export() async {
+    final script = widget.script;
+    if (script == null) {
+      setState(() => _message = '请先加载剧本 JSON');
+      return;
+    }
+    final path = await FileService.saveTextFile(
+      fileName: '${script.name.replaceAll(RegExp(r'\.json$'), '')}_zh.txt',
+      content: TranslationDocument.export(script),
+    );
+    if (mounted) setState(() => _message = path == null ? '已取消导出' : '已导出翻译文件');
+  }
+
+  List<StoryLine> _visibleLines(ScriptDocument script) {
+    final query = _search.trim().toLowerCase();
+    return script.lines.where((line) {
+      final matchesQuery =
+          query.isEmpty ||
+          '${line.speaker} ${line.sourceText} ${line.translation}'
+              .toLowerCase()
+              .contains(query);
+      final differs =
+          !_onlyDiff ||
+          (line.reference.isNotEmpty && line.reference != line.translation) ||
+          line.mismatch;
+      return matchesQuery && differs;
+    }).toList();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final script = widget.script;
+    final visible = script == null
+        ? const <StoryLine>[]
+        : _visibleLines(script);
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '翻译编辑',
+                  style: Theme.of(context).textTheme.headlineSmall
+                      ?.copyWith(fontWeight: FontWeight.w700),
+                ),
+              ),
+              IconButton(
+                onPressed: _busy ? null : _pickScript,
+                tooltip: '打开剧本',
+                icon: const Icon(Icons.folder_open),
+              ),
+              IconButton(
+                onPressed: _busy ? null : _export,
+                tooltip: '导出',
+                icon: const Icon(Icons.file_download_outlined),
+              ),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              OutlinedButton.icon(
+                onPressed: _busy ? null : _pickScript,
+                icon: const Icon(Icons.description_outlined),
+                label: const Text('导入剧本'),
+              ),
+              OutlinedButton.icon(
+                onPressed: _busy
+                    ? null
+                    : () => _pickTranslation(reference: false),
+                icon: const Icon(Icons.translate),
+                label: const Text('导入译文'),
+              ),
+              OutlinedButton.icon(
+                onPressed: _busy
+                    ? null
+                    : () => _pickTranslation(reference: true),
+                icon: const Icon(Icons.compare_arrows),
+                label: const Text('导入校对文件'),
+              ),
+            ],
+          ),
+        ),
+        if (_message != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                _message!,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
+          ),
+        if (script == null)
+          Expanded(child: _EmptyEditor(onOpen: _pickScript))
+        else ...[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _searchController,
+                    onChanged: (value) => setState(() => _search = value),
+                    decoration: const InputDecoration(
+                      prefixIcon: Icon(Icons.search),
+                      hintText: '搜索角色或文本',
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                FilterChip(
+                  label: const Text('只看差异'),
+                  selected: _onlyDiff,
+                  onSelected: (value) => setState(() => _onlyDiff = value),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: visible.isEmpty
+                ? const Center(child: Text('没有匹配的行'))
+                : ListView.builder(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                    itemCount: visible.length,
+                    itemBuilder: (context, index) => _EditorLineCard(
+                      key: ValueKey(
+                        '${script.name}-${visible[index].sourceIndex}',
+                      ),
+                      line: visible[index],
+                      onChanged: () => setState(() {}),
+                    ),
+                  ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _EmptyEditor extends StatelessWidget {
+  const _EmptyEditor({required this.onOpen});
+
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(32),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.edit_document,
+            size: 64,
+            color: Theme.of(context).colorScheme.primary,
+          ),
+          const SizedBox(height: 14),
+          const Text('导入一个剧本 JSON 开始工作'),
+          const SizedBox(height: 14),
+          FilledButton.icon(
+            onPressed: onOpen,
+            icon: const Icon(Icons.folder_open),
+            label: const Text('选择文件'),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _EditorLineCard extends StatelessWidget {
+  const _EditorLineCard({
+    required this.line,
+    required this.onChanged,
+    super.key,
+  });
+
+  final StoryLine line;
+  final VoidCallback onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final check = validateLine(line);
+    final isDifferent =
+        line.reference.isNotEmpty && line.reference != line.translation;
+    final colorScheme = Theme.of(context).colorScheme;
+    final background = line.mismatch
+        ? colorScheme.errorContainer
+        : isDifferent
+        ? colorScheme.tertiaryContainer
+        : colorScheme.surfaceContainerHighest;
+    return Card(
+      color: background,
+      margin: const EdgeInsets.only(bottom: 10),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colorScheme.surface,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    '${line.sourceIndex + 1} · ${line.label}',
+                    style: Theme.of(context).textTheme.labelLarge,
+                  ),
+                ),
+                const Spacer(),
+                if (line.mismatch) const Chip(label: Text('顺序不一致')),
+                if (isDifferent) const Chip(label: Text('有差异')),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              line.sourceText.isEmpty ? '（空行）' : line.sourceText,
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+            if (line.reference.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(
+                '参考：${line.reference}',
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: colorScheme.onSurfaceVariant),
+              ),
+            ],
+            const SizedBox(height: 10),
+            TextFormField(
+              key: ValueKey('${line.sourceIndex}-${line.sourceText}'),
+              initialValue: line.translation,
+              minLines: 1,
+              maxLines: 5,
+              onChanged: (value) {
+                line.translation = value;
+                onChanged();
+              },
+              decoration: InputDecoration(
+                labelText: line.isDialogue ? '译文' : '场景译文',
+                helperText: check.isValid ? ' ' : check.messages.join(' · '),
+                helperStyle: TextStyle(color: colorScheme.error),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class DownloadPage extends StatefulWidget {
+  const DownloadPage({required this.onScriptDownloaded, super.key});
+
+  final ValueChanged<ScriptDocument> onScriptDownloaded;
+
+  @override
+  State<DownloadPage> createState() => _DownloadPageState();
+}
+
+class _DownloadPageState extends State<DownloadPage> {
+  final _urlController = TextEditingController(
+    text: 'https://sekai-world.github.io/sekai-master-db-diff/events.json',
+  );
+  final _nameController = TextEditingController(text: 'events.json');
+  List<DownloadedFile> _files = const [];
+  String? _message;
+  bool _downloading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _refreshFiles();
+  }
+
+  @override
+  void dispose() {
+    _urlController.dispose();
+    _nameController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _refreshFiles() async {
+    final files = await FileService.listDownloads();
+    if (mounted) setState(() => _files = files);
+  }
+
+  Future<void> _download() async {
+    if (_urlController.text.trim().isEmpty) return;
+    setState(() {
+      _downloading = true;
+      _message = null;
+    });
+    try {
+      final downloaded = await FileService.downloadText(
+        url: _urlController.text,
+        fileName: _nameController.text,
+      );
+      await _refreshFiles();
+      setState(() => _message = '已保存到应用文档目录：${downloaded.name}');
+    } catch (error) {
+      setState(() => _message = '下载失败：$error');
+    } finally {
+      if (mounted) setState(() => _downloading = false);
+    }
+  }
+
+  Future<void> _openDownloaded(DownloadedFile downloaded) async {
+    try {
+      final content = await File(downloaded.path).readAsString();
+      final script = ScriptDocument.fromJsonText(downloaded.name, content);
+      widget.onScriptDownloaded(script);
+      if (mounted) setState(() => _message = '已打开 ${downloaded.name}');
+    } catch (error) {
+      if (mounted) setState(() => _message = '该文件不是可识别的剧本 JSON：$error');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => ListView(
+    padding: const EdgeInsets.fromLTRB(16, 20, 16, 28),
+    children: [
+      Text(
+        '下载剧本',
+        style: Theme.of(context).textTheme.headlineSmall
+            ?.copyWith(fontWeight: FontWeight.w700),
+      ),
+      const SizedBox(height: 6),
+      const Text('输入任意可访问的 JSON 地址，文件会保存到应用私有目录。'),
+      const SizedBox(height: 18),
+      TextField(
+        controller: _urlController,
+        keyboardType: TextInputType.url,
+        decoration: const InputDecoration(
+          labelText: '下载地址',
+          prefixIcon: Icon(Icons.link),
+        ),
+      ),
+      const SizedBox(height: 10),
+      TextField(
+        controller: _nameController,
+        decoration: const InputDecoration(
+          labelText: '保存文件名',
+          prefixIcon: Icon(Icons.drive_file_rename_outline),
+        ),
+      ),
+      const SizedBox(height: 12),
+      FilledButton.icon(
+        onPressed: _downloading ? null : _download,
+        icon: _downloading
+            ? const SizedBox.square(
+                dimension: 18,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : const Icon(Icons.download),
+        label: Text(_downloading ? '下载中…' : '下载并保存'),
+      ),
+      const SizedBox(height: 14),
+      Wrap(
+        spacing: 8,
+        children: [
+          ActionChip(
+            label: const Text('events.json'),
+            onPressed: () => _setPreset(
+              'events.json',
+              'https://sekai-world.github.io/sekai-master-db-diff/events.json',
+            ),
+          ),
+          ActionChip(
+            label: const Text('eventStories.json'),
+            onPressed: () => _setPreset(
+              'eventStories.json',
+              'https://sekai-world.github.io/sekai-master-db-diff/eventStories.json',
+            ),
+          ),
+          ActionChip(
+            label: const Text('unitStories.json'),
+            onPressed: () => _setPreset(
+              'unitStories.json',
+              'https://sekai-world.github.io/sekai-master-db-diff/unitStories.json',
+            ),
+          ),
+        ],
+      ),
+      if (_message != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: Text(_message!),
+        ),
+      const SizedBox(height: 24),
+      Text('已下载文件', style: Theme.of(context).textTheme.titleMedium),
+      const SizedBox(height: 8),
+      if (_files.isEmpty)
+        const Text('暂无文件')
+      else
+        ..._files.map(
+          (file) => Card(
+            child: ListTile(
+              leading: const Icon(Icons.insert_drive_file_outlined),
+              title: Text(file.name),
+              trailing: const Icon(Icons.open_in_new),
+              onTap: () => _openDownloaded(file),
+            ),
+          ),
+        ),
+    ],
+  );
+
+  void _setPreset(String name, String url) {
+    _nameController.text = name;
+    _urlController.text = url;
+  }
+}
+
+class SettingsPage extends StatelessWidget {
+  const SettingsPage({super.key});
+
+  @override
+  Widget build(BuildContext context) => ListView(
+    padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
+    children: [
+      Text(
+        '设置',
+        style: Theme.of(context).textTheme.headlineSmall
+            ?.copyWith(fontWeight: FontWeight.w700),
+      ),
+      const SizedBox(height: 16),
+      const Card(
+        child: ListTile(
+          leading: Icon(Icons.info_outline),
+          title: Text('关于 Sekai Text'),
+          subtitle: Text('移动端剧本下载、翻译和校对工具'),
+        ),
+      ),
+      const Card(
+        child: ListTile(
+          leading: Icon(Icons.file_present_outlined),
+          title: Text('文件格式'),
+          subtitle: Text('兼容 GameScript JSON 与角色：译文格式的 UTF-8 文本'),
+        ),
+      ),
+      const Card(
+        child: ListTile(
+          leading: Icon(Icons.phone_android),
+          title: Text('目标平台'),
+          subtitle: Text('Android / iOS'),
+        ),
+      ),
+    ],
+  );
+}

@@ -1,0 +1,115 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:file_picker/file_picker.dart';
+import 'package:path_provider/path_provider.dart';
+
+class PickedTextFile {
+  const PickedTextFile({required this.name, required this.content});
+
+  final String name;
+  final String content;
+}
+
+class DownloadedFile {
+  const DownloadedFile({required this.name, required this.path});
+
+  final String name;
+  final String path;
+}
+
+class FileService {
+  static Future<PickedTextFile?> pickTextFile() async {
+    final result = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['json', 'txt'],
+      withData: true,
+    );
+    if (result == null || result.files.isEmpty) return null;
+
+    final file = result.files.single;
+    final bytes =
+        file.bytes ??
+        (file.path == null ? null : await File(file.path!).readAsBytes());
+    if (bytes == null) return null;
+    return PickedTextFile(name: file.name, content: utf8.decode(bytes));
+  }
+
+  static Future<String?> saveTextFile({
+    required String fileName,
+    required String content,
+  }) async {
+    return FilePicker.platform.saveFile(
+      dialogTitle: '导出翻译文件',
+      fileName: fileName,
+      type: FileType.custom,
+      allowedExtensions: ['txt'],
+      bytes: Uint8List.fromList(utf8.encode(content)),
+    );
+  }
+
+  static Future<DownloadedFile> downloadText({
+    required String url,
+    String? fileName,
+  }) async {
+    final uri = Uri.parse(url.trim());
+    if (uri.scheme != 'http' && uri.scheme != 'https') {
+      throw const FormatException('只支持 HTTP/HTTPS 下载地址');
+    }
+
+    final client = HttpClient()
+      ..connectionTimeout = const Duration(seconds: 15);
+    try {
+      final request = await client.getUrl(uri);
+      request.headers.set(HttpHeaders.userAgentHeader, 'SekaiTextFlutter/1.0');
+      final response = await request.close().timeout(
+        const Duration(seconds: 30),
+      );
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        throw HttpException('服务器返回 HTTP ${response.statusCode}');
+      }
+      final bytes = await response.fold<List<int>>(<int>[], (buffer, chunk) {
+        buffer.addAll(chunk);
+        return buffer;
+      });
+
+      final directory = await getApplicationDocumentsDirectory();
+      final downloadDirectory = Directory('${directory.path}/downloads');
+      await downloadDirectory.create(recursive: true);
+      final safeName = _safeFileName(
+        fileName ?? uri.pathSegments.lastOrNull ?? 'script.json',
+      );
+      final path = '${downloadDirectory.path}/$safeName';
+      await File(path).writeAsBytes(bytes, flush: true);
+      return DownloadedFile(name: safeName, path: path);
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  static Future<List<DownloadedFile>> listDownloads() async {
+    final directory = await getApplicationDocumentsDirectory();
+    final downloadDirectory = Directory('${directory.path}/downloads');
+    if (!await downloadDirectory.exists()) return const [];
+    final files = <DownloadedFile>[];
+    await for (final entity in downloadDirectory.list()) {
+      if (entity is File) {
+        files.add(
+          DownloadedFile(name: entity.uri.pathSegments.last, path: entity.path),
+        );
+      }
+    }
+    files.sort((a, b) => a.name.compareTo(b.name));
+    return files;
+  }
+
+  static String _safeFileName(String value) {
+    final name = value.trim().isEmpty ? 'script.json' : value.trim();
+    return name.replaceAll(RegExp(r'[<>:"/\\|?*]'), '_');
+  }
+}
+
+extension _LastOrNull<T> on List<T> {
+  T? get lastOrNull => isEmpty ? null : last;
+}
