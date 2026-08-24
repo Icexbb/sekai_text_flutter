@@ -352,6 +352,8 @@ class DownloadTaskRecord {
 }
 
 class DownloadTaskService {
+  static bool _resuming = false;
+
   static Future<List<DownloadTaskRecord>> list() async {
     final file = await _file();
     if (!await file.exists()) return [];
@@ -419,6 +421,27 @@ class DownloadTaskService {
       task.updatedAt = DateTime.now();
       await _update(task);
       rethrow;
+    }
+  }
+
+  static Future<void> resumePending() async {
+    if (_resuming) return;
+    _resuming = true;
+    try {
+      final tasks = await list();
+      for (final task in tasks) {
+        if (task.status != DownloadTaskStatus.queued &&
+            task.status != DownloadTaskStatus.downloading) {
+          continue;
+        }
+        try {
+          await run(task);
+        } catch (_) {
+          // The task retains its failure state and can be retried from the UI.
+        }
+      }
+    } finally {
+      _resuming = false;
     }
   }
 

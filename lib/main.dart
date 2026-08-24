@@ -74,6 +74,12 @@ class _AppShellState extends State<AppShell> {
   Timer? _saveTimer;
 
   @override
+  void initState() {
+    super.initState();
+    unawaited(DownloadTaskService.resumePending());
+  }
+
+  @override
   void dispose() {
     _saveTimer?.cancel();
     super.dispose();
