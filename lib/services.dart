@@ -92,11 +92,6 @@ class FileService {
     void Function(double? progress)? onProgress,
   }) async {
     final uri = Uri.parse(url.trim());
-    final bytes = await _fetchBytes(
-      url,
-      cancellationToken: cancellationToken,
-      onProgress: onProgress,
-    );
     final directory = await getApplicationDocumentsDirectory();
     final downloadDirectory = Directory('${directory.path}/downloads');
     await downloadDirectory.create(recursive: true);
@@ -105,8 +100,86 @@ class FileService {
           (uri.pathSegments.isEmpty ? 'script.json' : uri.pathSegments.last),
     );
     final path = '${downloadDirectory.path}/$safeName';
-    await File(path).writeAsBytes(bytes, flush: true);
+    final partPath = '$path.part';
+    await _downloadToFile(
+      url: url,
+      partPath: partPath,
+      finalPath: path,
+      cancellationToken: cancellationToken,
+      onProgress: onProgress,
+    );
     return DownloadedFile(name: safeName, path: path);
+  }
+
+  static Future<void> _downloadToFile({
+    required String url,
+    required String partPath,
+    required String finalPath,
+    DownloadCancellationToken? cancellationToken,
+    void Function(double? progress)? onProgress,
+  }) async {
+    final uri = Uri.parse(url.trim());
+    if (uri.scheme != 'http' && uri.scheme != 'https') {
+      throw const FormatException('只支持 HTTP/HTTPS 下载地址');
+    }
+    if (cancellationToken?.isCancelled ?? false) {
+      throw const DownloadCancelledException();
+    }
+
+    final partFile = File(partPath);
+    var existingLength = await partFile.exists() ? await partFile.length() : 0;
+    final client = HttpClient()
+      ..connectionTimeout = const Duration(seconds: 15);
+    IOSink? sink;
+    try {
+      final request = await client.getUrl(uri);
+      request.headers.set(HttpHeaders.userAgentHeader, 'SekaiTextFlutter/1.0');
+      if (existingLength > 0) {
+        request.headers.set(HttpHeaders.rangeHeader, 'bytes=$existingLength-');
+      }
+      final response = await request.close().timeout(
+        const Duration(seconds: 30),
+      );
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        throw HttpException('服务器返回 HTTP ${response.statusCode}');
+      }
+
+      final resumed = existingLength > 0 && response.statusCode == 206;
+      if (!resumed) {
+        existingLength = 0;
+        await partFile.writeAsBytes(const [], flush: true);
+      }
+      final total = response.contentLength > 0
+          ? response.contentLength + existingLength
+          : -1;
+      sink = partFile.openWrite(
+        mode: resumed ? FileMode.append : FileMode.write,
+      );
+      onProgress?.call(total > 0 ? existingLength / total : null);
+      var received = existingLength;
+      await for (final chunk in response) {
+        if (cancellationToken?.isCancelled ?? false) {
+          throw const DownloadCancelledException();
+        }
+        sink.add(chunk);
+        received += chunk.length;
+        onProgress?.call(
+          total > 0 ? (received / total).clamp(0, 1).toDouble() : null,
+        );
+      }
+      await sink.flush();
+      await sink.close();
+      sink = null;
+      if (cancellationToken?.isCancelled ?? false) {
+        throw const DownloadCancelledException();
+      }
+      final finalFile = File(finalPath);
+      if (await finalFile.exists()) await finalFile.delete();
+      await partFile.rename(finalPath);
+    } finally {
+      await sink?.close();
+      client.close(force: true);
+    }
   }
 
   static Future<String> fetchText(
@@ -170,7 +243,9 @@ class FileService {
     if (!await downloadDirectory.exists()) return const [];
     final files = <DownloadedFile>[];
     await for (final entity in downloadDirectory.list()) {
-      if (entity is File) {
+      if (entity is File &&
+          !entity.path.endsWith('.part') &&
+          !entity.path.endsWith('tasks.json')) {
         files.add(
           DownloadedFile(name: entity.uri.pathSegments.last, path: entity.path),
         );
@@ -191,6 +266,160 @@ class FileService {
   static String _safeFileName(String value) {
     final name = value.trim().isEmpty ? 'script.json' : value.trim();
     return name.replaceAll(RegExp(r'[<>:"/\\|?*]'), '_');
+  }
+}
+
+enum DownloadTaskStatus {
+  queued,
+  downloading,
+  paused,
+  completed,
+  failed,
+  cancelled,
+}
+
+class DownloadTaskRecord {
+  DownloadTaskRecord({
+    required this.id,
+    required this.url,
+    required this.fileName,
+    required this.title,
+    required this.status,
+    required this.updatedAt,
+    this.error,
+  });
+
+  final String id;
+  final String url;
+  final String fileName;
+  final String title;
+  DownloadTaskStatus status;
+  DateTime updatedAt;
+  String? error;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'url': url,
+    'fileName': fileName,
+    'title': title,
+    'status': status.name,
+    'updatedAt': updatedAt.toIso8601String(),
+    'error': error,
+  };
+
+  factory DownloadTaskRecord.fromJson(Map<String, dynamic> json) {
+    final rawStatus = '${json['status'] ?? DownloadTaskStatus.queued.name}';
+    final status = DownloadTaskStatus.values.firstWhere(
+      (value) => value.name == rawStatus,
+      orElse: () => DownloadTaskStatus.queued,
+    );
+    return DownloadTaskRecord(
+      id: '${json['id'] ?? DateTime.now().microsecondsSinceEpoch}',
+      url: '${json['url'] ?? ''}',
+      fileName: '${json['fileName'] ?? 'script.json'}',
+      title: '${json['title'] ?? ''}',
+      status: status,
+      updatedAt: DateTime.tryParse('${json['updatedAt']}') ?? DateTime.now(),
+      error: json['error'] == null ? null : '${json['error']}',
+    );
+  }
+}
+
+class DownloadTaskService {
+  static Future<List<DownloadTaskRecord>> list() async {
+    final file = await _file();
+    if (!await file.exists()) return [];
+    try {
+      final decoded = jsonDecode(await file.readAsString());
+      if (decoded is! List) return [];
+      final tasks = decoded
+          .whereType<Map>()
+          .map(
+            (item) =>
+                DownloadTaskRecord.fromJson(Map<String, dynamic>.from(item)),
+          )
+          .toList();
+      tasks.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+      return tasks;
+    } catch (_) {
+      return [];
+    }
+  }
+
+  static Future<DownloadTaskRecord> enqueue({
+    required String url,
+    required String fileName,
+    required String title,
+  }) async {
+    final task = DownloadTaskRecord(
+      id: DateTime.now().microsecondsSinceEpoch.toString(),
+      url: url.trim(),
+      fileName: fileName,
+      title: title,
+      status: DownloadTaskStatus.queued,
+      updatedAt: DateTime.now(),
+    );
+    final tasks = await list();
+    tasks.insert(0, task);
+    await _save(tasks.take(30).toList());
+    return task;
+  }
+
+  static Future<DownloadedFile> run(
+    DownloadTaskRecord task, {
+    DownloadCancellationToken? cancellationToken,
+    void Function(double? progress)? onProgress,
+  }) async {
+    task.status = DownloadTaskStatus.downloading;
+    task.error = null;
+    task.updatedAt = DateTime.now();
+    await _update(task);
+    try {
+      final downloaded = await FileService.downloadText(
+        url: task.url,
+        fileName: task.fileName,
+        cancellationToken: cancellationToken,
+        onProgress: onProgress,
+      );
+      task.status = DownloadTaskStatus.completed;
+      task.updatedAt = DateTime.now();
+      await _update(task);
+      return downloaded;
+    } catch (error) {
+      task.status = error is DownloadCancelledException
+          ? DownloadTaskStatus.paused
+          : DownloadTaskStatus.failed;
+      task.error = '$error';
+      task.updatedAt = DateTime.now();
+      await _update(task);
+      rethrow;
+    }
+  }
+
+  static Future<void> _update(DownloadTaskRecord task) async {
+    final tasks = await list();
+    final index = tasks.indexWhere((item) => item.id == task.id);
+    if (index >= 0) {
+      tasks[index] = task;
+    } else {
+      tasks.insert(0, task);
+    }
+    await _save(tasks.take(30).toList());
+  }
+
+  static Future<File> _file() async {
+    final directory = await getApplicationDocumentsDirectory();
+    final taskDirectory = Directory('${directory.path}/downloads');
+    await taskDirectory.create(recursive: true);
+    return File('${taskDirectory.path}/tasks.json');
+  }
+
+  static Future<void> _save(List<DownloadTaskRecord> tasks) async {
+    final file = await _file();
+    await file.writeAsString(
+      jsonEncode(tasks.map((task) => task.toJson()).toList()),
+      flush: true,
+    );
   }
 }
 

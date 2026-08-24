@@ -1228,6 +1228,7 @@ class _DownloadPageState extends State<DownloadPage> {
   );
   final _nameController = TextEditingController(text: 'events.json');
   List<DownloadedFile> _files = const [];
+  List<DownloadTaskRecord> _tasks = const [];
   String? _message;
   bool _downloading = false;
   bool _catalogLoading = false;
@@ -1236,12 +1237,14 @@ class _DownloadPageState extends State<DownloadPage> {
   String? _collectionId;
   String? _chapterId;
   DownloadCancellationToken? _downloadToken;
+  DownloadTaskRecord? _activeTask;
   double? _downloadProgress;
 
   @override
   void initState() {
     super.initState();
     _refreshFiles();
+    _refreshTasks();
   }
 
   @override
@@ -1254,6 +1257,11 @@ class _DownloadPageState extends State<DownloadPage> {
   Future<void> _refreshFiles() async {
     final files = await FileService.listDownloads();
     if (mounted) setState(() => _files = files);
+  }
+
+  Future<void> _refreshTasks() async {
+    final tasks = await DownloadTaskService.list();
+    if (mounted) setState(() => _tasks = tasks);
   }
 
   List<StoryCollection> get _collections =>
@@ -1317,49 +1325,91 @@ class _DownloadPageState extends State<DownloadPage> {
       setState(() => _message = '当前目录没有可下载的章节');
       return;
     }
+    final task = await _taskFor(
+      url: chapter.url,
+      fileName: chapter.fileName,
+      title: chapter.title,
+    );
+    await _runTask(
+      task,
+      openScript: true,
+      successMessage: '已下载并打开：${chapter.title}',
+    );
+  }
+
+  void _cancelDownload() {
+    _downloadToken?.cancel();
+    if (mounted) setState(() => _message = '正在取消下载…');
+  }
+
+  Future<DownloadTaskRecord> _taskFor({
+    required String url,
+    required String fileName,
+    required String title,
+  }) async {
+    final existing = (await DownloadTaskService.list()).where(
+      (task) =>
+          task.url == url.trim() &&
+          task.fileName == fileName &&
+          task.status != DownloadTaskStatus.completed,
+    );
+    return existing.isEmpty
+        ? DownloadTaskService.enqueue(
+            url: url,
+            fileName: fileName,
+            title: title,
+          )
+        : existing.first;
+  }
+
+  Future<void> _runTask(
+    DownloadTaskRecord task, {
+    bool openScript = false,
+    required String successMessage,
+  }) async {
+    if (_downloading) return;
     final token = DownloadCancellationToken();
     _downloadToken = token;
+    _activeTask = task;
     setState(() {
       _downloading = true;
       _downloadProgress = 0;
-      _message = '正在下载：${chapter.title}';
+      _message = '正在下载：${task.title}';
     });
     try {
-      final downloaded = await FileService.downloadText(
-        url: chapter.url,
-        fileName: chapter.fileName,
+      final downloaded = await DownloadTaskService.run(
+        task,
         cancellationToken: token,
         onProgress: (progress) {
           if (mounted) setState(() => _downloadProgress = progress);
         },
       );
       await _refreshFiles();
-      final content = await File(downloaded.path).readAsString();
-      final script = ScriptDocument.fromJsonText(downloaded.name, content);
-      widget.onScriptDownloaded(script);
-      if (mounted) setState(() => _message = '已下载并打开：${chapter.title}');
+      if (openScript) {
+        final content = await File(downloaded.path).readAsString();
+        final script = ScriptDocument.fromJsonText(downloaded.name, content);
+        widget.onScriptDownloaded(script);
+      }
+      if (mounted) setState(() => _message = successMessage);
     } catch (error) {
       if (mounted) {
         setState(
           () => _message = error is DownloadCancelledException
-              ? '已取消章节下载'
-              : '章节下载失败：$error',
+              ? '已暂停下载，可在任务列表中继续'
+              : '下载失败：$error',
         );
       }
     } finally {
+      await _refreshTasks();
       if (mounted) {
         setState(() {
           _downloading = false;
           _downloadToken = null;
+          _activeTask = null;
           _downloadProgress = null;
         });
       }
     }
-  }
-
-  void _cancelDownload() {
-    _downloadToken?.cancel();
-    if (mounted) setState(() => _message = '正在取消下载…');
   }
 
   Widget _buildCatalogCard(BuildContext context) {
@@ -1492,42 +1542,26 @@ class _DownloadPageState extends State<DownloadPage> {
 
   Future<void> _download() async {
     if (_urlController.text.trim().isEmpty) return;
-    final token = DownloadCancellationToken();
-    _downloadToken = token;
-    setState(() {
-      _downloading = true;
-      _downloadProgress = 0;
-      _message = null;
-    });
-    try {
-      final downloaded = await FileService.downloadText(
-        url: _urlController.text,
-        fileName: _nameController.text,
-        cancellationToken: token,
-        onProgress: (progress) {
-          if (mounted) setState(() => _downloadProgress = progress);
-        },
-      );
-      await _refreshFiles();
-      setState(() => _message = '已保存到应用文档目录：${downloaded.name}');
-    } catch (error) {
-      if (mounted) {
-        setState(
-          () => _message = error is DownloadCancelledException
-              ? '已取消下载'
-              : '下载失败：$error',
-        );
-      }
-    } finally {
-      if (mounted) {
-        setState(() {
-          _downloading = false;
-          _downloadToken = null;
-          _downloadProgress = null;
-        });
-      }
-    }
+    final task = await _taskFor(
+      url: _urlController.text,
+      fileName: _nameController.text,
+      title: '自定义下载',
+    );
+    await _runTask(task, successMessage: '已保存到应用文档目录：${task.fileName}');
   }
+
+  Future<void> _resumeTask(DownloadTaskRecord task) async {
+    await _runTask(task, successMessage: '已完成下载：${task.fileName}');
+  }
+
+  String _taskStatusLabel(DownloadTaskStatus status) => switch (status) {
+    DownloadTaskStatus.queued => '等待中',
+    DownloadTaskStatus.downloading => '上次运行中断',
+    DownloadTaskStatus.paused => '已暂停',
+    DownloadTaskStatus.completed => '已完成',
+    DownloadTaskStatus.failed => '失败',
+    DownloadTaskStatus.cancelled => '已取消',
+  };
 
   Future<void> _openDownloaded(DownloadedFile downloaded) async {
     try {
@@ -1619,6 +1653,37 @@ class _DownloadPageState extends State<DownloadPage> {
           padding: const EdgeInsets.only(top: 12),
           child: Text(_message!),
         ),
+      if (_tasks.isNotEmpty) ...[
+        const SizedBox(height: 24),
+        Text('下载任务', style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 8),
+        ..._tasks.map(
+          (task) => Card(
+            child: ListTile(
+              leading: Icon(
+                task.status == DownloadTaskStatus.completed
+                    ? Icons.check_circle_outline
+                    : Icons.downloading_outlined,
+              ),
+              title: Text(task.title.isEmpty ? task.fileName : task.title),
+              subtitle: Text(
+                '${_taskStatusLabel(task.status)}${task.error == null ? '' : '：${task.error}'}',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              trailing:
+                  task.status == DownloadTaskStatus.completed ||
+                      _activeTask?.id == task.id
+                  ? null
+                  : IconButton(
+                      tooltip: '继续下载',
+                      onPressed: _downloading ? null : () => _resumeTask(task),
+                      icon: const Icon(Icons.play_arrow_outlined),
+                    ),
+            ),
+          ),
+        ),
+      ],
       const SizedBox(height: 24),
       Text('已下载文件', style: Theme.of(context).textTheme.titleMedium),
       const SizedBox(height: 8),
