@@ -250,6 +250,46 @@ void main() {
     );
   });
 
+  test('keeps SekaiTools event filters and World Bloom characters', () {
+    final catalog = StoryCatalog.fromJson(
+      events: [
+        {
+          'id': 7,
+          'name': 'World Bloom 测试',
+          'eventType': 'world_bloom',
+          'assetbundleName': 'event_007',
+        },
+      ],
+      eventStories: [
+        {
+          'id': 7,
+          'eventStoryEpisodes': [
+            {'scenarioId': 'event_story_01'},
+          ],
+        },
+      ],
+      worldBlooms: [
+        {
+          'eventId': 7,
+          'worldBloomChapterType': 'game_character',
+          'gameCharacterId': 27,
+        },
+        {
+          'eventId': 7,
+          'worldBloomChapterType': 'support_character',
+          'gameCharacterId': 2,
+        },
+      ],
+      unitStories: const [],
+      specialStories: const [],
+    );
+
+    final collection = catalog.eventStories.single;
+    expect(collection.eventType, 'world_bloom');
+    expect(collection.characterIds, [21]);
+    expect(collection.chapters.single.characterIds, [21]);
+  });
+
   test('groups role stories by character with localized labels', () {
     final catalog = StoryCatalog.fromJson(
       events: const [],

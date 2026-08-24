@@ -689,6 +689,10 @@ class StoryChapter {
     required this.assetName,
     required this.url,
     required this.fileName,
+    this.characterIds = const [],
+    this.areaId = 0,
+    this.areaName = '',
+    this.rarity = '',
   });
 
   final String id;
@@ -696,6 +700,10 @@ class StoryChapter {
   final String assetName;
   final String url;
   final String fileName;
+  final List<int> characterIds;
+  final int areaId;
+  final String areaName;
+  final String rarity;
 }
 
 class StoryCollection {
@@ -704,12 +712,16 @@ class StoryCollection {
     required this.title,
     required this.category,
     required this.chapters,
+    this.characterIds = const [],
+    this.eventType = '',
   });
 
   final String id;
   final String title;
   final StoryCategory category;
   final List<StoryChapter> chapters;
+  final List<int> characterIds;
+  final String eventType;
 }
 
 class StoryCatalog {
@@ -754,6 +766,7 @@ class StoryCatalog {
     List<dynamic> areas = const [],
     List<dynamic> character2ds = const [],
     List<dynamic> cardEpisodes = const [],
+    List<dynamic> worldBlooms = const [],
     StoryDataSource source = StoryDataSource.sekaiBest,
   }) {
     final main = <StoryCollection>[];
@@ -801,11 +814,36 @@ class StoryCatalog {
     final eventStoriesById = <String, Map<String, dynamic>>{
       for (final story in _mapList(eventStories)) '${story['id']}': story,
     };
+    final worldBloomCharactersByEvent = <String, List<int>>{};
+    for (final chapter in _mapList(worldBlooms)) {
+      if ('${chapter['worldBloomChapterType'] ?? ''}' != 'game_character') {
+        continue;
+      }
+      final eventId = '${chapter['eventId'] ?? ''}';
+      final characterId = _canonicalCharacterId(
+        _intValue(chapter['gameCharacterId']),
+      );
+      if (eventId.isEmpty || characterId <= 0) continue;
+      final characters = worldBloomCharactersByEvent.putIfAbsent(
+        eventId,
+        () => [],
+      );
+      if (!characters.contains(characterId)) characters.add(characterId);
+    }
     final activity = <StoryCollection>[];
     for (final entry in eventMetadata.entries) {
       final metadata = entry.value;
       final story = eventStoriesById[entry.key];
       final assetName = '${metadata['assetbundleName'] ?? ''}';
+      final eventType = '${metadata['eventType'] ?? ''}'.trim();
+      final bannerCharacterId = _canonicalCharacterId(
+        _intValue(story?['bannerGameCharacterUnitId']),
+      );
+      final eventCharacterIds = eventType == 'world_bloom'
+          ? worldBloomCharactersByEvent[entry.key] ?? const <int>[]
+          : bannerCharacterId > 0
+          ? [bannerCharacterId]
+          : const <int>[];
       final chapters = <StoryChapter>[];
       for (final episode in _mapList(story?['eventStoryEpisodes'])) {
         final scenarioId = '${episode['scenarioId'] ?? ''}';
@@ -818,6 +856,7 @@ class StoryCatalog {
             scenarioId: scenarioId,
             url: source.eventStoryUrl(assetName, scenarioId),
             prefix: 'eventStory',
+            characterIds: eventCharacterIds,
           ),
         );
       }
@@ -828,6 +867,8 @@ class StoryCatalog {
             title: '${metadata['name'] ?? '活动 ${entry.key}'}',
             category: StoryCategory.event,
             chapters: chapters,
+            characterIds: eventCharacterIds,
+            eventType: eventType,
           ),
         );
       }
@@ -906,7 +947,7 @@ class StoryCatalog {
     final cardChaptersByCharacter = <int, List<StoryChapter>>{};
     for (final card in _mapList(cards)) {
       if ('${card['assetbundleName'] ?? ''}'.isEmpty) continue;
-      final characterId = _intValue(card['characterId']);
+      final characterId = _canonicalCharacterId(_intValue(card['characterId']));
       final chapters = _cardChapters(
         card: card,
         prefix: 'card',
@@ -924,9 +965,7 @@ class StoryCatalog {
             .map(
               (entry) => StoryCollection(
                 id: 'card:character:${entry.key}',
-                title:
-                    _characterDisplayNames[entry.key] ??
-                    (_characterNames[entry.key] ?? '角色${entry.key}'),
+                title: characterLabel(entry.key),
                 category: StoryCategory.card,
                 chapters: entry.value,
               ),
@@ -961,9 +1000,20 @@ class StoryCatalog {
           ? (action['characterIds'] as List)
                 .map(_intValue)
                 .map((id) => character2dToCharacter[id] ?? id)
+                .map(_canonicalCharacterId)
+                .toSet()
                 .map((id) => _characterNames[id] ?? '角色$id')
                 .join('·')
           : '';
+      final characterIds = action['characterIds'] is List
+          ? (action['characterIds'] as List)
+                .map(_intValue)
+                .map((id) => character2dToCharacter[id] ?? id)
+                .map(_canonicalCharacterId)
+                .where((id) => id > 0)
+                .toSet()
+                .toList()
+          : const <int>[];
       final areaLabel = areaNames[areaId] ?? '地图 $areaId';
       areaChapters.add(
         StoryChapter(
@@ -972,6 +1022,9 @@ class StoryCatalog {
           assetName: 'group$group',
           url: source.actionSetUrl('group$group', scenarioId),
           fileName: 'area_${actionId}_$scenarioId.json',
+          characterIds: characterIds,
+          areaId: areaId,
+          areaName: areaLabel,
         ),
       );
     }
@@ -1013,6 +1066,7 @@ class StoryCatalog {
     required String scenarioId,
     required String url,
     required String prefix,
+    List<int> characterIds = const [],
   }) {
     final fileName = '${prefix}_${scenarioId.replaceAll('/', '_')}.json';
     return StoryChapter(
@@ -1021,6 +1075,7 @@ class StoryCatalog {
       assetName: assetName,
       url: url,
       fileName: fileName,
+      characterIds: characterIds,
     );
   }
 
@@ -1031,7 +1086,7 @@ class StoryCatalog {
     List<Map<String, dynamic>>? episodes,
   }) {
     final cardId = '${card['id'] ?? ''}';
-    final characterId = _intValue(card['characterId']);
+    final characterId = _canonicalCharacterId(_intValue(card['characterId']));
     final assetName = '${card['assetbundleName'] ?? ''}';
     if (cardId.isEmpty || characterId <= 0 || assetName.isEmpty) return [];
     final character = _characterNames[characterId] ?? 'character$characterId';
@@ -1054,6 +1109,8 @@ class StoryCatalog {
               url: source.memberStoryUrl(episodeAsset, scenarioId),
               fileName:
                   '${prefix}_${cardId}_${scenarioId.replaceAll('/', '_')}.json',
+              characterIds: [characterId],
+              rarity: '${card['cardRarityType'] ?? ''}',
             );
           }(),
       ].whereType<StoryChapter>().toList();
@@ -1073,6 +1130,11 @@ class StoryCatalog {
     if (value is int) return value;
     return int.tryParse('$value') ?? 0;
   }
+
+  static int _canonicalCharacterId(int id) => id >= 27 && id <= 31 ? 21 : id;
+
+  static String characterLabel(int id) =>
+      _characterDisplayNames[_canonicalCharacterId(id)] ?? '角色$id';
 
   static const _unitNames = <String, String>{
     'light_sound': 'Leo/need',

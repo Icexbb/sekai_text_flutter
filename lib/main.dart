@@ -1883,6 +1883,10 @@ class _DownloadPageState extends State<DownloadPage> {
   bool _catalogLoading = false;
   StoryCatalog? _catalog;
   StoryCategory _category = StoryCategory.main;
+  int _catalogCharacterFilter = 0;
+  String _catalogEventTypeFilter = '';
+  int _catalogAreaFilter = 0;
+  String _catalogRarityFilter = '';
   String? _collectionId;
   String? _chapterId;
   DownloadCancellationToken? _downloadToken;
@@ -1913,8 +1917,110 @@ class _DownloadPageState extends State<DownloadPage> {
     if (mounted) setState(() => _tasks = tasks);
   }
 
-  List<StoryCollection> get _collections =>
-      _catalog?.forCategory(_category) ?? const <StoryCollection>[];
+  List<StoryCollection> get _collections {
+    final collections =
+        _catalog?.forCategory(_category) ?? const <StoryCollection>[];
+    return collections
+        .where((collection) => _eventTypeMatches(collection))
+        .where((collection) => collection.chapters.any(_catalogChapterMatches))
+        .toList();
+  }
+
+  List<StoryChapter> _chaptersFor(StoryCollection collection) =>
+      collection.chapters.where(_catalogChapterMatches).toList();
+
+  bool _eventTypeMatches(StoryCollection collection) =>
+      _catalogEventTypeFilter.isEmpty ||
+      collection.eventType == _catalogEventTypeFilter;
+
+  bool _catalogChapterMatches(StoryChapter chapter) {
+    if (_catalogCharacterFilter > 0 &&
+        !chapter.characterIds.contains(_catalogCharacterFilter)) {
+      return false;
+    }
+    if (_catalogAreaFilter > 0 && chapter.areaId != _catalogAreaFilter) {
+      return false;
+    }
+    if (_catalogRarityFilter.isNotEmpty &&
+        chapter.rarity != _catalogRarityFilter) {
+      return false;
+    }
+    return true;
+  }
+
+  List<int> get _catalogCharacterIds {
+    final ids = <int>{};
+    for (final collection
+        in _catalog?.forCategory(_category) ?? const <StoryCollection>[]) {
+      ids.addAll(collection.characterIds);
+      for (final chapter in collection.chapters) {
+        ids.addAll(chapter.characterIds);
+      }
+    }
+    return ids.toList()..sort();
+  }
+
+  Map<int, String> get _catalogAreas {
+    final areas = <int, String>{};
+    for (final collection
+        in _catalog?.forCategory(_category) ?? const <StoryCollection>[]) {
+      for (final chapter in collection.chapters) {
+        if (chapter.areaId > 0) areas[chapter.areaId] = chapter.areaName;
+      }
+    }
+    return areas;
+  }
+
+  List<String> get _catalogEventTypes {
+    final types = <String>{
+      for (final collection
+          in _catalog?.forCategory(_category) ?? const <StoryCollection>[])
+        if (collection.eventType.isNotEmpty) collection.eventType,
+    };
+    return types.toList()..sort();
+  }
+
+  List<String> get _catalogRarities {
+    final rarities = <String>{};
+    for (final collection
+        in _catalog?.forCategory(_category) ?? const <StoryCollection>[]) {
+      for (final chapter in collection.chapters) {
+        if (chapter.rarity.isNotEmpty) rarities.add(chapter.rarity);
+      }
+    }
+    return rarities.toList()..sort();
+  }
+
+  String _eventTypeLabel(String value) => switch (value) {
+    'marathon' => '马拉松活动',
+    'cheerful_carnival' => '欢乐嘉年华',
+    'world_bloom' => 'World Bloom',
+    _ => value,
+  };
+
+  void _resetCatalogSelection() {
+    final collections = _collections;
+    _collectionId = collections.isEmpty ? null : collections.first.id;
+    final chapters = collections.isEmpty
+        ? const <StoryChapter>[]
+        : _chaptersFor(collections.first);
+    _chapterId = chapters.isEmpty ? null : chapters.first.id;
+  }
+
+  void _setCatalogFilters({
+    int? character,
+    String? eventType,
+    int? area,
+    String? rarity,
+  }) {
+    setState(() {
+      if (character != null) _catalogCharacterFilter = character;
+      if (eventType != null) _catalogEventTypeFilter = eventType;
+      if (area != null) _catalogAreaFilter = area;
+      if (rarity != null) _catalogRarityFilter = rarity;
+      _resetCatalogSelection();
+    });
+  }
 
   StoryCollection? get _selectedCollection {
     for (final collection in _collections) {
@@ -1926,10 +2032,11 @@ class _DownloadPageState extends State<DownloadPage> {
   StoryChapter? get _selectedChapter {
     final collection = _selectedCollection;
     if (collection == null) return null;
-    for (final chapter in collection.chapters) {
+    for (final chapter in _chaptersFor(collection)) {
       if (chapter.id == _chapterId) return chapter;
     }
-    return collection.chapters.isEmpty ? null : collection.chapters.first;
+    final chapters = _chaptersFor(collection);
+    return chapters.isEmpty ? null : chapters.first;
   }
 
   Future<void> _loadCatalog({bool refresh = false}) async {
@@ -1943,6 +2050,10 @@ class _DownloadPageState extends State<DownloadPage> {
       if (!mounted) return;
       setState(() {
         _catalog = catalog;
+        _catalogCharacterFilter = 0;
+        _catalogEventTypeFilter = '';
+        _catalogAreaFilter = 0;
+        _catalogRarityFilter = '';
         _collectionId = collections.isEmpty ? null : collections.first.id;
         _chapterId = collections.isEmpty || collections.first.chapters.isEmpty
             ? null
@@ -1961,6 +2072,10 @@ class _DownloadPageState extends State<DownloadPage> {
         _catalog?.forCategory(category) ?? const <StoryCollection>[];
     setState(() {
       _category = category;
+      _catalogCharacterFilter = 0;
+      _catalogEventTypeFilter = '';
+      _catalogAreaFilter = 0;
+      _catalogRarityFilter = '';
       _collectionId = collections.isEmpty ? null : collections.first.id;
       _chapterId = collections.isEmpty || collections.first.chapters.isEmpty
           ? null
@@ -1995,7 +2110,7 @@ class _DownloadPageState extends State<DownloadPage> {
     final existing = await DownloadTaskService.list();
     var added = 0;
     var skipped = 0;
-    for (final chapter in collection.chapters) {
+    for (final chapter in _chaptersFor(collection)) {
       final previous = existing.where(
         (task) => task.url == chapter.url && task.fileName == chapter.fileName,
       );
@@ -2097,10 +2212,166 @@ class _DownloadPageState extends State<DownloadPage> {
     }
   }
 
+  Widget _buildCatalogFilters(BuildContext context) {
+    final characterIds = _catalogCharacterIds;
+    final eventTypes = _catalogEventTypes;
+    final areas = _catalogAreas.entries.toList()
+      ..sort((a, b) => a.key.compareTo(b.key));
+    final rarities = _catalogRarities;
+    final hasFilters =
+        characterIds.isNotEmpty ||
+        eventTypes.isNotEmpty ||
+        areas.isNotEmpty ||
+        rarities.isNotEmpty;
+    if (!hasFilters) return const SizedBox.shrink();
+
+    final characterValue = characterIds.contains(_catalogCharacterFilter)
+        ? _catalogCharacterFilter
+        : 0;
+    final areaValue = areas.any((entry) => entry.key == _catalogAreaFilter)
+        ? _catalogAreaFilter
+        : 0;
+    final eventTypeValue = eventTypes.contains(_catalogEventTypeFilter)
+        ? _catalogEventTypeFilter
+        : '';
+    final rarityValue = rarities.contains(_catalogRarityFilter)
+        ? _catalogRarityFilter
+        : '';
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('目录筛选', style: Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              if (characterIds.isNotEmpty)
+                SizedBox(
+                  width: 210,
+                  child: DropdownButtonFormField<int>(
+                    initialValue: characterValue,
+                    isExpanded: true,
+                    decoration: const InputDecoration(labelText: '角色'),
+                    items: [
+                      const DropdownMenuItem<int>(
+                        value: 0,
+                        child: Text('全部角色'),
+                      ),
+                      ...characterIds.map(
+                        (id) => DropdownMenuItem<int>(
+                          value: id,
+                          child: Text(StoryCatalog.characterLabel(id)),
+                        ),
+                      ),
+                    ],
+                    onChanged: (value) =>
+                        _setCatalogFilters(character: value ?? 0),
+                  ),
+                ),
+              if (eventTypes.isNotEmpty)
+                SizedBox(
+                  width: 210,
+                  child: DropdownButtonFormField<String>(
+                    initialValue: eventTypeValue,
+                    isExpanded: true,
+                    decoration: const InputDecoration(labelText: '活动类型'),
+                    items: [
+                      const DropdownMenuItem<String>(
+                        value: '',
+                        child: Text('全部活动类型'),
+                      ),
+                      ...eventTypes.map(
+                        (type) => DropdownMenuItem<String>(
+                          value: type,
+                          child: Text(_eventTypeLabel(type)),
+                        ),
+                      ),
+                    ],
+                    onChanged: (value) =>
+                        _setCatalogFilters(eventType: value ?? ''),
+                  ),
+                ),
+              if (areas.isNotEmpty)
+                SizedBox(
+                  width: 230,
+                  child: DropdownButtonFormField<int>(
+                    initialValue: areaValue,
+                    isExpanded: true,
+                    decoration: const InputDecoration(labelText: '地点'),
+                    items: [
+                      const DropdownMenuItem<int>(
+                        value: 0,
+                        child: Text('全部地点'),
+                      ),
+                      ...areas.map(
+                        (entry) => DropdownMenuItem<int>(
+                          value: entry.key,
+                          child: Text(entry.value),
+                        ),
+                      ),
+                    ],
+                    onChanged: (value) => _setCatalogFilters(area: value ?? 0),
+                  ),
+                ),
+              if (rarities.isNotEmpty)
+                SizedBox(
+                  width: 180,
+                  child: DropdownButtonFormField<String>(
+                    initialValue: rarityValue,
+                    isExpanded: true,
+                    decoration: const InputDecoration(labelText: '稀有度'),
+                    items: [
+                      const DropdownMenuItem<String>(
+                        value: '',
+                        child: Text('全部稀有度'),
+                      ),
+                      ...rarities.map(
+                        (rarity) => DropdownMenuItem<String>(
+                          value: rarity,
+                          child: Text(_rarityLabel(rarity)),
+                        ),
+                      ),
+                    ],
+                    onChanged: (value) =>
+                        _setCatalogFilters(rarity: value ?? ''),
+                  ),
+                ),
+              if (_catalogCharacterFilter > 0 ||
+                  _catalogEventTypeFilter.isNotEmpty ||
+                  _catalogAreaFilter > 0 ||
+                  _catalogRarityFilter.isNotEmpty)
+                OutlinedButton.icon(
+                  onPressed: () => _setCatalogFilters(
+                    character: 0,
+                    eventType: '',
+                    area: 0,
+                    rarity: '',
+                  ),
+                  icon: const Icon(Icons.clear),
+                  label: const Text('清除筛选'),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _rarityLabel(String value) {
+    final match = RegExp(r'rarity_(\d+)').firstMatch(value);
+    return match == null ? value : '${match.group(1)} 星';
+  }
+
   Widget _buildCatalogCard(BuildContext context) {
     final collections = _collections;
     final selectedCollection = _selectedCollection;
-    final chapters = selectedCollection?.chapters ?? const <StoryChapter>[];
+    final chapters = selectedCollection == null
+        ? const <StoryChapter>[]
+        : _chaptersFor(selectedCollection);
     final selectedChapter = _selectedChapter;
     final collectionValue = collections.any((item) => item.id == _collectionId)
         ? _collectionId
@@ -2160,6 +2431,7 @@ class _DownloadPageState extends State<DownloadPage> {
                     )
                     .toList(),
               ),
+              _buildCatalogFilters(context),
               const SizedBox(height: 12),
               if (collections.isEmpty)
                 const Text('此类型暂无可用章节')
@@ -2181,11 +2453,12 @@ class _DownloadPageState extends State<DownloadPage> {
                     final next = collections.firstWhere(
                       (item) => item.id == value,
                     );
+                    final nextChapters = _chaptersFor(next);
                     setState(() {
                       _collectionId = next.id;
-                      _chapterId = next.chapters.isEmpty
+                      _chapterId = nextChapters.isEmpty
                           ? null
-                          : next.chapters.first.id;
+                          : nextChapters.first.id;
                     });
                   },
                 ),
@@ -2219,8 +2492,7 @@ class _DownloadPageState extends State<DownloadPage> {
                   ),
                   label: Text(_downloading ? '取消下载' : '下载并打开章节'),
                 ),
-                if (selectedCollection != null &&
-                    selectedCollection.chapters.length > 1)
+                if (selectedCollection != null && chapters.length > 1)
                   OutlinedButton.icon(
                     onPressed: _downloading ? null : _downloadAllChapters,
                     icon: const Icon(Icons.playlist_add),

@@ -834,6 +834,7 @@ class CatalogService {
   static const _sourceTypes = [
     'events',
     'eventStories',
+    'worldBlooms',
     'unitStories',
     'specialStories',
     'cards',
@@ -873,6 +874,7 @@ class CatalogService {
     return StoryCatalog.fromJson(
       events: values['events.json'] ?? const [],
       eventStories: values['eventStories.json'] ?? const [],
+      worldBlooms: values['worldBlooms.json'] ?? const [],
       unitStories: values['unitStories.json'] ?? const [],
       specialStories: values['specialStories.json'] ?? const [],
       cards: values['cards.json'] ?? const [],
