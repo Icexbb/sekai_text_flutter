@@ -187,14 +187,28 @@ class FileService {
       ..connectionTimeout = const Duration(seconds: 15);
     IOSink? sink;
     try {
-      final request = await client.getUrl(uri);
-      request.headers.set(HttpHeaders.userAgentHeader, 'SekaiTextFlutter/1.0');
-      if (existingLength > 0) {
-        request.headers.set(HttpHeaders.rangeHeader, 'bytes=$existingLength-');
+      Future<HttpClientResponse> requestFile({required bool resume}) async {
+        final request = await client.getUrl(uri);
+        request.headers.set(
+          HttpHeaders.userAgentHeader,
+          'SekaiTextFlutter/1.0',
+        );
+        if (resume) {
+          request.headers.set(
+            HttpHeaders.rangeHeader,
+            'bytes=$existingLength-',
+          );
+        }
+        return request.close().timeout(const Duration(seconds: 30));
       }
-      final response = await request.close().timeout(
-        const Duration(seconds: 30),
-      );
+
+      var response = await requestFile(resume: existingLength > 0);
+      if (response.statusCode == HttpStatus.requestedRangeNotSatisfiable &&
+          existingLength > 0) {
+        await response.drain<void>();
+        existingLength = 0;
+        response = await requestFile(resume: false);
+      }
       if (response.statusCode < 200 || response.statusCode >= 300) {
         throw HttpException('服务器返回 HTTP ${response.statusCode}');
       }
