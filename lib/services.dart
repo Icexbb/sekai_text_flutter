@@ -646,6 +646,17 @@ class BackgroundDownloadService {
 
 class DownloadTaskService {
   static bool _resuming = false;
+  static Future<void> _writeQueue = Future<void>.value();
+
+  static Future<T> _withWriteLock<T>(Future<T> Function() action) {
+    final previous = _writeQueue;
+    final release = Completer<void>();
+    _writeQueue = release.future;
+    final operation = previous.then((_) => action());
+    return operation.whenComplete(() {
+      if (!release.isCompleted) release.complete();
+    });
+  }
 
   static Future<List<DownloadTaskRecord>> list() async {
     final file = await _file();
@@ -671,7 +682,7 @@ class DownloadTaskService {
     required String url,
     required String fileName,
     required String title,
-  }) async {
+  }) => _withWriteLock(() async {
     FileService.validateUrl(url);
     final task = DownloadTaskRecord(
       id: DateTime.now().microsecondsSinceEpoch.toString(),
@@ -685,7 +696,7 @@ class DownloadTaskService {
     tasks.insert(0, task);
     await _save(tasks);
     return task;
-  }
+  });
 
   static Future<DownloadedFile> run(
     DownloadTaskRecord task, {
@@ -797,48 +808,54 @@ class DownloadTaskService {
   }
 
   static Future<int> removeCompleted() async {
-    final tasks = await list();
-    final completed = tasks
-        .where((task) => task.status == DownloadTaskStatus.completed)
-        .toList();
-    if (completed.isEmpty) return 0;
-    for (final task in completed) {
-      if (BackgroundDownloadService.supportsNative) {
-        await BackgroundDownloadService.cancelTask(task.id);
+    return _withWriteLock(() async {
+      final tasks = await list();
+      final completed = tasks
+          .where((task) => task.status == DownloadTaskStatus.completed)
+          .toList();
+      if (completed.isEmpty) return 0;
+      for (final task in completed) {
+        if (BackgroundDownloadService.supportsNative) {
+          await BackgroundDownloadService.cancelTask(task.id);
+        }
       }
-    }
-    await _save(
-      tasks
-          .where((task) => task.status != DownloadTaskStatus.completed)
-          .toList(),
-    );
-    return completed.length;
+      await _save(
+        tasks
+            .where((task) => task.status != DownloadTaskStatus.completed)
+            .toList(),
+      );
+      return completed.length;
+    });
   }
 
   static Future<void> remove(DownloadTaskRecord task) async {
     if (BackgroundDownloadService.supportsNative) {
       await BackgroundDownloadService.cancelTask(task.id);
     }
-    final tasks = await list();
-    tasks.removeWhere((item) => item.id == task.id);
-    await _save(tasks);
+    await _withWriteLock(() async {
+      final tasks = await list();
+      tasks.removeWhere((item) => item.id == task.id);
+      await _save(tasks);
+    });
   }
 
   static Future<void> cancelAllAndClear() async {
-    final tasks = await list();
-    if (BackgroundDownloadService.supportsNative) {
-      for (final task in tasks) {
-        await BackgroundDownloadService.cancelTask(task.id);
+    await _withWriteLock(() async {
+      final tasks = await list();
+      if (BackgroundDownloadService.supportsNative) {
+        for (final task in tasks) {
+          await BackgroundDownloadService.cancelTask(task.id);
+        }
       }
-    }
-    await _save(const []);
+      await _save(const []);
+    });
   }
 
   static Future<void> applyNativeStatus(
     String id,
     bd.TaskStatus status,
     String? error,
-  ) async {
+  ) => _withWriteLock(() async {
     final tasks = await list();
     final matching = tasks.where((item) => item.id == id);
     final task = matching.isEmpty ? null : matching.first;
@@ -856,39 +873,42 @@ class DownloadTaskService {
     if (status == bd.TaskStatus.complete) task.progress = 1;
     task.error = error;
     task.updatedAt = DateTime.now();
-    await _update(task);
-  }
+    await _save(tasks);
+  });
 
   static final _progressUpdatedAt = <String, DateTime>{};
 
-  static Future<void> applyNativeProgress(String id, double progress) async {
+  static Future<void> applyNativeProgress(String id, double progress) {
     final now = DateTime.now();
     final previous = _progressUpdatedAt[id];
     if (progress < 1 &&
         previous != null &&
         now.difference(previous) < const Duration(milliseconds: 500)) {
-      return;
+      return Future<void>.value();
     }
     _progressUpdatedAt[id] = now;
-    final tasks = await list();
-    final matching = tasks.where((item) => item.id == id);
-    if (matching.isEmpty) return;
-    final task = matching.first;
-    task.progress = progress.clamp(0, 1).toDouble();
-    task.updatedAt = now;
-    await _update(task);
+    return _withWriteLock(() async {
+      final tasks = await list();
+      final matching = tasks.where((item) => item.id == id);
+      if (matching.isEmpty) return;
+      final task = matching.first;
+      task.progress = progress.clamp(0, 1).toDouble();
+      task.updatedAt = now;
+      await _save(tasks);
+    });
   }
 
-  static Future<void> _update(DownloadTaskRecord task) async {
-    final tasks = await list();
-    final index = tasks.indexWhere((item) => item.id == task.id);
-    if (index >= 0) {
-      tasks[index] = task;
-    } else {
-      tasks.insert(0, task);
-    }
-    await _save(tasks);
-  }
+  static Future<void> _update(DownloadTaskRecord task) =>
+      _withWriteLock(() async {
+        final tasks = await list();
+        final index = tasks.indexWhere((item) => item.id == task.id);
+        if (index >= 0) {
+          tasks[index] = task;
+        } else {
+          tasks.insert(0, task);
+        }
+        await _save(tasks);
+      });
 
   static Future<File> _file() async {
     final directory = await getApplicationDocumentsDirectory();
