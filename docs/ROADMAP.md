@@ -12,7 +12,7 @@
 
 ## 2. 当前状态
 
-当前基线提交：`96541d5 feat(project): 增加项目快照导入导出`
+当前基线提交：`45a3cf1 build(android): 接入可选发布签名配置`
 
 已完成：
 
@@ -41,6 +41,7 @@
 - 全局错误日志、Android/iOS CI 构建门禁
 - Android/iOS 正式显示名和包标识基础配置
 - iOS CocoaPods 构建入口和 iOS 15.0 部署目标
+- Android 可选发布签名配置和密钥示例
 
 当前限制：
 
@@ -191,7 +192,7 @@ feat(platform): 完善 Android 与 iOS 文件和下载体验
 
 ### 阶段六：发布准备
 
-当前状态：已完成显示名、Android/iOS 包标识、iOS CocoaPods 构建入口、错误日志、CI 构建门禁和发布文档；签名与商店发布仍需发布者环境和证书。
+当前状态：已完成显示名、Android/iOS 包标识、iOS CocoaPods 构建入口、Android 可选签名配置、错误日志、CI 构建门禁和发布文档；实际证书、iOS 签名与商店发布仍需发布者环境。
 
 目标：形成可发布、可维护的移动应用。
 
