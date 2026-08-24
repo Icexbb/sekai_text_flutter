@@ -869,6 +869,33 @@ class _EditorPageState extends State<EditorPage> {
     setState(() => _message = count == 0 ? '当前没有译文' : '已清空 $count 行译文');
   }
 
+  Future<void> _fillSourceTranslations() async {
+    final script = widget.script;
+    if (script == null) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('用原文填充译文？'),
+        content: const Text('会覆盖当前译文和角色译名，填充后的内容可以使用撤销恢复。'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('填充'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    _recordHistory();
+    final count = script.fillSourceTranslations();
+    widget.onEdited?.call(script);
+    setState(() => _message = count == 0 ? '原文已经填充' : '已用原文填充 $count 行');
+  }
+
   void _normalizeTranslations() {
     final script = widget.script;
     if (script == null) return;
@@ -1349,6 +1376,11 @@ class _EditorPageState extends State<EditorPage> {
                 onPressed: _busy ? null : _clearTranslations,
                 icon: const Icon(Icons.clear_all),
                 label: const Text('清空译文'),
+              ),
+              OutlinedButton.icon(
+                onPressed: _busy ? null : _fillSourceTranslations,
+                icon: const Icon(Icons.language),
+                label: const Text('填充原文'),
               ),
               OutlinedButton.icon(
                 onPressed: _busy ? null : _normalizeTranslations,

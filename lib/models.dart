@@ -279,6 +279,22 @@ class ScriptDocument {
     return count;
   }
 
+  int fillSourceTranslations() {
+    var count = 0;
+    for (final line in lines) {
+      if (line.translation == line.sourceText &&
+          line.speakerTranslation.isEmpty &&
+          !line.proofread) {
+        continue;
+      }
+      line.translation = line.sourceText;
+      line.speakerTranslation = '';
+      line.proofread = false;
+      count++;
+    }
+    return count;
+  }
+
   int normalizeTranslations() {
     var count = 0;
     for (final line in lines) {

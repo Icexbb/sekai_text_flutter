@@ -81,6 +81,36 @@ void main() {
     expect(script.lines[1].translation, 'Scene...');
   });
 
+  test('fills source text as a reversible Japanese draft', () {
+    final script = ScriptDocument(
+      name: 'draft.json',
+      lines: [
+        StoryLine(
+          sourceIndex: 0,
+          kind: StoryLineKind.dialogue,
+          speaker: '一歌',
+          sourceText: 'こんにちは\n元気？',
+          translation: '你好。',
+          speakerTranslation: '星乃一歌',
+          proofread: true,
+        ),
+        StoryLine(
+          sourceIndex: 1,
+          kind: StoryLineKind.scene,
+          speaker: '场景',
+          sourceText: '教室',
+          translation: '教室',
+        ),
+      ],
+    );
+
+    expect(script.fillSourceTranslations(), 1);
+    expect(script.lines[0].translation, 'こんにちは\n元気？');
+    expect(script.lines[0].speakerTranslation, isEmpty);
+    expect(script.lines[0].proofread, isFalse);
+    expect(script.lines[1].translation, '教室');
+  });
+
   test('parses GameScript snippets in source order', () {
     const json = '''
     {
