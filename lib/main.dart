@@ -1931,6 +1931,7 @@ class _DownloadPageState extends State<DownloadPage> {
   DownloadCancellationToken? _downloadToken;
   DownloadTaskRecord? _activeTask;
   double? _downloadProgress;
+  Timer? _taskPollTimer;
 
   @override
   void initState() {
@@ -1944,6 +1945,7 @@ class _DownloadPageState extends State<DownloadPage> {
     _urlController.dispose();
     _nameController.dispose();
     _catalogSearchController.dispose();
+    _taskPollTimer?.cancel();
     super.dispose();
   }
 
@@ -1954,7 +1956,27 @@ class _DownloadPageState extends State<DownloadPage> {
 
   Future<void> _refreshTasks() async {
     final tasks = await DownloadTaskService.list();
-    if (mounted) setState(() => _tasks = tasks);
+    if (mounted) {
+      setState(() => _tasks = tasks);
+      _syncTaskPolling(tasks);
+    }
+  }
+
+  void _syncTaskPolling(List<DownloadTaskRecord> tasks) {
+    final hasActiveTask = tasks.any(
+      (task) =>
+          task.status == DownloadTaskStatus.queued ||
+          task.status == DownloadTaskStatus.downloading,
+    );
+    if (hasActiveTask && _taskPollTimer == null) {
+      _taskPollTimer = Timer.periodic(const Duration(seconds: 2), (_) {
+        unawaited(_refreshTasks());
+        unawaited(_refreshFiles());
+      });
+    } else if (!hasActiveTask) {
+      _taskPollTimer?.cancel();
+      _taskPollTimer = null;
+    }
   }
 
   List<StoryCollection> get _collections {
@@ -2717,10 +2739,22 @@ class _DownloadPageState extends State<DownloadPage> {
                     : Icons.downloading_outlined,
               ),
               title: Text(task.title.isEmpty ? task.fileName : task.title),
-              subtitle: Text(
-                '${_taskStatusLabel(task.status)}${task.error == null ? '' : '：${task.error}'}',
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
+              subtitle: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${_taskStatusLabel(task.status)}${task.error == null ? '' : '：${task.error}'}',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  if (task.progress != null &&
+                      task.status != DownloadTaskStatus.completed) ...[
+                    const SizedBox(height: 4),
+                    LinearProgressIndicator(value: task.progress),
+                    const SizedBox(height: 2),
+                    Text('${(task.progress! * 100).round()}%'),
+                  ],
+                ],
               ),
               trailing:
                   task.status == DownloadTaskStatus.completed ||

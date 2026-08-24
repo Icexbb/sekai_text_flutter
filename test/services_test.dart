@@ -12,6 +12,7 @@ void main() {
       status: DownloadTaskStatus.paused,
       updatedAt: DateTime.utc(2026, 1, 2),
       error: '下载已取消',
+      progress: 0.42,
     );
 
     final restored = DownloadTaskRecord.fromJson(task.toJson());
@@ -19,6 +20,7 @@ void main() {
     expect(restored.url, task.url);
     expect(restored.status, DownloadTaskStatus.paused);
     expect(restored.error, task.error);
+    expect(restored.progress, task.progress);
   });
 
   test('builds a voice asset URL from a VoiceId', () {

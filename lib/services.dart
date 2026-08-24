@@ -339,6 +339,7 @@ class DownloadTaskRecord {
     required this.status,
     required this.updatedAt,
     this.error,
+    this.progress,
   });
 
   final String id;
@@ -348,6 +349,7 @@ class DownloadTaskRecord {
   DownloadTaskStatus status;
   DateTime updatedAt;
   String? error;
+  double? progress;
 
   Map<String, dynamic> toJson() => {
     'id': id,
@@ -357,6 +359,7 @@ class DownloadTaskRecord {
     'status': status.name,
     'updatedAt': updatedAt.toIso8601String(),
     'error': error,
+    'progress': progress,
   };
 
   factory DownloadTaskRecord.fromJson(Map<String, dynamic> json) {
@@ -373,7 +376,13 @@ class DownloadTaskRecord {
       status: status,
       updatedAt: DateTime.tryParse('${json['updatedAt']}') ?? DateTime.now(),
       error: json['error'] == null ? null : '${json['error']}',
+      progress: _progressValue(json['progress']),
     );
+  }
+
+  static double? _progressValue(dynamic value) {
+    if (value is! num) return null;
+    return value.clamp(0, 1).toDouble();
   }
 }
 
@@ -436,9 +445,12 @@ class BackgroundDownloadService {
           ),
         );
       case bd.TaskProgressUpdate():
-        // Progress is consumed by the foreground call; the plugin database
-        // keeps the latest value for the next app launch.
-        break;
+        unawaited(
+          DownloadTaskService.applyNativeProgress(
+            update.task.taskId,
+            update.progress,
+          ),
+        );
     }
   }
 
@@ -649,15 +661,22 @@ class DownloadTaskService {
           ? await BackgroundDownloadService.download(
               task,
               cancellationToken: cancellationToken,
-              onProgress: onProgress,
+              onProgress: (progress) {
+                if (progress != null) task.progress = progress;
+                onProgress?.call(progress);
+              },
             )
           : await FileService.downloadText(
               url: task.url,
               fileName: task.fileName,
               cancellationToken: cancellationToken,
-              onProgress: onProgress,
+              onProgress: (progress) {
+                if (progress != null) task.progress = progress;
+                onProgress?.call(progress);
+              },
             );
       task.status = DownloadTaskStatus.completed;
+      task.progress = 1;
       task.updatedAt = DateTime.now();
       await _update(task);
       return downloaded;
@@ -754,8 +773,29 @@ class DownloadTaskService {
       bd.TaskStatus.failed ||
       bd.TaskStatus.notFound => DownloadTaskStatus.failed,
     };
+    if (status == bd.TaskStatus.complete) task.progress = 1;
     task.error = error;
     task.updatedAt = DateTime.now();
+    await _update(task);
+  }
+
+  static final _progressUpdatedAt = <String, DateTime>{};
+
+  static Future<void> applyNativeProgress(String id, double progress) async {
+    final now = DateTime.now();
+    final previous = _progressUpdatedAt[id];
+    if (progress < 1 &&
+        previous != null &&
+        now.difference(previous) < const Duration(milliseconds: 500)) {
+      return;
+    }
+    _progressUpdatedAt[id] = now;
+    final tasks = await list();
+    final matching = tasks.where((item) => item.id == id);
+    if (matching.isEmpty) return;
+    final task = matching.first;
+    task.progress = progress.clamp(0, 1).toDouble();
+    task.updatedAt = now;
     await _update(task);
   }
 
