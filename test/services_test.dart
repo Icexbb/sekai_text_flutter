@@ -99,6 +99,30 @@ void main() {
     expect(FileService.sanitizeFileName('..'), 'script.json');
   });
 
+  test('accepts only direct children of the application download directory', () {
+    expect(
+      FileService.isSafeDownloadPath(
+        downloadsPath: r'C:\app\downloads',
+        filePath: r'C:\app\downloads\story.json',
+      ),
+      isTrue,
+    );
+    expect(
+      FileService.isSafeDownloadPath(
+        downloadsPath: r'C:\app\downloads',
+        filePath: r'C:\app\projects\story.json',
+      ),
+      isFalse,
+    );
+    expect(
+      FileService.isSafeDownloadPath(
+        downloadsPath: r'C:\app\downloads',
+        filePath: r'C:\app\downloads\..\projects\story.json',
+      ),
+      isFalse,
+    );
+  });
+
   test('reads an incoming platform file and strips its UTF-8 BOM', () async {
     final directory = await Directory.systemTemp.createTemp('sekai_text_test');
     addTearDown(() => directory.delete(recursive: true));

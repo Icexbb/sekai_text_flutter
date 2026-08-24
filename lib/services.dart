@@ -424,6 +424,31 @@ class FileService {
     return files;
   }
 
+  static bool isSafeDownloadPath({
+    required String downloadsPath,
+    required String filePath,
+  }) {
+    final root = _normalizePath(downloadsPath);
+    final candidate = _normalizePath(filePath);
+    final prefix = root.endsWith('/') ? root : '$root/';
+    if (!candidate.startsWith(prefix)) return false;
+    final relative = candidate.substring(prefix.length);
+    return relative.isNotEmpty && !relative.contains('/');
+  }
+
+  static Future<void> deleteDownload(DownloadedFile downloaded) async {
+    final directory = await getApplicationDocumentsDirectory();
+    final downloadDirectory = Directory('${directory.path}/downloads');
+    if (!isSafeDownloadPath(
+      downloadsPath: downloadDirectory.path,
+      filePath: downloaded.path,
+    )) {
+      throw const FileSystemException('下载文件路径不在应用下载目录内');
+    }
+    final file = File(downloaded.path);
+    if (await file.exists()) await file.delete();
+  }
+
   static Future<void> clearCaches() async {
     final directory = await getApplicationDocumentsDirectory();
     for (final name in ['downloads', 'catalog']) {
@@ -444,6 +469,14 @@ class FileService {
       name = '_$name';
     }
     return name;
+  }
+
+  static String _normalizePath(String value) {
+    final normalized = value.replaceAll('\\', '/');
+    final withoutTrailingSlash = normalized.replaceFirst(RegExp(r'/+$'), '');
+    return Platform.isWindows
+        ? withoutTrailingSlash.toLowerCase()
+        : withoutTrailingSlash;
   }
 }
 

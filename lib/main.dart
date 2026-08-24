@@ -3459,6 +3459,34 @@ class _DownloadPageState extends State<DownloadPage> {
     }
   }
 
+  Future<void> _deleteDownloaded(DownloadedFile downloaded) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('删除下载文件？'),
+        content: Text('将从应用下载目录删除“${downloaded.name}”，不会影响本地翻译项目。'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('删除'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await FileService.deleteDownload(downloaded);
+      await _refreshFiles();
+      if (mounted) setState(() => _message = '已删除 ${downloaded.name}');
+    } catch (error) {
+      if (mounted) setState(() => _message = '删除文件失败：$error');
+    }
+  }
+
   @override
   Widget build(BuildContext context) => ListView(
     padding: const EdgeInsets.fromLTRB(16, 20, 16, 28),
@@ -3626,6 +3654,8 @@ class _DownloadPageState extends State<DownloadPage> {
                     unawaited(widget.onDownloadedTranslation(file, false));
                   } else if (value == 'reference') {
                     unawaited(widget.onDownloadedTranslation(file, true));
+                  } else if (value == 'delete') {
+                    unawaited(_deleteDownloaded(file));
                   }
                 },
                 itemBuilder: (context) => const [
@@ -3637,6 +3667,10 @@ class _DownloadPageState extends State<DownloadPage> {
                   PopupMenuItem<String>(
                     value: 'reference',
                     child: Text('加载为校对文件'),
+                  ),
+                  PopupMenuItem<String>(
+                    value: 'delete',
+                    child: Text('删除下载文件'),
                   ),
                 ],
               ),
