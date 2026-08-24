@@ -58,7 +58,13 @@ class IncomingFileService {
       await onFile(file);
     } finally {
       try {
-        await File(path).delete();
+        final file = File(path);
+        await file.delete();
+        final parent = file.parent;
+        final incomingDirectory = parent.parent.path.replaceAll('\\', '/');
+        if (incomingDirectory.endsWith('/incoming')) {
+          await parent.delete(recursive: true);
+        }
       } catch (_) {
         // The temporary incoming copy is best-effort cleanup.
       }

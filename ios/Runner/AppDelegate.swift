@@ -45,16 +45,21 @@ import UserNotifications
       for: .cachesDirectory,
       in: .userDomainMask
     )[0].appendingPathComponent("incoming", isDirectory: true)
+    let targetDirectory = cacheDirectory.appendingPathComponent(
+      UUID().uuidString,
+      isDirectory: true
+    )
     do {
       try FileManager.default.createDirectory(
         at: cacheDirectory,
         withIntermediateDirectories: true
       )
       let name = Self.sanitizeFileName(url.lastPathComponent)
-      let target = cacheDirectory.appendingPathComponent(
-        "\(UUID().uuidString)_\(name)"
+      try FileManager.default.createDirectory(
+        at: targetDirectory,
+        withIntermediateDirectories: true
       )
-      try? FileManager.default.removeItem(at: target)
+      let target = targetDirectory.appendingPathComponent(name)
       try FileManager.default.copyItem(at: url, to: target)
       pendingIncomingFiles.append(target.path)
       DispatchQueue.main.async { [weak self] in
@@ -65,6 +70,7 @@ import UserNotifications
       }
     } catch {
       // An unreadable external file must not prevent the app from opening.
+      try? FileManager.default.removeItem(at: targetDirectory)
     }
   }
 

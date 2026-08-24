@@ -60,7 +60,9 @@ class MainActivity : FlutterActivity() {
         val safeName = sanitizeFileName(sourceName)
         val directory = File(cacheDir, "incoming")
         if (!directory.exists() && !directory.mkdirs()) return
-        val target = File(directory, "${UUID.randomUUID()}_$safeName")
+        val targetDirectory = File(directory, UUID.randomUUID().toString())
+        if (!targetDirectory.mkdirs()) return
+        val target = File(targetDirectory, safeName)
         try {
             val input = contentResolver.openInputStream(uri) ?: return
             input.use { source ->
@@ -69,14 +71,18 @@ class MainActivity : FlutterActivity() {
                 }
             }
         } catch (_: Exception) {
-            target.delete()
+            targetDirectory.deleteRecursively()
             return
         }
 
+        deliverIncomingFile(target)
+    }
+
+    private fun deliverIncomingFile(file: File) {
         synchronized(pendingFiles) {
-            pendingFiles.add(target.absolutePath)
+            pendingFiles.add(file.absolutePath)
         }
-        fileIntentChannel?.invokeMethod("fileOpened", target.absolutePath)
+        fileIntentChannel?.invokeMethod("fileOpened", file.absolutePath)
     }
 
     private fun queryDisplayName(uri: Uri): String {
