@@ -2048,6 +2048,50 @@ class _SpeakerStat {
   };
 }
 
+class _CharacterAvatar extends StatelessWidget {
+  const _CharacterAvatar({
+    required this.character,
+    required this.fallbackText,
+    required this.backgroundColor,
+    required this.foregroundColor,
+    this.radius = 16,
+  });
+
+  final CharacterProfile? character;
+  final String fallbackText;
+  final Color backgroundColor;
+  final Color foregroundColor;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) {
+    final uri = character == null
+        ? null
+        : CharacterImageService.avatarUri(character!);
+    final fallback = Center(child: Text(fallbackText));
+    return CircleAvatar(
+      radius: radius,
+      backgroundColor: backgroundColor,
+      foregroundColor: foregroundColor,
+      child: uri == null
+          ? fallback
+          : ClipOval(
+              child: SizedBox(
+                width: radius * 2,
+                height: radius * 2,
+                child: Image.network(
+                  uri.toString(),
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) => fallback,
+                  loadingBuilder: (context, child, progress) =>
+                      progress == null ? child : fallback,
+                ),
+              ),
+            ),
+    );
+  }
+}
+
 class _EditorLineCard extends StatefulWidget {
   const _EditorLineCard({
     required this.line,
@@ -2174,11 +2218,11 @@ class _EditorLineCardState extends State<_EditorLineCard> {
                   message: character == null
                       ? line.speaker
                       : '${character.displayName} · ${character.unitLabel} · ${character.assetName}',
-                  child: CircleAvatar(
-                    radius: 16,
+                  child: _CharacterAvatar(
+                    character: character,
+                    fallbackText: avatarText,
                     backgroundColor: avatarColors.background,
                     foregroundColor: avatarColors.foreground,
-                    child: Text(avatarText),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -3676,10 +3720,12 @@ class _CharacterDirectoryDialogState extends State<_CharacterDirectoryDialog> {
                           );
                           return ListTile(
                             dense: true,
-                            leading: CircleAvatar(
+                            leading: _CharacterAvatar(
+                              character: profile,
+                              fallbackText: profile.avatarLabel,
                               backgroundColor: avatarColors.background,
                               foregroundColor: avatarColors.foreground,
-                              child: Text(profile.avatarLabel),
+                              radius: 20,
                             ),
                             title: Text(profile.displayName),
                             subtitle: Text(

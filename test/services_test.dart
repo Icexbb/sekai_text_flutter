@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:sekai_text_flutter/models.dart';
 import 'package:sekai_text_flutter/services.dart';
 
 void main() {
@@ -30,6 +31,35 @@ void main() {
     expect(
       VoiceAssetService.urlFor('wl_piapro_02_06_001'),
       'https://storage.sekai.best/sekai-jp-assets/sound/scenario/voice/wl_piapro_02_06_001.mp3',
+    );
+  });
+
+  test('builds an optional character avatar URL from the canonical ID', () {
+    const profile = CharacterProfile(
+      id: 1,
+      firstName: '星乃',
+      givenName: '一歌',
+      modelName: '01ichika',
+      unit: 'light_sound',
+      assetName: 'ichika',
+    );
+
+    expect(
+      CharacterImageService.avatarUri(profile).toString(),
+      'https://raw.githubusercontent.com/Sekai-World/sekai-viewer/dev/src/assets/chara_icons/chr_ts_1.png',
+    );
+    expect(
+      CharacterImageService.avatarUri(
+        const CharacterProfile(
+          id: 90,
+          firstName: '',
+          givenName: '特殊角色',
+          modelName: '',
+          unit: '',
+          assetName: '',
+        ),
+      ),
+      isNull,
     );
   });
 

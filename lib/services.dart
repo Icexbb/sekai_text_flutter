@@ -1234,6 +1234,18 @@ class CharacterDirectoryService {
   }
 }
 
+class CharacterImageService {
+  const CharacterImageService._();
+
+  static const imageBaseUrl =
+      'https://raw.githubusercontent.com/Sekai-World/sekai-viewer/dev/src/assets/chara_icons';
+
+  static Uri? avatarUri(CharacterProfile profile) {
+    if (profile.id < 1 || profile.id > 26) return null;
+    return Uri.parse('$imageBaseUrl/chr_ts_${profile.id}.png');
+  }
+}
+
 class ProjectService {
   static Future<bool> exists(ProjectSnapshot project) async {
     final directory = await _directory();
