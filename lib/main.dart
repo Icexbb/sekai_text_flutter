@@ -677,17 +677,56 @@ class _EditorPageState extends State<EditorPage> {
     final picked = await FileService.pickTextFile();
     if (picked == null) return;
     try {
+      final script = widget.script!;
+      final hasExisting = reference
+          ? script.lines.any(
+                  (line) =>
+                      line.reference.isNotEmpty ||
+                      line.referenceSpeaker.isNotEmpty,
+                ) ||
+                script.referenceExtras.isNotEmpty
+          : script.lines.any(
+                  (line) =>
+                      line.translation.isNotEmpty ||
+                      line.speakerTranslation.isNotEmpty,
+                ) ||
+                script.translationExtras.isNotEmpty;
+      if (hasExisting && !await _confirmReplaceTranslation(reference)) return;
+      if (!mounted) return;
       _recordHistory();
       TranslationDocument.applyTo(
-        widget.script!,
+        script,
         picked.content,
         asReference: reference,
       );
-      widget.onEdited?.call(widget.script!);
+      widget.onEdited?.call(script);
       setState(() => _message = reference ? '已加载校对参考文件' : '已加载译文文件');
     } catch (error) {
       setState(() => _message = '读取翻译文件失败：$error');
     }
+  }
+
+  Future<bool> _confirmReplaceTranslation(bool reference) async {
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(reference ? '替换校对参考？' : '替换当前译文？'),
+        content: Text(
+          reference ? '当前校对参考、参考角色名和多余行将被新文件替换。' : '当前译文、角色译名和多余行将被新文件替换。',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('继续'),
+          ),
+        ],
+      ),
+    );
+    return result == true;
   }
 
   Future<void> _export({bool saveLineBreakMarkers = true}) async {
