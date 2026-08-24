@@ -834,7 +834,8 @@ class StoryCatalog {
     for (final entry in eventMetadata.entries) {
       final metadata = entry.value;
       final story = eventStoriesById[entry.key];
-      final assetName = '${metadata['assetbundleName'] ?? ''}';
+      final assetName =
+          '${story?['assetbundleName'] ?? story?['assetBundleName'] ?? metadata['assetbundleName'] ?? metadata['assetBundleName'] ?? ''}';
       final eventType = '${metadata['eventType'] ?? ''}'.trim();
       final bannerCharacterId = _canonicalCharacterId(
         _intValue(story?['bannerGameCharacterUnitId']),

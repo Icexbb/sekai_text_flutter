@@ -250,6 +250,30 @@ void main() {
     );
   });
 
+  test('prefers EventStory asset bundle for event story URLs', () {
+    final catalog = StoryCatalog.fromJson(
+      events: [
+        {'id': 7, 'name': '测试活动', 'assetbundleName': 'game_event_007'},
+      ],
+      eventStories: [
+        {
+          'id': 7,
+          'assetbundleName': 'event_story_007',
+          'eventStoryEpisodes': [
+            {'scenarioId': 'event_story_01'},
+          ],
+        },
+      ],
+      unitStories: const [],
+      specialStories: const [],
+    );
+
+    expect(
+      catalog.eventStories.single.chapters.single.url,
+      contains('/event_story_007/scenario/event_story_01.asset'),
+    );
+  });
+
   test('keeps SekaiTools event filters and World Bloom characters', () {
     final catalog = StoryCatalog.fromJson(
       events: [
