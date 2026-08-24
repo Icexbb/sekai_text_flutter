@@ -19,6 +19,7 @@ iOS 工程已包含 CocoaPods 入口，原生插件会在 `flutter pub get` 后�
 ```powershell
 dart format lib test
 dart tooling/check_version.dart
+dart tooling/check_platform_contracts.dart
 flutter analyze --no-pub
 flutter test --no-pub
 flutter build apk --debug --no-pub
