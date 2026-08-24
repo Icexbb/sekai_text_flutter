@@ -267,7 +267,7 @@ void main() {
     );
     expect(
       catalog.specialStories.single.chapters.single.fileName,
-      'specialStory_special_story_01.json',
+      'specialStory_sekai_best_special_01_special_story_01.json',
     );
     expect(catalog.eventCardStories.single.chapters, hasLength(2));
     expect(
@@ -328,6 +328,38 @@ void main() {
       catalog.eventStories.single.chapters.single.url,
       contains('/event_story_007/scenario/event_story_01.asset'),
     );
+  });
+
+  test('keeps same scenario IDs from different stories in separate files', () {
+    final catalog = StoryCatalog.fromJson(
+      events: [
+        {'id': 1, 'name': '活动 1', 'assetbundleName': 'event_1'},
+        {'id': 2, 'name': '活动 2', 'assetbundleName': 'event_2'},
+      ],
+      eventStories: [
+        {
+          'id': 1,
+          'eventStoryEpisodes': [
+            {'scenarioId': 'event_story_01'},
+          ],
+        },
+        {
+          'id': 2,
+          'eventStoryEpisodes': [
+            {'scenarioId': 'event_story_01'},
+          ],
+        },
+      ],
+      unitStories: const [],
+      specialStories: const [],
+    );
+
+    final files = [
+      for (final story in catalog.eventStories)
+        for (final chapter in story.chapters) chapter.fileName,
+    ];
+    expect(files, hasLength(2));
+    expect(files.toSet(), hasLength(2));
   });
 
   test('sorts numeric story and area IDs instead of string IDs', () {

@@ -850,6 +850,7 @@ class StoryCatalog {
               scenarioId: scenarioId,
               url: source.unitStoryUrl(chapterAssetName, scenarioId),
               prefix: 'mainStory',
+              source: source,
             ),
           );
         }
@@ -915,6 +916,7 @@ class StoryCatalog {
             scenarioId: scenarioId,
             url: source.eventStoryUrl(assetName, scenarioId),
             prefix: 'eventStory',
+            source: source,
             characterIds: eventCharacterIds,
           ),
         );
@@ -952,6 +954,7 @@ class StoryCatalog {
             scenarioId: scenarioId,
             url: source.specialStoryUrl(assetName, scenarioId),
             prefix: 'specialStory',
+            source: source,
           ),
         );
       }
@@ -1082,7 +1085,12 @@ class StoryCatalog {
           title: '$areaLabel · $characters',
           assetName: 'group$group',
           url: source.actionSetUrl('group$group', scenarioId),
-          fileName: 'area_${actionId}_$scenarioId.json',
+          fileName: _storyFileName(
+            prefix: 'area_$actionId',
+            source: source,
+            assetName: 'group$group',
+            scenarioId: scenarioId,
+          ),
           characterIds: characterIds,
           areaId: areaId,
           areaName: areaLabel,
@@ -1128,9 +1136,15 @@ class StoryCatalog {
     required String scenarioId,
     required String url,
     required String prefix,
+    required StoryDataSource source,
     List<int> characterIds = const [],
   }) {
-    final fileName = '${prefix}_${scenarioId.replaceAll('/', '_')}.json';
+    final fileName = _storyFileName(
+      prefix: prefix,
+      source: source,
+      assetName: assetName,
+      scenarioId: scenarioId,
+    );
     return StoryChapter(
       id: id,
       title: title,
@@ -1169,8 +1183,12 @@ class StoryCatalog {
               title: '${episode['title'] ?? '$character $scenarioId'}',
               assetName: episodeAsset,
               url: source.memberStoryUrl(episodeAsset, scenarioId),
-              fileName:
-                  '${prefix}_${cardId}_${scenarioId.replaceAll('/', '_')}.json',
+              fileName: _storyFileName(
+                prefix: prefix,
+                source: source,
+                assetName: '$assetName-$cardId-$episodeAsset',
+                scenarioId: scenarioId,
+              ),
               characterIds: [characterId],
               rarity: '${card['cardRarityType'] ?? ''}',
             );
@@ -1178,6 +1196,18 @@ class StoryCatalog {
       ].whereType<StoryChapter>().toList();
     }
     return const <StoryChapter>[];
+  }
+
+  static String _storyFileName({
+    required String prefix,
+    required StoryDataSource source,
+    required String assetName,
+    required String scenarioId,
+  }) {
+    String clean(String value) => value
+        .replaceAll(RegExp(r'[^A-Za-z0-9_.-]'), '_')
+        .replaceAll(RegExp(r'_+'), '_');
+    return '${clean(prefix)}_${clean(source.cacheKey)}_${clean(assetName)}_${clean(scenarioId)}.json';
   }
 
   static List<Map<String, dynamic>> _mapList(dynamic value) {
