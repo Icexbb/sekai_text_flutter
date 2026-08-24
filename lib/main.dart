@@ -99,22 +99,35 @@ class AppShell extends StatefulWidget {
   State<AppShell> createState() => _AppShellState();
 }
 
-class _AppShellState extends State<AppShell> {
+class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   var _selectedIndex = 0;
   ScriptDocument? _script;
   ProjectSnapshot? _project;
   var _homeRevision = 0;
   Timer? _saveTimer;
+  Future<void> _saveQueue = Future<void>.value();
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     unawaited(DownloadTaskService.resumePending());
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      unawaited(_flushPendingSave());
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _saveTimer?.cancel();
+    unawaited(_flushPendingSave());
     super.dispose();
   }
 
@@ -126,7 +139,7 @@ class _AppShellState extends State<AppShell> {
       _selectedIndex = 2;
       _homeRevision++;
     });
-    unawaited(_saveProject(project));
+    unawaited(_queueProjectSave(project));
   }
 
   Future<void> _applyDownloadedTranslation(
@@ -234,8 +247,23 @@ class _AppShellState extends State<AppShell> {
   }
 
   Future<void> _saveEditedProject(ProjectSnapshot project) async {
-    await _saveProject(project);
+    await _queueProjectSave(project);
     if (mounted) setState(() => _homeRevision++);
+  }
+
+  Future<void> _flushPendingSave() async {
+    _saveTimer?.cancel();
+    _saveTimer = null;
+    final project = _project;
+    if (project == null) return;
+    await _queueProjectSave(project);
+    if (mounted) setState(() => _homeRevision++);
+  }
+
+  Future<void> _queueProjectSave(ProjectSnapshot project) {
+    final next = _saveQueue.then((_) => _saveProject(project));
+    _saveQueue = next;
+    return next;
   }
 
   Future<void> _saveProject(ProjectSnapshot project) async {
