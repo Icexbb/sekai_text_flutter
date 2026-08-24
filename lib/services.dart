@@ -128,6 +128,12 @@ class CatalogService {
     'unitStories.json':
         'https://sekai-world.github.io/sekai-master-db-diff/unitStories.json',
     'specialStories.json': 'https://sekai-world.github.io/sekai-master-db-diff/specialStories.json',
+    'cards.json':
+        'https://sekai-world.github.io/sekai-master-db-diff/cards.json',
+    'eventCards.json':
+        'https://sekai-world.github.io/sekai-master-db-diff/eventCards.json',
+    'actionSets.json':
+        'https://sekai-world.github.io/sekai-master-db-diff/actionSets.json',
   };
 
   static Future<StoryCatalog> load({bool refresh = false}) async {
@@ -150,6 +156,9 @@ class CatalogService {
       eventStories: values['eventStories.json'] ?? const [],
       unitStories: values['unitStories.json'] ?? const [],
       specialStories: values['specialStories.json'] ?? const [],
+      cards: values['cards.json'] ?? const [],
+      eventCards: values['eventCards.json'] ?? const [],
+      actionSets: values['actionSets.json'] ?? const [],
     );
   }
 

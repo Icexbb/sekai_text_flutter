@@ -154,12 +154,15 @@ class ScriptDocument {
   }
 }
 
-enum StoryCategory { main, event, special }
+enum StoryCategory { main, event, eventCard, card, area, special }
 
 extension StoryCategoryLabel on StoryCategory {
   String get label => switch (this) {
     StoryCategory.main => '主线剧情',
     StoryCategory.event => '活动剧情',
+    StoryCategory.eventCard => '活动卡面',
+    StoryCategory.card => '初始卡面',
+    StoryCategory.area => '地图对话',
     StoryCategory.special => '特殊剧情',
   };
 }
@@ -199,18 +202,27 @@ class StoryCatalog {
     required this.mainStories,
     required this.eventStories,
     required this.specialStories,
+    this.eventCardStories = const [],
+    this.initialCardStories = const [],
+    this.areaStories = const [],
     required this.updatedAt,
   });
 
   final List<StoryCollection> mainStories;
   final List<StoryCollection> eventStories;
   final List<StoryCollection> specialStories;
+  final List<StoryCollection> eventCardStories;
+  final List<StoryCollection> initialCardStories;
+  final List<StoryCollection> areaStories;
   final DateTime updatedAt;
 
   List<StoryCollection> forCategory(StoryCategory category) =>
       switch (category) {
         StoryCategory.main => mainStories,
         StoryCategory.event => eventStories,
+        StoryCategory.eventCard => eventCardStories,
+        StoryCategory.card => initialCardStories,
+        StoryCategory.area => areaStories,
         StoryCategory.special => specialStories,
       };
 
@@ -219,6 +231,9 @@ class StoryCatalog {
     required List<dynamic> eventStories,
     required List<dynamic> unitStories,
     required List<dynamic> specialStories,
+    List<dynamic> cards = const [],
+    List<dynamic> eventCards = const [],
+    List<dynamic> actionSets = const [],
   }) {
     final main = <StoryCollection>[];
     final sortedUnits = _mapList(unitStories)
@@ -320,9 +335,92 @@ class StoryCatalog {
       }
     }
 
+    final cardsById = <String, Map<String, dynamic>>{
+      for (final card in _mapList(cards)) '${card['id']}': card,
+    };
+    final cardsByEvent = <String, List<Map<String, dynamic>>>{};
+    for (final link in _mapList(eventCards)) {
+      final eventId = '${link['eventId'] ?? ''}';
+      final cardId = '${link['cardId'] ?? ''}';
+      final card = cardsById[cardId];
+      if (eventId.isNotEmpty && card != null) {
+        cardsByEvent.putIfAbsent(eventId, () => []).add(card);
+      }
+    }
+    final eventCardStories = <StoryCollection>[];
+    for (final entry in cardsByEvent.entries) {
+      final metadata = eventMetadata[entry.key];
+      final chapters = <StoryChapter>[];
+      for (final card in entry.value) {
+        chapters.addAll(
+          _cardChapters(card: card, prefix: 'eventCard_${entry.key}'),
+        );
+      }
+      if (chapters.isNotEmpty) {
+        eventCardStories.add(
+          StoryCollection(
+            id: 'eventCard:${entry.key}',
+            title: '${metadata?['name'] ?? '活动 ${entry.key}'}',
+            category: StoryCategory.eventCard,
+            chapters: chapters,
+          ),
+        );
+      }
+    }
+    eventCardStories.sort((a, b) => b.id.compareTo(a.id));
+
+    final initialCardChapters = <StoryChapter>[];
+    for (final card in _mapList(cards)) {
+      if ('${card['assetbundleName'] ?? ''}'.isEmpty) continue;
+      initialCardChapters.addAll(_cardChapters(card: card, prefix: 'card'));
+    }
+    final initialCardStories = initialCardChapters.isEmpty
+        ? const <StoryCollection>[]
+        : [
+            StoryCollection(
+              id: 'card:all',
+              title: '全部卡面',
+              category: StoryCategory.card,
+              chapters: initialCardChapters,
+            ),
+          ];
+
+    final areaChapters = <StoryChapter>[];
+    for (final action in _mapList(actionSets)) {
+      final scenarioId = '${action['scenarioId'] ?? ''}';
+      final actionId = _intValue(action['id']);
+      if (scenarioId.isEmpty || actionId <= 0) continue;
+      final group = actionId ~/ 100;
+      final characters = action['characterIds'] is List
+          ? (action['characterIds'] as List).map((id) => '$id').join('·')
+          : '';
+      areaChapters.add(
+        StoryChapter(
+          id: 'area:$actionId:$scenarioId',
+          title: '地图 ${action['areaId'] ?? ''} · $characters',
+          assetName: 'group$group',
+          url:
+              'https://assets.pjsek.ai/file/pjsekai-assets/startapp/scenario/actionset/group$group/$scenarioId.json',
+          fileName: 'area_${actionId}_$scenarioId.json',
+        ),
+      );
+    }
+
     return StoryCatalog(
       mainStories: main,
       eventStories: activity,
+      eventCardStories: eventCardStories,
+      initialCardStories: initialCardStories,
+      areaStories: areaChapters.isEmpty
+          ? const []
+          : [
+              StoryCollection(
+                id: 'area:all',
+                title: '地图对话',
+                category: StoryCategory.area,
+                chapters: areaChapters,
+              ),
+            ],
       specialStories: specialChapters.isEmpty
           ? const []
           : [
@@ -356,6 +454,49 @@ class StoryCatalog {
     );
   }
 
+  static List<StoryChapter> _cardChapters({
+    required Map<String, dynamic> card,
+    required String prefix,
+  }) {
+    final cardId = '${card['id'] ?? ''}';
+    final characterId = _intValue(card['characterId']);
+    final assetName = '${card['assetbundleName'] ?? ''}';
+    if (cardId.isEmpty || characterId <= 0 || assetName.isEmpty) return [];
+    final cardNo = assetName.length >= 3
+        ? assetName.substring(assetName.length - 3)
+        : assetName.padLeft(3, '0');
+    final character = _characterNames[characterId] ?? 'character$characterId';
+    final charId = characterId.toString().padLeft(3, '0');
+    return [
+      for (var episode = 1; episode <= 2; episode++)
+        () {
+          final url =
+              StringBuffer(
+                  'https://assets.pjsek.ai/file/pjsekai-assets/startapp/character/member/',
+                )
+                ..write('res')
+                ..write(charId)
+                ..write('_no')
+                ..write(cardNo)
+                ..write('/')
+                ..write(charId)
+                ..write(cardNo)
+                ..write('_')
+                ..write(character)
+                ..write('0')
+                ..write(episode)
+                ..write('.json');
+          return StoryChapter(
+            id: '$prefix:$cardId:$episode',
+            title: '$character ${episode == 1 ? '前篇' : '后篇'}',
+            assetName: assetName,
+            url: url.toString(),
+            fileName: '${prefix}_${cardId}_0$episode.json',
+          );
+        }(),
+    ];
+  }
+
   static List<Map<String, dynamic>> _mapList(dynamic value) {
     if (value is! List) return <Map<String, dynamic>>[];
     return value
@@ -376,6 +517,35 @@ class StoryCatalog {
     'theme_park': 'ワンダーランズ×ショウタイム',
     'school_refusal': '25时、ナイトコードで。',
     'piapro': 'VIRTUAL SINGER',
+  };
+
+  static const _characterNames = <int, String>{
+    1: 'ichika',
+    2: 'saki',
+    3: 'honami',
+    4: 'shiho',
+    5: 'minori',
+    6: 'haruka',
+    7: 'airi',
+    8: 'shizuku',
+    9: 'kohane',
+    10: 'an',
+    11: 'akito',
+    12: 'touya',
+    13: 'tsukasa',
+    14: 'emu',
+    15: 'nene',
+    16: 'rui',
+    17: 'kanade',
+    18: 'mafuyu',
+    19: 'ena',
+    20: 'mizuki',
+    21: 'miku',
+    22: 'rin',
+    23: 'len',
+    24: 'luka',
+    25: 'meiko',
+    26: 'kaito',
   };
 }
 

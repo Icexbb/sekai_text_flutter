@@ -66,6 +66,15 @@ void main() {
           ],
         },
       ],
+      cards: [
+        {'id': 101, 'characterId': 1, 'assetbundleName': 'res001_no001'},
+      ],
+      eventCards: [
+        {'eventId': 7, 'cardId': 101},
+      ],
+      actionSets: [
+        {'id': 201, 'areaId': 2, 'scenarioId': 'area_talk_01'},
+      ],
     );
 
     expect(catalog.mainStories.single.title, 'Leo/need');
@@ -76,6 +85,12 @@ void main() {
     expect(
       catalog.specialStories.single.chapters.single.fileName,
       'specialStory_special_story_01.json',
+    );
+    expect(catalog.eventCardStories.single.chapters, hasLength(2));
+    expect(catalog.initialCardStories.single.chapters, hasLength(2));
+    expect(
+      catalog.areaStories.single.chapters.single.url,
+      contains('/group2/area_talk_01.json'),
     );
   });
 
