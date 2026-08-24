@@ -1,17 +1,29 @@
-# sekai_text_flutter
+# Sekai Text
 
-A new Flutter project.
+面向 Android 和 iOS 的 Project Sekai 剧本下载、翻译与校对工具。
 
-## Getting Started
+SekaiTools 与 PRSK_Editor 仅用于了解 GameScript JSON、翻译文本和校对行为；本项目使用 Flutter 重新实现移动端界面与数据层，不复制参考项目代码。
 
-This project is a starting point for a Flutter application.
+## 当前能力
 
-A few resources to get you started if this is your first Flutter project:
+- 浏览并缓存主线、活动、特殊剧情、卡面和地图对话目录。
+- 下载剧本 JSON，显示实时进度，支持取消、缓存和离线回退。
+- 导入剧本、译文和校对参考文件，逐事件编辑译文。
+- 支持 `\\N` 分行编辑、分行增删、角色/场景筛选、搜索和问题跳转。
+- 三方校对、参考译文采纳、逐行/批量确认和问题报告导出。
+- 本地项目自动保存、系统分享和深色主题。
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+## 开发验证
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+```text
+dart format lib test
+flutter analyze --no-pub
+flutter test --no-pub
+flutter build apk --debug --no-pub
+```
+
+详细使用方法见 [docs/USER_GUIDE.md](docs/USER_GUIDE.md)，发布说明见 [docs/RELEASE.md](docs/RELEASE.md)，路线图见 [docs/ROADMAP.md](docs/ROADMAP.md)。
+
+## 数据与隐私
+
+应用默认将项目、目录缓存和下载文件保存在应用私有目录，不需要登录或自建服务器。网络请求只访问用户选择的下载地址和目录数据源。完整说明见 [docs/PRIVACY.md](docs/PRIVACY.md)。

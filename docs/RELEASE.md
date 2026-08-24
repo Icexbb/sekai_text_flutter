@@ -1,0 +1,42 @@
+# 发布准备
+
+## 应用信息
+
+- 显示名：`Sekai Text`
+- Android applicationId：`com.icexbb.sekaitext`
+- iOS bundle identifier：`com.icexbb.sekaitext`
+- 当前版本：`1.0.0+1`
+- 支持平台：Android、iOS
+
+包标识是当前项目的基础值。正式上架前请确认它与开发者账号、商店应用条目和签名证书一致；一旦发布，不应随意修改。
+
+## 本地验证
+
+```powershell
+dart format lib test
+flutter analyze --no-pub
+flutter test --no-pub
+flutter build apk --debug --no-pub
+```
+
+Windows 环境不能完成 iOS Xcode 构建和签名验证。iOS 发布前需在 macOS 上执行：
+
+```text
+flutter build ios --release
+```
+
+并在 Xcode 中配置 Team、Signing & Capabilities、版本号和 App Store 分发证书。
+
+## 签名
+
+Android 当前 release 构建仍使用 Flutter 模板中的 debug signing 配置，仅用于开发验证。正式发布前应在 `android/key.properties` 配置私有签名信息，并将密钥文件加入忽略列表，不要提交仓库。
+
+iOS 的签名由 Xcode 管理。不要将 `.p12`、provisioning profile 或 App Store Connect API 密钥提交到仓库。
+
+## 发布前检查
+
+- 在真实 Android 和 iOS 设备上完成目录加载、下载、取消、导入、编辑、校对、导出和分享。
+- 验证大型剧本滚动、键盘输入、横屏布局和深色模式。
+- 补充维护者联系方式、正式隐私链接、应用图标、截图和商店描述。
+- 确认参考数据源的服务条款、版权和再分发范围。
+- 使用干净工作区构建，并保存版本号、构建号和校验值。
