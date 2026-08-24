@@ -55,6 +55,25 @@ void main() {
     expect(script.lines.map((line) => line.translation), ['你好，世界', '你好']);
   });
 
+  test('identifies lines that still need translation', () {
+    final untranslated = StoryLine(
+      sourceIndex: 0,
+      kind: StoryLineKind.dialogue,
+      speaker: '一歌',
+      sourceText: '原文',
+    );
+    final translated = StoryLine(
+      sourceIndex: 1,
+      kind: StoryLineKind.scene,
+      speaker: '场景',
+      sourceText: '地点',
+      translation: '地点',
+    );
+
+    expect(untranslated.isUntranslated, isTrue);
+    expect(translated.isUntranslated, isFalse);
+  });
+
   test('normalizes dialogue punctuation without changing scene lines', () {
     final script = ScriptDocument(
       name: 'normalize.json',

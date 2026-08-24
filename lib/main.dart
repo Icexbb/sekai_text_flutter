@@ -640,6 +640,7 @@ class _EditorPageState extends State<EditorPage> {
   String _search = '';
   bool _onlyDiff = false;
   bool _onlyProblems = false;
+  bool _onlyUntranslated = false;
   bool _sceneOnly = false;
   String? _speakerFilter;
   int? _focusedSourceIndex;
@@ -1110,6 +1111,7 @@ class _EditorPageState extends State<EditorPage> {
       final differs = !_onlyDiff || _needsReview(line);
       final problem =
           !_onlyProblems || !validateLine(line).isValid || _needsReview(line);
+      final untranslated = !_onlyUntranslated || line.isUntranslated;
       final scene = !_sceneOnly || !line.isDialogue;
       final speaker = _speakerFilter == null || line.speaker == _speakerFilter;
       final mode = switch (_editorMode) {
@@ -1121,7 +1123,13 @@ class _EditorPageState extends State<EditorPage> {
               line.hasReferenceDifference,
         _EditorMode.agreement => !hasReference || _needsReview(line),
       };
-      return matchesQuery && differs && problem && scene && speaker && mode;
+      return matchesQuery &&
+          differs &&
+          problem &&
+          untranslated &&
+          scene &&
+          speaker &&
+          mode;
     }).toList();
   }
 
@@ -1433,6 +1441,7 @@ class _EditorPageState extends State<EditorPage> {
         _search.trim().isEmpty &&
         !_onlyDiff &&
         !_onlyProblems &&
+        !_onlyUntranslated &&
         !_sceneOnly &&
         _speakerFilter == null;
     Widget buildLine(BuildContext context, int index) {
@@ -1663,6 +1672,12 @@ class _EditorPageState extends State<EditorPage> {
                   label: const Text('只看问题'),
                   selected: _onlyProblems,
                   onSelected: (value) => setState(() => _onlyProblems = value),
+                ),
+                FilterChip(
+                  label: const Text('只看未翻译'),
+                  selected: _onlyUntranslated,
+                  onSelected: (value) =>
+                      setState(() => _onlyUntranslated = value),
                 ),
                 FilterChip(
                   label: const Text('只看场景'),

@@ -49,6 +49,8 @@ class StoryLine {
 
   bool get isDialogue => kind == StoryLineKind.dialogue;
 
+  bool get isUntranslated => translation.trim().isEmpty;
+
   String get label => isDialogue ? speaker : '场景';
 
   String get effectiveSpeaker =>
