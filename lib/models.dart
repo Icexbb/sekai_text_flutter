@@ -1451,10 +1451,17 @@ class TranslationDocument {
     line.proofread = !line.mismatch && !line.hasReferenceSpeakerDifference;
   }
 
-  static String export(ScriptDocument script) {
+  static String export(
+    ScriptDocument script, {
+    bool saveLineBreakMarkers = true,
+  }) {
     final buffer = StringBuffer();
     for (final line in script.lines) {
-      final text = line.translation.replaceAll('\n', r'\N').trimRight();
+      final text = saveLineBreakMarkers
+          ? line.translation.replaceAll('\n', r'\N').trimRight()
+          : line.isDialogue
+          ? line.translation.replaceAll('\n', '').trimRight()
+          : line.translation.trimRight();
       if (line.isDialogue) {
         buffer.writeln('${line.effectiveSpeaker}：$text');
       } else {

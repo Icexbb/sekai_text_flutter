@@ -523,6 +523,34 @@ void main() {
     expect(validateLine(line).messages, contains('分行数与原文不一致'));
   });
 
+  test('exports PRSK-compatible output without line break markers', () {
+    final script = ScriptDocument(
+      name: 'export.json',
+      lines: [
+        StoryLine(
+          sourceIndex: 0,
+          kind: StoryLineKind.dialogue,
+          speaker: '一歌',
+          sourceText: '第一行\n第二行',
+          translation: '译文一\n译文二',
+        ),
+        StoryLine(
+          sourceIndex: 1,
+          kind: StoryLineKind.scene,
+          speaker: '场景',
+          sourceText: '地点',
+          translation: '上方\n下方',
+        ),
+      ],
+    );
+
+    expect(TranslationDocument.export(script), '一歌：译文一\\N译文二\n上方\\N下方');
+    expect(
+      TranslationDocument.export(script, saveLineBreakMarkers: false),
+      '一歌：译文一译文二\n上方\n下方',
+    );
+  });
+
   test('tracks proofread state and extra reference lines', () {
     final script = ScriptDocument.fromJsonText('sample.json', '''
     {"TalkData":[{"WindowDisplayName":"一歌_01","Body":"こんにちは"}],"SpecialEffectData":[],"Snippets":[{"Action":1,"ReferenceIndex":0}]}

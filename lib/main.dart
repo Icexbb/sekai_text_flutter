@@ -690,7 +690,7 @@ class _EditorPageState extends State<EditorPage> {
     }
   }
 
-  Future<void> _export() async {
+  Future<void> _export({bool saveLineBreakMarkers = true}) async {
     final script = widget.script;
     if (script == null) {
       setState(() => _message = '请先加载剧本 JSON');
@@ -698,7 +698,10 @@ class _EditorPageState extends State<EditorPage> {
     }
     final path = await FileService.saveTextFile(
       fileName: '${script.name.replaceAll(RegExp(r'\.json$'), '')}_zh.txt',
-      content: TranslationDocument.export(script),
+      content: TranslationDocument.export(
+        script,
+        saveLineBreakMarkers: saveLineBreakMarkers,
+      ),
     );
     if (mounted) setState(() => _message = path == null ? '已取消导出' : '已导出翻译文件');
   }
@@ -1324,9 +1327,15 @@ class _EditorPageState extends State<EditorPage> {
                 tooltip: '打开剧本',
                 icon: const Icon(Icons.folder_open),
               ),
-              IconButton(
-                onPressed: _busy ? null : _export,
+              PopupMenuButton<String>(
                 tooltip: '导出',
+                enabled: !_busy,
+                onSelected: (value) =>
+                    _export(saveLineBreakMarkers: value == 'markers'),
+                itemBuilder: (context) => const [
+                  PopupMenuItem(value: 'markers', child: Text('导出（保留 \\N）')),
+                  PopupMenuItem(value: 'expanded', child: Text('导出（不保存 \\N）')),
+                ],
                 icon: const Icon(Icons.file_download_outlined),
               ),
               IconButton(
