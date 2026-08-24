@@ -156,7 +156,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     if (!mounted) return;
     try {
       final decoded = jsonDecode(picked.content);
-      if (decoded is Map && decoded['script'] is Map) {
+      if (decoded is Map &&
+          ProjectSnapshot.isSnapshotJson(Map<String, dynamic>.from(decoded))) {
         final project = ProjectSnapshot.fromJson(
           Map<String, dynamic>.from(decoded),
         );
@@ -389,9 +390,11 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       if (picked == null) return;
       final decoded = jsonDecode(picked.content);
       if (decoded is! Map) throw const FormatException('项目文件顶层必须是对象');
-      final project = ProjectSnapshot.fromJson(
-        Map<String, dynamic>.from(decoded),
-      );
+      final json = Map<String, dynamic>.from(decoded);
+      if (!ProjectSnapshot.isSnapshotJson(json)) {
+        throw const FormatException('项目文件不是 Sekai Text 项目快照');
+      }
+      final project = ProjectSnapshot.fromJson(json);
       await _openImportedProject(project);
     } catch (error) {
       if (mounted) {

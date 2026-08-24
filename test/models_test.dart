@@ -617,6 +617,19 @@ void main() {
     expect(restored.scrollOffset, 184.5);
   });
 
+  test('recognizes the exported project snapshot shape', () {
+    final snapshot = ProjectSnapshot.create(
+      ScriptDocument(name: 'snapshot.json', lines: const []),
+    );
+    final json = snapshot.toJson();
+
+    expect(ProjectSnapshot.isSnapshotJson(json), isTrue);
+    expect(
+      ProjectSnapshot.isSnapshotJson({'TalkData': [], 'Snippets': []}),
+      isFalse,
+    );
+  });
+
   test('sanitizes imported project identifiers before persistence', () {
     final project = ProjectSnapshot.fromJson({
       'id': r'..\..\outside',

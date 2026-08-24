@@ -1430,6 +1430,14 @@ class ProjectSnapshot {
     'scrollOffset': scrollOffset,
   };
 
+  static bool isSnapshotJson(Map<String, dynamic> json) =>
+      json['id'] is String &&
+      json['name'] is String &&
+      json['lines'] is List &&
+      (json.containsKey('sourceJson') ||
+          json.containsKey('referenceExtras') ||
+          json.containsKey('translationExtras'));
+
   factory ProjectSnapshot.fromJson(Map<String, dynamic> json) {
     final rawLines = json['lines'];
     final savedLines = rawLines is List
