@@ -42,4 +42,11 @@ void main() {
     expect(restored.title, '第一章');
     expect(restored.fileName, 'one.json');
   });
+
+  test('sanitizes filenames before handing them to a downloader', () {
+    expect(
+      FileService.sanitizeFileName(r'chapter/01:story.json'),
+      'chapter_01_story.json',
+    );
+  });
 }

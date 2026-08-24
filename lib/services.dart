@@ -41,6 +41,8 @@ class DownloadCancelledException implements Exception {
 }
 
 class FileService {
+  static String sanitizeFileName(String value) => _safeFileName(value);
+
   static Future<PickedTextFile?> pickTextFile() async {
     final result = await FilePicker.platform.pickFiles(
       type: FileType.custom,
@@ -434,7 +436,7 @@ class BackgroundDownloadService {
     return bd.DownloadTask(
       taskId: task.id,
       url: task.url,
-      filename: task.fileName,
+      filename: FileService.sanitizeFileName(task.fileName),
       directory: 'downloads',
       baseDirectory: bd.BaseDirectory.applicationDocuments,
       updates: bd.Updates.statusAndProgress,
