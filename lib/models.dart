@@ -307,7 +307,7 @@ class ScriptDocument {
   }
 
   factory ScriptDocument.fromJsonText(String name, String content) {
-    final decoded = jsonDecode(content);
+    final decoded = jsonDecode(content.replaceFirst('\uFEFF', ''));
     if (decoded is! Map<String, dynamic>) {
       throw const FormatException('剧本 JSON 顶层必须是对象');
     }

@@ -67,7 +67,10 @@ class FileService {
         file.bytes ??
         (file.path == null ? null : await File(file.path!).readAsBytes());
     if (bytes == null) return null;
-    return PickedTextFile(name: file.name, content: utf8.decode(bytes));
+    return PickedTextFile(
+      name: file.name,
+      content: utf8.decode(bytes).replaceFirst('\uFEFF', ''),
+    );
   }
 
   static Future<String?> saveTextFile({
@@ -860,7 +863,7 @@ class CatalogService {
     );
     final values = <String, List<dynamic>>{};
     for (final entry in loaded) {
-      final decoded = jsonDecode(entry.value);
+      final decoded = jsonDecode(entry.value.replaceFirst('\uFEFF', ''));
       if (decoded is! List) {
         throw FormatException('${entry.key} 不是 JSON 数组');
       }

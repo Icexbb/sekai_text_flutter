@@ -75,6 +75,14 @@ void main() {
     expect(script.lines.first.effectType, 8);
   });
 
+  test('loads GameScript JSON with a UTF-8 BOM', () {
+    final script = ScriptDocument.fromJsonText(
+      'bom.json',
+      '\uFEFF{"TalkData":[],"SpecialEffectData":[],"Snippets":[]}',
+    );
+    expect(script.lines, isEmpty);
+  });
+
   test('derives dialog shake state from GameScript effects', () {
     final script = ScriptDocument.fromJsonText('shake.json', '''
     {
