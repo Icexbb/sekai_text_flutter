@@ -224,6 +224,22 @@ class ScriptDocument {
     return moveLines([lines[index]], offset);
   }
 
+  bool moveLineTo(int from, int target) {
+    if (from < 0 ||
+        from >= lines.length ||
+        target < 0 ||
+        target >= lines.length) {
+      return false;
+    }
+    if (from == target) return false;
+    final line = lines.removeAt(from);
+    lines.insert(target, line);
+    line.mismatch = true;
+    line.proofread = false;
+    _reindexLines();
+    return true;
+  }
+
   bool moveLines(Iterable<StoryLine> selected, int offset) {
     if (offset == 0) return false;
     final selectedLines = <StoryLine>{

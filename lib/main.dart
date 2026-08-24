@@ -777,6 +777,18 @@ class _EditorPageState extends State<EditorPage> {
     setState(() => _message = offset < 0 ? '已上移当前事件' : '已下移当前事件');
   }
 
+  void _reorderLine(int oldIndex, int newIndex, List<StoryLine> visible) {
+    final script = widget.script;
+    if (script == null || oldIndex == newIndex) return;
+    final line = visible[oldIndex];
+    final from = script.lines.indexOf(line);
+    if (!script.moveLineTo(from, newIndex)) return;
+    _lineKeys.clear();
+    _focusedSourceIndex = line.sourceIndex;
+    widget.onEdited?.call(script);
+    setState(() => _message = '已拖拽调整事件顺序，当前行需要重新校对');
+  }
+
   Future<void> _showBatchReorder(ScriptDocument script) async {
     final selected = <StoryLine>{};
     await showDialog<void>(
@@ -916,6 +928,36 @@ class _EditorPageState extends State<EditorPage> {
         (script?.translationExtras.length ?? 0);
     final proofreadCount =
         script?.lines.where((line) => line.proofread).length ?? 0;
+    final canDrag =
+        _search.trim().isEmpty &&
+        !_onlyDiff &&
+        !_onlyProblems &&
+        !_sceneOnly &&
+        _speakerFilter == null;
+    Widget buildLine(BuildContext context, int index) {
+      final line = visible[index];
+      final key = _lineKeys.putIfAbsent(line.sourceIndex, GlobalKey.new);
+      return KeyedSubtree(
+        key: key,
+        child: _EditorLineCard(
+          key: ValueKey('${script?.name}-${line.sourceIndex}'),
+          line: line,
+          isFocused: line.sourceIndex == _focusedSourceIndex,
+          onInsertLine: () => _insertLineAfter(line),
+          onRemoveLine: () => _removeLine(line),
+          onMergeLine: () => _mergeLine(line),
+          onMoveUp: () => _moveLine(line, -1),
+          onMoveDown: () => _moveLine(line, 1),
+          onPlayVoice: _playVoice,
+          onChanged: () {
+            setState(() {});
+            final current = widget.script;
+            if (current != null) widget.onEdited?.call(current);
+          },
+        ),
+      );
+    }
+
     return Column(
       children: [
         Padding(
@@ -1113,36 +1155,21 @@ class _EditorPageState extends State<EditorPage> {
           Expanded(
             child: visible.isEmpty
                 ? const Center(child: Text('没有匹配的行'))
+                : canDrag
+                ? ReorderableListView.builder(
+                    buildDefaultDragHandles: true,
+                    scrollController: _scrollController,
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                    itemCount: visible.length,
+                    onReorderItem: (oldIndex, newIndex) =>
+                        _reorderLine(oldIndex, newIndex, visible),
+                    itemBuilder: buildLine,
+                  )
                 : ListView.builder(
                     controller: _scrollController,
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
                     itemCount: visible.length,
-                    itemBuilder: (context, index) {
-                      final line = visible[index];
-                      final key = _lineKeys.putIfAbsent(
-                        line.sourceIndex,
-                        GlobalKey.new,
-                      );
-                      return KeyedSubtree(
-                        key: key,
-                        child: _EditorLineCard(
-                          key: ValueKey('${script.name}-${line.sourceIndex}'),
-                          line: line,
-                          isFocused: line.sourceIndex == _focusedSourceIndex,
-                          onInsertLine: () => _insertLineAfter(line),
-                          onRemoveLine: () => _removeLine(line),
-                          onMergeLine: () => _mergeLine(line),
-                          onMoveUp: () => _moveLine(line, -1),
-                          onMoveDown: () => _moveLine(line, 1),
-                          onPlayVoice: _playVoice,
-                          onChanged: () {
-                            setState(() {});
-                            final current = widget.script;
-                            if (current != null) widget.onEdited?.call(current);
-                          },
-                        ),
-                      );
-                    },
+                    itemBuilder: buildLine,
                   ),
           ),
         ],
