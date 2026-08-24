@@ -1,5 +1,112 @@
 package com.icexbb.sekaitext
 
+import android.content.Intent
+import android.database.Cursor
+import android.net.Uri
+import android.provider.OpenableColumns
 import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
+import java.io.File
+import java.io.FileOutputStream
+import java.util.UUID
 
-class MainActivity : FlutterActivity()
+class MainActivity : FlutterActivity() {
+    companion object {
+        private const val FILE_INTENT_CHANNEL = "sekai_text/file_intents"
+    }
+
+    private val pendingFiles = mutableListOf<String>()
+    private var fileIntentChannel: MethodChannel? = null
+
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        fileIntentChannel = MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            FILE_INTENT_CHANNEL,
+        ).also { channel ->
+            channel.setMethodCallHandler { call, result ->
+                if (call.method != "getPendingFiles") {
+                    result.notImplemented()
+                    return@setMethodCallHandler
+                }
+                val files = synchronized(pendingFiles) {
+                    pendingFiles.toList().also { pendingFiles.clear() }
+                }
+                result.success(files)
+            }
+        }
+        handleIncomingIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIncomingIntent(intent)
+    }
+
+    private fun handleIncomingIntent(intent: Intent?) {
+        if (intent == null) return
+        val uri = when (intent.action) {
+            Intent.ACTION_VIEW -> intent.data
+            Intent.ACTION_SEND -> intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
+            else -> null
+        } ?: return
+        copyIncomingFile(uri)
+    }
+
+    private fun copyIncomingFile(uri: Uri) {
+        val sourceName = queryDisplayName(uri)
+        val safeName = sanitizeFileName(sourceName)
+        val directory = File(cacheDir, "incoming")
+        if (!directory.exists() && !directory.mkdirs()) return
+        val target = File(directory, "${UUID.randomUUID()}_$safeName")
+        try {
+            val input = contentResolver.openInputStream(uri) ?: return
+            input.use { source ->
+                FileOutputStream(target).use { destination ->
+                    source.copyTo(destination)
+                }
+            }
+        } catch (_: Exception) {
+            target.delete()
+            return
+        }
+
+        synchronized(pendingFiles) {
+            pendingFiles.add(target.absolutePath)
+        }
+        fileIntentChannel?.invokeMethod("fileOpened", target.absolutePath)
+    }
+
+    private fun queryDisplayName(uri: Uri): String {
+        var cursor: Cursor? = null
+        return try {
+            cursor = contentResolver.query(
+                uri,
+                arrayOf(OpenableColumns.DISPLAY_NAME),
+                null,
+                null,
+                null,
+            )
+            if (cursor != null && cursor.moveToFirst()) {
+                cursor.getString(0) ?: "incoming.txt"
+            } else {
+                uri.lastPathSegment ?: "incoming.txt"
+            }
+        } catch (_: Exception) {
+            "incoming.txt"
+        } finally {
+            cursor?.close()
+        }
+    }
+
+    private fun sanitizeFileName(value: String): String {
+        val name = value.trim().replace(Regex("[^A-Za-z0-9._-]"), "_")
+        return if (name.isEmpty() || name == "." || name == "..") {
+            "incoming.txt"
+        } else {
+            name
+        }
+    }
+}

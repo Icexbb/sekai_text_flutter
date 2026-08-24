@@ -1,10 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:background_downloader/background_downloader.dart' as bd;
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/services.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -16,6 +16,54 @@ class PickedTextFile {
 
   final String name;
   final String content;
+}
+
+class IncomingFileService {
+  static const _channel = MethodChannel('sekai_text/file_intents');
+  static var _initialized = false;
+
+  static Future<void> initialize(
+    FutureOr<void> Function(PickedTextFile file) onFile,
+  ) async {
+    if (_initialized) return;
+    _initialized = true;
+    _channel.setMethodCallHandler((call) async {
+      if (call.method != 'fileOpened' || call.arguments is! String) {
+        return null;
+      }
+      await _deliverPath(call.arguments as String, onFile);
+      return null;
+    });
+    try {
+      final paths =
+          await _channel.invokeListMethod<String>('getPendingFiles') ??
+          const <String>[];
+      for (final path in paths) {
+        await _deliverPath(path, onFile);
+      }
+    } on MissingPluginException {
+      // Desktop and widget-test targets do not expose native file intents.
+    } on PlatformException {
+      // A malformed external intent must not prevent the editor from opening.
+    }
+  }
+
+  static Future<void> _deliverPath(
+    String path,
+    FutureOr<void> Function(PickedTextFile file) onFile,
+  ) async {
+    final file = await FileService.readTextFilePath(path);
+    if (file == null) return;
+    try {
+      await onFile(file);
+    } finally {
+      try {
+        await File(path).delete();
+      } catch (_) {
+        // The temporary incoming copy is best-effort cleanup.
+      }
+    }
+  }
 }
 
 class DownloadedFile {
@@ -67,8 +115,24 @@ class FileService {
         file.bytes ??
         (file.path == null ? null : await File(file.path!).readAsBytes());
     if (bytes == null) return null;
+    return _decodePickedFile(file.name, bytes);
+  }
+
+  static Future<PickedTextFile?> readTextFilePath(String path) async {
+    final file = File(path);
+    if (!await file.exists()) return null;
+    final bytes = await file.readAsBytes();
+    final segments = path.split(RegExp(r'[\\/]'));
+    final name = segments.lastWhere(
+      (segment) => segment.trim().isNotEmpty,
+      orElse: () => 'incoming.txt',
+    );
+    return _decodePickedFile(name, bytes);
+  }
+
+  static PickedTextFile _decodePickedFile(String name, List<int> bytes) {
     return PickedTextFile(
-      name: file.name,
+      name: name,
       content: utf8.decode(bytes).replaceFirst('\uFEFF', ''),
     );
   }

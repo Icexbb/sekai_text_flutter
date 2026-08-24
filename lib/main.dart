@@ -106,12 +106,14 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   var _homeRevision = 0;
   Timer? _saveTimer;
   Future<void> _saveQueue = Future<void>.value();
+  Future<void> _incomingFileQueue = Future<void>.value();
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     unawaited(DownloadTaskService.resumePending());
+    unawaited(_initializeIncomingFiles());
   }
 
   @override
@@ -142,6 +144,94 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     unawaited(_queueProjectSave(project));
   }
 
+  Future<void> _initializeIncomingFiles() async {
+    await IncomingFileService.initialize((file) {
+      _incomingFileQueue = _incomingFileQueue.then(
+        (_) => _handleIncomingFile(file),
+      );
+    });
+  }
+
+  Future<void> _handleIncomingFile(PickedTextFile picked) async {
+    if (!mounted) return;
+    try {
+      final decoded = jsonDecode(picked.content);
+      if (decoded is Map && decoded['script'] is Map) {
+        final project = ProjectSnapshot.fromJson(
+          Map<String, dynamic>.from(decoded),
+        );
+        await _openImportedProject(project);
+        return;
+      }
+      if (decoded is Map &&
+          (decoded['TalkData'] is List || decoded['Snippets'] is List)) {
+        final script = ScriptDocument.fromJsonText(picked.name, picked.content);
+        _setScript(script);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('已从系统文件打开 ${script.lines.length} 个剧本事件')),
+          );
+        }
+        return;
+      }
+    } on FormatException {
+      // Non-JSON files continue through the translation-file path below.
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('打开系统文件失败：$error')));
+      }
+      return;
+    }
+
+    final script = _script;
+    if (script == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('已收到 ${picked.name}，请先打开剧本再加载翻译文件')),
+      );
+      return;
+    }
+    final reference = await _chooseIncomingTranslation(picked.name);
+    if (reference == null || !mounted || _script != script) return;
+    try {
+      await _applyTranslationContent(
+        script,
+        picked.content,
+        fileName: picked.name,
+        reference: reference,
+      );
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('加载系统翻译文件失败：$error')));
+      }
+    }
+  }
+
+  Future<bool?> _chooseIncomingTranslation(String fileName) {
+    return showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('打开翻译文件：$fileName'),
+        content: const Text('请选择这个系统文件在当前剧本中的用途。'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('取消'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('加载为译文'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('加载为校对文件'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _applyDownloadedTranslation(
     DownloadedFile downloaded,
     bool reference,
@@ -156,60 +246,73 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     }
     try {
       final content = await File(downloaded.path).readAsString();
-      if (!mounted) return;
-      final hasExisting = reference
-          ? script.lines.any(
-                  (line) =>
-                      line.reference.isNotEmpty ||
-                      line.referenceSpeaker.isNotEmpty,
-                ) ||
-                script.referenceExtras.isNotEmpty
-          : script.lines.any(
-                  (line) =>
-                      line.translation.isNotEmpty ||
-                      line.speakerTranslation.isNotEmpty,
-                ) ||
-                script.translationExtras.isNotEmpty;
-      if (hasExisting) {
-        final confirmed = await showDialog<bool>(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: Text(reference ? '替换校对参考？' : '替换当前译文？'),
-            content: Text(
-              reference
-                  ? '当前校对参考将被“${downloaded.name}”替换。'
-                  : '当前译文将被“${downloaded.name}”替换。',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: const Text('取消'),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(context, true),
-                child: const Text('继续'),
-              ),
-            ],
-          ),
-        );
-        if (confirmed != true) return;
-      }
-      final report = TranslationDocument.applyTo(
+      await _applyTranslationContent(
         script,
         content,
-        asReference: reference,
+        fileName: downloaded.name,
+        reference: reference,
       );
-      _onEdited(script);
-      if (mounted) {
-        setState(() => _selectedIndex = 2);
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(report.summary)));
-      }
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text('加载下载翻译文件失败：$error')));
       }
+    }
+  }
+
+  Future<void> _applyTranslationContent(
+    ScriptDocument script,
+    String content, {
+    required String fileName,
+    required bool reference,
+  }) async {
+    if (!mounted || _script != script) return;
+    final hasExisting = reference
+        ? script.lines.any(
+                (line) =>
+                    line.reference.isNotEmpty ||
+                    line.referenceSpeaker.isNotEmpty,
+              ) ||
+              script.referenceExtras.isNotEmpty
+        : script.lines.any(
+                (line) =>
+                    line.translation.isNotEmpty ||
+                    line.speakerTranslation.isNotEmpty,
+              ) ||
+              script.translationExtras.isNotEmpty;
+    if (hasExisting) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(reference ? '替换校对参考？' : '替换当前译文？'),
+          content: Text(
+            reference ? '当前校对参考将被“$fileName”替换。' : '当前译文将被“$fileName”替换。',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('取消'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('继续'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true) return;
+    }
+    if (!mounted || _script != script) return;
+    final report = TranslationDocument.applyTo(
+      script,
+      content,
+      asReference: reference,
+    );
+    _onEdited(script);
+    if (mounted) {
+      setState(() => _selectedIndex = 2);
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(report.summary)));
     }
   }
 
@@ -289,46 +392,50 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       final project = ProjectSnapshot.fromJson(
         Map<String, dynamic>.from(decoded),
       );
-      final hasExisting =
-          _project?.id == project.id || await ProjectService.exists(project);
-      if (!mounted) return;
-      if (hasExisting) {
-        final confirmed = await showDialog<bool>(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: const Text('覆盖本地项目？'),
-            content: Text('本地已有“${project.name}”的项目快照。继续导入会覆盖本地译文、校对状态和滚动位置。'),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: const Text('取消'),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(context, true),
-                child: const Text('覆盖'),
-              ),
-            ],
-          ),
-        );
-        if (!mounted || confirmed != true) return;
-        _saveTimer?.cancel();
-      }
-      await ProjectService.save(project);
-      if (!mounted) return;
-      setState(() {
-        _project = project;
-        _script = project.script;
-        _selectedIndex = 2;
-        _homeRevision++;
-      });
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('已导入项目：${project.name}')));
+      await _openImportedProject(project);
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text('项目导入失败：$error')));
       }
     }
+  }
+
+  Future<void> _openImportedProject(ProjectSnapshot project) async {
+    final hasExisting =
+        _project?.id == project.id || await ProjectService.exists(project);
+    if (!mounted) return;
+    if (hasExisting) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('覆盖本地项目？'),
+          content: Text('本地已有“${project.name}”的项目快照。继续导入会覆盖本地译文、校对状态和滚动位置。'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('取消'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('覆盖'),
+            ),
+          ],
+        ),
+      );
+      if (!mounted || confirmed != true) return;
+      _saveTimer?.cancel();
+    }
+    await _queueProjectSave(project);
+    if (!mounted) return;
+    setState(() {
+      _project = project;
+      _script = project.script;
+      _selectedIndex = 2;
+      _homeRevision++;
+    });
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text('已导入项目：${project.name}')));
   }
 
   Future<void> _exportProject(ProjectSnapshot project) async {

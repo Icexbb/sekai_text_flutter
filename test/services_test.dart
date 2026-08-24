@@ -1,3 +1,6 @@
+import 'dart:io';
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:sekai_text_flutter/services.dart';
@@ -53,6 +56,18 @@ void main() {
     expect(FileService.sanitizeFileName('CON.txt'), '_CON.txt');
     expect(FileService.sanitizeFileName('chapter\u0001.txt'), 'chapter_.txt');
     expect(FileService.sanitizeFileName('..'), 'script.json');
+  });
+
+  test('reads an incoming platform file and strips its UTF-8 BOM', () async {
+    final directory = await Directory.systemTemp.createTemp('sekai_text_test');
+    addTearDown(() => directory.delete(recursive: true));
+    final path = '${directory.path}${Platform.pathSeparator}chapter.txt';
+    await File(path).writeAsBytes([0xEF, 0xBB, 0xBF, ...utf8.encode('一歌：你好。')]);
+
+    final picked = await FileService.readTextFilePath(path);
+
+    expect(picked?.name, 'chapter.txt');
+    expect(picked?.content, '一歌：你好。');
   });
 
   test('accepts web download URLs and rejects unsupported schemes', () {
