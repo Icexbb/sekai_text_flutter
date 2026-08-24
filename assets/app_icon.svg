@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4F378B"/>
+      <stop offset="1" stop-color="#8C6DD7"/>
+    </linearGradient>
+    <linearGradient id="paper" x1="0" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#EAE4FF"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="224" fill="url(#background)"/>
+  <path d="M266 196h382l128 128v438H266z" fill="url(#paper)"/>
+  <path d="M648 196v128h128" fill="#D7C9FF"/>
+  <rect x="350" y="412" width="270" height="34" rx="17" fill="#6750A4"/>
+  <rect x="350" y="492" width="206" height="34" rx="17" fill="#A38DE0"/>
+  <rect x="350" y="572" width="242" height="34" rx="17" fill="#A38DE0"/>
+  <path d="M604 666c0-74 60-134 134-134s134 60 134 134c0 24-6 47-18 67l31 62-70-26c-22 19-49 31-77 31-74 0-134-60-134-134z" fill="#6750A4"/>
+  <path d="M738 594c-18 0-34 14-34 32s16 32 34 32 34-14 34-32-16-32-34-32zm-62 32c0-18-16-32-34-32s-34 14-34 32 16 32 34 32 34-14 34-32zm124 0c0-18 16-32 34-32s34 14 34 32-16 32-34 32-34-14-34-32z" fill="#FFFFFF"/>
+</svg>
