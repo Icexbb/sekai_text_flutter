@@ -1105,6 +1105,11 @@ class CharacterDirectoryService {
 }
 
 class ProjectService {
+  static Future<bool> exists(ProjectSnapshot project) async {
+    final directory = await _directory();
+    return File('${directory.path}/${project.id}.sekai-project.json').exists();
+  }
+
   static Future<List<ProjectSnapshot>> listProjects() async {
     final directory = await _directory();
     if (!await directory.exists()) return const [];

@@ -258,6 +258,30 @@ class _AppShellState extends State<AppShell> {
       final project = ProjectSnapshot.fromJson(
         Map<String, dynamic>.from(decoded),
       );
+      final hasExisting =
+          _project?.id == project.id || await ProjectService.exists(project);
+      if (!mounted) return;
+      if (hasExisting) {
+        final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('覆盖本地项目？'),
+            content: Text('本地已有“${project.name}”的项目快照。继续导入会覆盖本地译文、校对状态和滚动位置。'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('取消'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('覆盖'),
+              ),
+            ],
+          ),
+        );
+        if (!mounted || confirmed != true) return;
+        _saveTimer?.cancel();
+      }
       await ProjectService.save(project);
       if (!mounted) return;
       setState(() {
