@@ -370,12 +370,8 @@ class ScriptDocument {
         if (shaking) shakingTalkIndexes.add(shakeTalkIndex);
         shakeTalkIndex++;
       } else if (action == 6) {
-        final referenceIndex = _intValue(snippet['ReferenceIndex']);
-        final index = referenceIndex >= 0 && referenceIndex < effects.length
-            ? referenceIndex
-            : shakeEffectIndex;
-        if (index < effects.length) {
-          final effect = effects[index];
+        if (shakeEffectIndex < effects.length) {
+          final effect = effects[shakeEffectIndex];
           final effectType = _intValue(effect['EffectType']);
           if (effectType == 6) {
             if (shakeTalkIndex > 0) {
@@ -392,12 +388,9 @@ class ScriptDocument {
 
     for (final snippet in snippets) {
       final action = _intValue(snippet['Action']);
-      final referenceIndex = _intValue(snippet['ReferenceIndex']);
       if (action == 1) {
         final currentTalkIndex = talkIndex;
-        final talk = referenceIndex >= 0 && referenceIndex < talks.length
-            ? talks[referenceIndex]
-            : (talkIndex < talks.length ? talks[talkIndex] : null);
+        final talk = talkIndex < talks.length ? talks[talkIndex] : null;
         talkIndex++;
         if (talk == null) continue;
         final displayName = '${talk['WindowDisplayName'] ?? ''}'.trim();
@@ -419,9 +412,9 @@ class ScriptDocument {
           ),
         );
       } else if (action == 6) {
-        final effect = referenceIndex >= 0 && referenceIndex < effects.length
-            ? effects[referenceIndex]
-            : (effectIndex < effects.length ? effects[effectIndex] : null);
+        final effect = effectIndex < effects.length
+            ? effects[effectIndex]
+            : null;
         effectIndex++;
         if (effect == null) continue;
         final effectType = _intValue(effect['EffectType']);

@@ -159,6 +159,30 @@ void main() {
     expect(script.lines.single.shake, isTrue);
   });
 
+  test('consumes talks and effects in SekaiTools snippet order', () {
+    final script = ScriptDocument.fromJsonText('order.json', '''
+    {
+      "TalkData": [
+        {"WindowDisplayName":"first_01","Body":"第一句"},
+        {"WindowDisplayName":"second_01","Body":"第二句"}
+      ],
+      "SpecialEffectData": [
+        {"EffectType":6,"Duration":0},
+        {"EffectType":8,"StringVal":"教室"}
+      ],
+      "Snippets": [
+        {"Action":6,"ReferenceIndex":1},
+        {"Action":1,"ReferenceIndex":1},
+        {"Action":6,"ReferenceIndex":0},
+        {"Action":1,"ReferenceIndex":0}
+      ]
+    }
+    ''');
+
+    expect(script.lines.map((line) => line.label), ['first', '场景', 'second']);
+    expect(script.lines[1].sourceText, '教室');
+  });
+
   test('imports and exports PRSK-style translation text', () {
     final script = ScriptDocument.fromJsonText('sample.json', '''
     {"TalkData":[{"WindowDisplayName":"一歌_01","Body":"こんにちは"}],"SpecialEffectData":[],"Snippets":[{"Action":1,"ReferenceIndex":0}]}
