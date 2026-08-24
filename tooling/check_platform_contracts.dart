@@ -39,6 +39,7 @@ void main() {
       'didInitializeImplicitFlutterEngine',
       'getPendingFiles',
       'enqueueIncomingFile',
+      'application(',
       'startAccessingSecurityScopedResource',
     ],
     'ios/Runner/SceneDelegate.swift': [

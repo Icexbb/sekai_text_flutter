@@ -7,6 +7,7 @@ import UserNotifications
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
   private static let fileIntentChannelName = "sekai_text/file_intents"
   private var pendingIncomingFiles: [String] = []
+  private let pendingIncomingFilesLock = NSLock()
   private var fileIntentChannel: FlutterMethodChannel?
 
   override func application(
@@ -29,10 +30,18 @@ import UserNotifications
         result(FlutterMethodNotImplemented)
         return
       }
-      let files = self?.pendingIncomingFiles ?? []
-      self?.pendingIncomingFiles.removeAll()
+      let files = self?.takePendingIncomingFiles() ?? []
       result(files)
     }
+  }
+
+  override func application(
+    _ app: UIApplication,
+    open url: URL,
+    options: [UIApplication.OpenURLOptionsKey: Any] = [:]
+  ) -> Bool {
+    enqueueIncomingFile(url)
+    return true
   }
 
   func enqueueIncomingFile(_ url: URL) {
@@ -61,17 +70,34 @@ import UserNotifications
       )
       let target = targetDirectory.appendingPathComponent(name)
       try FileManager.default.copyItem(at: url, to: target)
-      pendingIncomingFiles.append(target.path)
-      DispatchQueue.main.async { [weak self] in
-        self?.fileIntentChannel?.invokeMethod(
-          "fileOpened",
-          arguments: target.path
-        )
-      }
+      enqueuePendingIncomingFile(target.path)
     } catch {
       // An unreadable external file must not prevent the app from opening.
       try? FileManager.default.removeItem(at: targetDirectory)
     }
+  }
+
+  private func enqueuePendingIncomingFile(_ path: String) {
+    pendingIncomingFilesLock.lock()
+    pendingIncomingFiles.append(path)
+    pendingIncomingFilesLock.unlock()
+
+    let notify = { [weak self] in
+      self?.fileIntentChannel?.invokeMethod("fileOpened", arguments: path)
+    }
+    if Thread.isMainThread {
+      notify()
+    } else {
+      DispatchQueue.main.async(execute: notify)
+    }
+  }
+
+  private func takePendingIncomingFiles() -> [String] {
+    pendingIncomingFilesLock.lock()
+    defer { pendingIncomingFilesLock.unlock() }
+    let files = pendingIncomingFiles
+    pendingIncomingFiles.removeAll()
+    return files
   }
 
   private static func sanitizeFileName(_ value: String) -> String {
