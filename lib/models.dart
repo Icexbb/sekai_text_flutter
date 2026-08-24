@@ -158,6 +158,14 @@ class CharacterProfile {
     _ => unit,
   };
 
+  List<String> get speakerAliases {
+    final aliases = <String>{givenName, displayName, modelName, assetName};
+    for (final value in [modelName, assetName]) {
+      aliases.add(value.replaceFirst(RegExp(r'^\d+'), ''));
+    }
+    return aliases.where((value) => value.trim().isNotEmpty).toList();
+  }
+
   factory CharacterProfile.fromJson(
     Map<String, dynamic> json, {
     String assetName = '',
@@ -183,7 +191,9 @@ class CharacterDirectory {
     final name = speaker.trim();
     if (name.isEmpty) return null;
     for (final profile in profiles) {
-      if (profile.givenName == name || profile.displayName == name) {
+      if (profile.speakerAliases.any(
+        (alias) => alias.toLowerCase() == name.toLowerCase(),
+      )) {
         return profile;
       }
     }

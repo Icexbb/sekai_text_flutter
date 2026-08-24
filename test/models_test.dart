@@ -23,6 +23,7 @@ void main() {
     expect(profile?.displayName, '星乃一歌');
     expect(profile?.unitLabel, 'Leo/need');
     expect(profile?.assetName, '01ichika');
+    expect(directory.findBySpeaker('ichika')?.id, 1);
   });
 
   test('supports translation replacement, clearing and snapshot restore', () {
