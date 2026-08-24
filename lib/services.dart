@@ -316,8 +316,17 @@ class FileService {
   }
 
   static String _safeFileName(String value) {
-    final name = value.trim().isEmpty ? 'script.json' : value.trim();
-    return name.replaceAll(RegExp(r'[<>:"/\\|?*]'), '_');
+    var name = value.trim().isEmpty ? 'script.json' : value.trim();
+    name = name.replaceAll(RegExp(r'[\x00-\x1F<>:"/\\|?*]'), '_');
+    name = name.replaceFirst(RegExp(r'[. ]+$'), '');
+    if (name.isEmpty || name == '.' || name == '..') return 'script.json';
+    if (RegExp(
+      r'^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\..*)?$',
+      caseSensitive: false,
+    ).hasMatch(name)) {
+      name = '_$name';
+    }
+    return name;
   }
 }
 

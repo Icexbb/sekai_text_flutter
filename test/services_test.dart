@@ -50,6 +50,9 @@ void main() {
       FileService.sanitizeFileName(r'chapter/01:story.json'),
       'chapter_01_story.json',
     );
+    expect(FileService.sanitizeFileName('CON.txt'), '_CON.txt');
+    expect(FileService.sanitizeFileName('chapter\u0001.txt'), 'chapter_.txt');
+    expect(FileService.sanitizeFileName('..'), 'script.json');
   });
 
   test('accepts web download URLs and rejects unsupported schemes', () {
