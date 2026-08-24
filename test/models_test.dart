@@ -312,6 +312,7 @@ void main() {
       containsAll(<String>['星乃一歌', '天马咲希']),
     );
     expect(StoryCategory.card.label, '角色剧情');
+    expect(StoryCatalog.characterLabel(6), '桐谷遥');
   });
 
   test('uses source-specific special story asset bundle rules', () {
