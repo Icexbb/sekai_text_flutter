@@ -14,6 +14,8 @@
 
 当前代码基线提交：`776defb feat(settings): 增加移动端文字大小设置`
 
+执行项状态明细：[`docs/EXECUTION_STATUS.md`](EXECUTION_STATUS.md)。每完成一个模块或验收状态变化时同步更新。
+
 已完成：
 
 - Flutter Android/iOS 工程基础结构
