@@ -1025,6 +1025,38 @@ class _EditorPageState extends State<EditorPage> {
     });
   }
 
+  void _jumpToSearchMatch(int direction) {
+    final script = widget.script;
+    if (script == null) return;
+    if (_search.trim().isEmpty) {
+      setState(() => _message = '请先输入搜索内容');
+      return;
+    }
+    final matches = _visibleLines(script);
+    if (matches.isEmpty) {
+      setState(() => _message = '没有找到匹配的行');
+      return;
+    }
+    final current = _focusedSourceIndex == null
+        ? -1
+        : matches.indexWhere((line) => line.sourceIndex == _focusedSourceIndex);
+    final start = current < 0
+        ? (direction > 0 ? 0 : matches.length - 1)
+        : (current + direction + matches.length) % matches.length;
+    final target = matches[start];
+    setState(() => _focusedSourceIndex = target.sourceIndex);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final context = _lineKeys[target.sourceIndex]?.currentContext;
+      if (context != null) {
+        Scrollable.ensureVisible(
+          context,
+          alignment: 0.18,
+          duration: const Duration(milliseconds: 250),
+        );
+      }
+    });
+  }
+
   void _confirmAllReference() {
     final script = widget.script;
     if (script == null) return;
@@ -1507,6 +1539,16 @@ class _EditorPageState extends State<EditorPage> {
                     avatar: const Icon(Icons.person_outline, size: 18),
                     label: Text(_speakerFilter ?? '全部角色'),
                   ),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () => _jumpToSearchMatch(-1),
+                  icon: const Icon(Icons.keyboard_arrow_up),
+                  label: const Text('上一个匹配'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () => _jumpToSearchMatch(1),
+                  icon: const Icon(Icons.keyboard_arrow_down),
+                  label: const Text('下一个匹配'),
                 ),
                 OutlinedButton.icon(
                   onPressed: _nextProblem,
