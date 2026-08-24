@@ -57,9 +57,10 @@ class FileService {
   static Future<String?> saveTextFile({
     required String fileName,
     required String content,
+    String dialogTitle = '导出翻译文件',
   }) async {
     return FilePicker.platform.saveFile(
-      dialogTitle: '导出翻译文件',
+      dialogTitle: dialogTitle,
       fileName: fileName,
       type: FileType.custom,
       allowedExtensions: ['txt'],

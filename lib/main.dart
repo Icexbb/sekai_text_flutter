@@ -449,6 +449,60 @@ class _EditorPageState extends State<EditorPage> {
     }
   }
 
+  Future<void> _exportIssueReport() async {
+    final script = widget.script;
+    if (script == null) {
+      setState(() => _message = '请先加载剧本 JSON');
+      return;
+    }
+    final issues = script.lines.where((line) {
+      return !validateLine(line).isValid ||
+          line.mismatch ||
+          line.hasReferenceDifference ||
+          (line.reference.isNotEmpty && !line.proofread);
+    }).toList();
+    final buffer = StringBuffer()
+      ..writeln('Sekai Text 校对问题报告')
+      ..writeln('剧本：${script.name}')
+      ..writeln('问题行：${issues.length}')
+      ..writeln('参考文件多出：${script.referenceExtras.length} 行')
+      ..writeln('当前译文多出：${script.translationExtras.length} 行')
+      ..writeln();
+    for (final line in issues) {
+      final check = validateLine(line);
+      buffer
+        ..writeln('第 ${line.sourceIndex + 1} 行 · ${line.label}')
+        ..writeln('原文：${line.sourceText.replaceAll('\n', r'\N')}')
+        ..writeln('译文：${line.translation.replaceAll('\n', r'\N')}')
+        ..writeln('参考：${line.reference.replaceAll('\n', r'\N')}')
+        ..writeln(
+          '问题：${[...check.messages, if (line.mismatch) '角色/顺序不一致', if (line.hasReferenceDifference) '与参考译文不同', if (line.reference.isNotEmpty && !line.proofread) '尚未确认'].join('；')}',
+        )
+        ..writeln();
+    }
+    if (script.referenceExtras.isNotEmpty) {
+      buffer
+        ..writeln('校对文件多余行：')
+        ..writeln(script.referenceExtras.join('\n'))
+        ..writeln();
+    }
+    if (script.translationExtras.isNotEmpty) {
+      buffer
+        ..writeln('当前译文多余行：')
+        ..writeln(script.translationExtras.join('\n'))
+        ..writeln();
+    }
+    final path = await FileService.saveTextFile(
+      fileName:
+          '${script.name.replaceAll(RegExp(r'\.json$'), '')}_proofread_report.txt',
+      content: buffer.toString().trimRight(),
+      dialogTitle: '导出校对问题报告',
+    );
+    if (mounted) {
+      setState(() => _message = path == null ? '已取消导出' : '已导出校对问题报告');
+    }
+  }
+
   List<StoryLine> _visibleLines(ScriptDocument script) {
     final query = _search.trim().toLowerCase();
     return script.lines.where((line) {
@@ -458,7 +512,8 @@ class _EditorPageState extends State<EditorPage> {
               .toLowerCase()
               .contains(query);
       final differs =
-          !_onlyDiff || line.hasReferenceDifference || line.mismatch;
+          !_onlyDiff ||
+          (!line.proofread && (line.hasReferenceDifference || line.mismatch));
       final problem =
           !_onlyProblems ||
           !validateLine(line).isValid ||
@@ -576,6 +631,11 @@ class _EditorPageState extends State<EditorPage> {
                 tooltip: '分享',
                 icon: const Icon(Icons.share_outlined),
               ),
+              IconButton(
+                onPressed: _busy ? null : _exportIssueReport,
+                tooltip: '导出问题报告',
+                icon: const Icon(Icons.rule_folder_outlined),
+              ),
             ],
           ),
         ),
@@ -675,7 +735,7 @@ class _EditorPageState extends State<EditorPage> {
               runSpacing: 8,
               children: [
                 FilterChip(
-                  label: const Text('只看差异'),
+                  label: const Text('只看未确认差异'),
                   selected: _onlyDiff,
                   onSelected: (value) => setState(() => _onlyDiff = value),
                 ),
