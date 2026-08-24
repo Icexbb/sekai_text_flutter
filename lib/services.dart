@@ -816,10 +816,7 @@ class DownloadTaskService {
   }
 
   static Future<void> remove(DownloadTaskRecord task) async {
-    final isActive =
-        task.status == DownloadTaskStatus.queued ||
-        task.status == DownloadTaskStatus.downloading;
-    if (isActive && BackgroundDownloadService.supportsNative) {
+    if (BackgroundDownloadService.supportsNative) {
       await BackgroundDownloadService.cancelTask(task.id);
     }
     final tasks = await list();
@@ -831,12 +828,7 @@ class DownloadTaskService {
     final tasks = await list();
     if (BackgroundDownloadService.supportsNative) {
       for (final task in tasks) {
-        final isActive =
-            task.status == DownloadTaskStatus.queued ||
-            task.status == DownloadTaskStatus.downloading;
-        if (isActive) {
-          await BackgroundDownloadService.cancelTask(task.id);
-        }
+        await BackgroundDownloadService.cancelTask(task.id);
       }
     }
     await _save(const []);

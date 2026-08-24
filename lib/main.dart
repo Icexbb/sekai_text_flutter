@@ -2782,7 +2782,8 @@ class _DownloadPageState extends State<DownloadPage> {
     }
     final active =
         task.status == DownloadTaskStatus.queued ||
-        task.status == DownloadTaskStatus.downloading;
+        task.status == DownloadTaskStatus.downloading ||
+        task.status == DownloadTaskStatus.paused;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
