@@ -85,7 +85,8 @@ class MainActivity : FlutterActivity() {
         if (!targetDirectory.mkdirs()) return
         val target = File(targetDirectory, safeName)
         try {
-            val input = contentResolver.openInputStream(uri) ?: return
+            val input = contentResolver.openInputStream(uri)
+                ?: throw IllegalStateException("无法读取外部文件")
             input.use { source ->
                 FileOutputStream(target).use { destination ->
                     source.copyTo(destination)
