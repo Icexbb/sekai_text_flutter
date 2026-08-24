@@ -34,6 +34,27 @@ class _SekaiTextAppState extends State<SekaiTextApp> {
   ThemeMode _themeMode = ThemeMode.system;
 
   @override
+  void initState() {
+    super.initState();
+    unawaited(_restoreThemeMode());
+  }
+
+  Future<void> _restoreThemeMode() async {
+    final saved = await SettingsService.loadThemeMode();
+    final mode = switch (saved) {
+      'light' => ThemeMode.light,
+      'dark' => ThemeMode.dark,
+      _ => ThemeMode.system,
+    };
+    if (mounted && mode != _themeMode) setState(() => _themeMode = mode);
+  }
+
+  void _setThemeMode(ThemeMode mode) {
+    setState(() => _themeMode = mode);
+    unawaited(SettingsService.saveThemeMode(mode.name));
+  }
+
+  @override
   Widget build(BuildContext context) {
     const primary = Color(0xff6750a4);
     return MaterialApp(
@@ -59,10 +80,7 @@ class _SekaiTextAppState extends State<SekaiTextApp> {
         ),
       ),
       themeMode: _themeMode,
-      home: AppShell(
-        themeMode: _themeMode,
-        onThemeModeChanged: (mode) => setState(() => _themeMode = mode),
-      ),
+      home: AppShell(themeMode: _themeMode, onThemeModeChanged: _setThemeMode),
     );
   }
 }

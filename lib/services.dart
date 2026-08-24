@@ -976,3 +976,29 @@ class ProjectService {
     return Directory('${root.path}/projects');
   }
 }
+
+class SettingsService {
+  static Future<String?> loadThemeMode() async {
+    try {
+      final file = await _file();
+      if (!await file.exists()) return null;
+      final decoded = jsonDecode(await file.readAsString());
+      if (decoded is Map && decoded['themeMode'] is String) {
+        return decoded['themeMode'] as String;
+      }
+    } catch (_) {
+      // Invalid settings should fall back to the system theme.
+    }
+    return null;
+  }
+
+  static Future<void> saveThemeMode(String mode) async {
+    final file = await _file();
+    await file.writeAsString(jsonEncode({'themeMode': mode}), flush: true);
+  }
+
+  static Future<File> _file() async {
+    final directory = await getApplicationDocumentsDirectory();
+    return File('${directory.path}/settings.json');
+  }
+}
