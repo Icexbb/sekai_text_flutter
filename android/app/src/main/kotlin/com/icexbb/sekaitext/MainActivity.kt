@@ -48,17 +48,36 @@ class MainActivity : FlutterActivity() {
     private fun handleIncomingIntent(intent: Intent?) {
         if (intent == null) return
         when (intent.action) {
-            Intent.ACTION_VIEW -> intent.data?.let(::copyIncomingFile)
-            Intent.ACTION_SEND -> {
-                val uri = intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
-                if (uri != null) {
-                    copyIncomingFile(uri)
+            Intent.ACTION_VIEW -> incomingUris(intent).forEach(::copyIncomingFile)
+            Intent.ACTION_SEND,
+            Intent.ACTION_SEND_MULTIPLE -> {
+                val uris = incomingUris(intent)
+                if (uris.isNotEmpty()) {
+                    uris.forEach(::copyIncomingFile)
                 } else {
-                    intent.getStringExtra(Intent.EXTRA_TEXT)?.let(::copyIncomingText)
+                    incomingText(intent)?.let(::copyIncomingText)
                 }
             }
         }
     }
+
+    private fun incomingUris(intent: Intent): List<Uri> {
+        val uris = LinkedHashSet<Uri>()
+        intent.data?.let(uris::add)
+        intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)?.let(uris::add)
+        intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM)
+            ?.forEach(uris::add)
+        val clipData = intent.clipData
+        if (clipData != null) {
+            for (index in 0 until clipData.itemCount) {
+                clipData.getItemAt(index).uri?.let(uris::add)
+            }
+        }
+        return uris.toList()
+    }
+
+    private fun incomingText(intent: Intent): String? =
+        intent.extras?.get(Intent.EXTRA_TEXT)?.toString()
 
     private fun copyIncomingText(text: String) {
         val directory = File(cacheDir, "incoming")
