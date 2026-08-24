@@ -267,6 +267,35 @@ void main() {
     expect(catalog.initialCardStories, isEmpty);
   });
 
+  test('maps area titles through areas and character2ds metadata', () {
+    final catalog = StoryCatalog.fromJson(
+      events: const [],
+      eventStories: const [],
+      unitStories: const [],
+      specialStories: const [],
+      areas: [
+        {'id': 3, 'name': '购物中心', 'subName': '入口'},
+      ],
+      character2ds: [
+        {'id': 301, 'characterId': 1},
+        {'id': 302, 'characterId': 2},
+      ],
+      actionSets: [
+        {
+          'id': 201,
+          'areaId': 3,
+          'scenarioId': 'area_01',
+          'characterIds': [301, 302],
+        },
+      ],
+    );
+
+    expect(
+      catalog.areaStories.single.chapters.single.title,
+      '购物中心 入口 · ichika·saki',
+    );
+  });
+
   test('round-trips a translation project snapshot', () {
     final script = ScriptDocument.fromJsonText('sample.json', '''
     {"TalkData":[{"WindowDisplayName":"一歌_01","Body":"こんにちは"}],"SpecialEffectData":[],"Snippets":[{"Action":1,"ReferenceIndex":0}]}

@@ -837,6 +837,8 @@ class CatalogService {
     'cardEpisodes',
     'eventCards',
     'actionSets',
+    'areas',
+    'character2ds',
   ];
 
   static Future<StoryCatalog> load({
@@ -873,6 +875,8 @@ class CatalogService {
       cards: values['cards.json'] ?? const [],
       eventCards: values['eventCards.json'] ?? const [],
       actionSets: values['actionSets.json'] ?? const [],
+      areas: values['areas.json'] ?? const [],
+      character2ds: values['character2ds.json'] ?? const [],
       cardEpisodes: values['cardEpisodes.json'] ?? const [],
       source: selectedSource,
     );

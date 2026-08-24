@@ -726,6 +726,8 @@ class StoryCatalog {
     List<dynamic> cards = const [],
     List<dynamic> eventCards = const [],
     List<dynamic> actionSets = const [],
+    List<dynamic> areas = const [],
+    List<dynamic> character2ds = const [],
     List<dynamic> cardEpisodes = const [],
     StoryDataSource source = StoryDataSource.sekaiBest,
   }) {
@@ -899,19 +901,41 @@ class StoryCatalog {
             ),
           ];
 
+    final areaNames = <int, String>{};
+    for (final area in _mapList(areas)) {
+      final id = _intValue(area['id']);
+      final name = '${area['name'] ?? ''}'.trim();
+      final subName = '${area['subName'] ?? ''}'.trim();
+      if (id > 0 && name.isNotEmpty) {
+        areaNames[id] = subName.isEmpty ? name : '$name $subName';
+      }
+    }
+    final character2dToCharacter = <int, int>{
+      for (final character2d in _mapList(character2ds))
+        if (_intValue(character2d['id']) > 0 &&
+            _intValue(character2d['characterId']) > 0)
+          _intValue(character2d['id']): _intValue(character2d['characterId']),
+    };
     final areaChapters = <StoryChapter>[];
     for (final action in _mapList(actionSets)) {
       final scenarioId = '${action['scenarioId'] ?? ''}';
       final actionId = _intValue(action['id']);
       if (scenarioId.isEmpty || actionId <= 0) continue;
+      final areaId = _intValue(action['areaId']);
+      if (areas.isNotEmpty && !areaNames.containsKey(areaId)) continue;
       final group = actionId ~/ 100;
       final characters = action['characterIds'] is List
-          ? (action['characterIds'] as List).map((id) => '$id').join('·')
+          ? (action['characterIds'] as List)
+                .map(_intValue)
+                .map((id) => character2dToCharacter[id] ?? id)
+                .map((id) => _characterNames[id] ?? '角色$id')
+                .join('·')
           : '';
+      final areaLabel = areaNames[areaId] ?? '地图 $areaId';
       areaChapters.add(
         StoryChapter(
           id: 'area:$actionId:$scenarioId',
-          title: '地图 ${action['areaId'] ?? ''} · $characters',
+          title: '$areaLabel · $characters',
           assetName: 'group$group',
           url: source.actionSetUrl('group$group', scenarioId),
           fileName: 'area_${actionId}_$scenarioId.json',
