@@ -56,7 +56,7 @@ void main() {
   test('parses GameScript snippets in source order', () {
     const json = '''
     {
-      "TalkData": [{"WindowDisplayName":"ichika_01","Body":"こんにちは","Voices":[{"VoiceId":"voice_001"}]}],
+      "TalkData": [{"WindowDisplayName":"ichika_01","Body":"こんにちは","WhenFinishCloseWindow":1,"TalkCharacters":[{"Character2dId":101}],"Voices":[{"VoiceId":"voice_001"}]}],
       "SpecialEffectData": [{"EffectType":8,"StringVal":"教室"}],
       "Snippets": [
         {"Action":6,"ReferenceIndex":0},
@@ -69,6 +69,28 @@ void main() {
     expect(script.lines.map((line) => line.label), ['场景', 'ichika']);
     expect(script.lines.first.sourceText, '教室');
     expect(script.lines.last.voiceIds, ['voice_001']);
+    expect(script.lines.last.windowDisplayName, 'ichika_01');
+    expect(script.lines.last.closeWindow, isTrue);
+    expect(script.lines.last.character2dId, 101);
+    expect(script.lines.first.effectType, 8);
+  });
+
+  test('derives dialog shake state from GameScript effects', () {
+    final script = ScriptDocument.fromJsonText('shake.json', '''
+    {
+      "TalkData": [{"WindowDisplayName":"一歌_01","Body":"震动"}],
+      "SpecialEffectData": [
+        {"EffectType":6,"Duration":20},
+        {"EffectType":26,"Duration":0}
+      ],
+      "Snippets": [
+        {"Action":1,"ReferenceIndex":0},
+        {"Action":6,"ReferenceIndex":0},
+        {"Action":6,"ReferenceIndex":1}
+      ]
+    }
+    ''');
+    expect(script.lines.single.shake, isTrue);
   });
 
   test('imports and exports PRSK-style translation text', () {

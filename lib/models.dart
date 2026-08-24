@@ -9,6 +9,12 @@ class StoryLine {
     required this.speaker,
     required this.sourceText,
     List<String>? voiceIds,
+    this.windowDisplayName = '',
+    this.characterId = 0,
+    this.character2dId = 0,
+    this.closeWindow = false,
+    this.shake = false,
+    this.effectType = 0,
     this.inserted = false,
     this.translation = '',
     this.reference = '',
@@ -21,6 +27,12 @@ class StoryLine {
   final String speaker;
   String sourceText;
   final List<String> voiceIds;
+  final String windowDisplayName;
+  final int characterId;
+  final int character2dId;
+  final bool closeWindow;
+  final bool shake;
+  final int effectType;
   final bool inserted;
   String translation;
   String reference;
@@ -53,6 +65,12 @@ class StoryLine {
     'speaker': speaker,
     'sourceText': sourceText,
     'voiceIds': voiceIds,
+    'windowDisplayName': windowDisplayName,
+    'characterId': characterId,
+    'character2dId': character2dId,
+    'closeWindow': closeWindow,
+    'shake': shake,
+    'effectType': effectType,
     'inserted': inserted,
     'translation': translation,
     'reference': reference,
@@ -70,12 +88,23 @@ class StoryLine {
     voiceIds: json['voiceIds'] is List
         ? (json['voiceIds'] as List).map((item) => '$item').toList()
         : const [],
+    windowDisplayName: '${json['windowDisplayName'] ?? ''}',
+    characterId: _intValue(json['characterId']),
+    character2dId: _intValue(json['character2dId']),
+    closeWindow: json['closeWindow'] == true,
+    shake: json['shake'] == true,
+    effectType: _intValue(json['effectType']),
     inserted: json['inserted'] == true,
     translation: '${json['translation'] ?? ''}',
     reference: '${json['reference'] ?? ''}',
     mismatch: json['mismatch'] == true,
     proofread: json['proofread'] == true,
   );
+
+  static int _intValue(dynamic value) {
+    if (value is int) return value;
+    return int.tryParse('$value') ?? 0;
+  }
 }
 
 class CharacterProfile {
@@ -252,11 +281,41 @@ class ScriptDocument {
     var effectIndex = 0;
     var sourceIndex = 0;
     final lines = <StoryLine>[];
+    final shakingTalkIndexes = <int>{};
+    var shakeTalkIndex = 0;
+    var shakeEffectIndex = 0;
+    var shaking = false;
+    for (final snippet in snippets) {
+      final action = _intValue(snippet['Action']);
+      if (action == 1) {
+        if (shaking) shakingTalkIndexes.add(shakeTalkIndex);
+        shakeTalkIndex++;
+      } else if (action == 6) {
+        final referenceIndex = _intValue(snippet['ReferenceIndex']);
+        final index = referenceIndex >= 0 && referenceIndex < effects.length
+            ? referenceIndex
+            : shakeEffectIndex;
+        if (index < effects.length) {
+          final effect = effects[index];
+          final effectType = _intValue(effect['EffectType']);
+          if (effectType == 6) {
+            if (shakeTalkIndex > 0) {
+              shakingTalkIndexes.add(shakeTalkIndex - 1);
+            }
+            if (_doubleValue(effect['Duration']) > 10) shaking = true;
+          } else if (effectType == 26) {
+            shaking = false;
+          }
+        }
+        shakeEffectIndex++;
+      }
+    }
 
     for (final snippet in snippets) {
       final action = _intValue(snippet['Action']);
       final referenceIndex = _intValue(snippet['ReferenceIndex']);
       if (action == 1) {
+        final currentTalkIndex = talkIndex;
         final talk = referenceIndex >= 0 && referenceIndex < talks.length
             ? talks[referenceIndex]
             : (talkIndex < talks.length ? talks[talkIndex] : null);
@@ -271,6 +330,13 @@ class ScriptDocument {
             speaker: speaker.isEmpty ? '未知角色' : speaker,
             sourceText: '${talk['Body'] ?? ''}'.trimRight(),
             voiceIds: _voiceIds(talk['Voices']),
+            windowDisplayName: displayName,
+            characterId: _intValue(talk['CharacterId'] ?? talk['CharacterID']),
+            character2dId: _talkCharacter2dId(talk),
+            closeWindow: _intValue(talk['WhenFinishCloseWindow']) == 1,
+            shake:
+                talk['Shake'] == true ||
+                shakingTalkIndexes.contains(currentTalkIndex),
           ),
         );
       } else if (action == 6) {
@@ -287,6 +353,7 @@ class ScriptDocument {
               kind: StoryLineKind.scene,
               speaker: '场景',
               sourceText: '${effect['StringVal'] ?? ''}'.trim(),
+              effectType: effectType,
             ),
           );
         }
@@ -309,6 +376,11 @@ class ScriptDocument {
     return int.tryParse('$value') ?? 0;
   }
 
+  static double _doubleValue(dynamic value) {
+    if (value is num) return value.toDouble();
+    return double.tryParse('$value') ?? 0;
+  }
+
   static List<String> _voiceIds(dynamic value) {
     if (value is! List) return const [];
     return value
@@ -316,6 +388,23 @@ class ScriptDocument {
         .map((voice) => '${voice['VoiceId'] ?? ''}'.trim())
         .where((voice) => voice.isNotEmpty)
         .toList();
+  }
+
+  static int _talkCharacter2dId(Map<String, dynamic> talk) {
+    final talkCharacters = _mapList(talk['TalkCharacters']);
+    if (talkCharacters.isNotEmpty) {
+      return _intValue(
+        talkCharacters.first['Character2dId'] ??
+            talkCharacters.first['Character2DId'],
+      );
+    }
+    final voices = _mapList(talk['Voices']);
+    if (voices.isNotEmpty) {
+      return _intValue(
+        voices.first['Character2DId'] ?? voices.first['Character2dId'],
+      );
+    }
+    return 0;
   }
 
   void insertDialogueAfter(int index, {String? speaker}) {
