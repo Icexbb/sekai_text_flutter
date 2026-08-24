@@ -467,6 +467,38 @@ class _FeatureCard extends StatelessWidget {
   );
 }
 
+class _EditorHistory {
+  static const _maxEntries = 60;
+  final _undo = <ScriptDocument>[];
+  final _redo = <ScriptDocument>[];
+
+  bool get canUndo => _undo.isNotEmpty;
+  bool get canRedo => _redo.isNotEmpty;
+
+  void capture(ScriptDocument script) {
+    _undo.add(script.copy());
+    if (_undo.length > _maxEntries) _undo.removeAt(0);
+    _redo.clear();
+  }
+
+  ScriptDocument? undo(ScriptDocument current) {
+    if (_undo.isEmpty) return null;
+    _redo.add(current.copy());
+    return _undo.removeLast();
+  }
+
+  ScriptDocument? redo(ScriptDocument current) {
+    if (_redo.isEmpty) return null;
+    _undo.add(current.copy());
+    return _redo.removeLast();
+  }
+
+  void clear() {
+    _undo.clear();
+    _redo.clear();
+  }
+}
+
 class EditorPage extends StatefulWidget {
   const EditorPage({
     required this.script,
@@ -496,6 +528,7 @@ class _EditorPageState extends State<EditorPage> {
   String? _message;
   bool _busy = false;
   CharacterDirectory? _characterDirectory;
+  final _history = _EditorHistory();
 
   @override
   void initState() {
@@ -510,6 +543,41 @@ class _EditorPageState extends State<EditorPage> {
     } catch (_) {
       // Character metadata is optional; the editor keeps its initials fallback.
     }
+  }
+
+  @override
+  void didUpdateWidget(covariant EditorPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.script != widget.script) {
+      _history.clear();
+      _lineKeys.clear();
+      _focusedSourceIndex = null;
+    }
+  }
+
+  void _recordHistory() {
+    final script = widget.script;
+    if (script != null) _history.capture(script);
+  }
+
+  void _undo() {
+    final script = widget.script;
+    final snapshot = script == null ? null : _history.undo(script);
+    if (script == null || snapshot == null) return;
+    script.restoreFrom(snapshot);
+    _lineKeys.clear();
+    widget.onEdited?.call(script);
+    setState(() => _message = '已撤销上一步编辑');
+  }
+
+  void _redo() {
+    final script = widget.script;
+    final snapshot = script == null ? null : _history.redo(script);
+    if (script == null || snapshot == null) return;
+    script.restoreFrom(snapshot);
+    _lineKeys.clear();
+    widget.onEdited?.call(script);
+    setState(() => _message = '已重做上一步编辑');
   }
 
   @override
@@ -542,6 +610,7 @@ class _EditorPageState extends State<EditorPage> {
     final picked = await FileService.pickTextFile();
     if (picked == null) return;
     try {
+      _recordHistory();
       TranslationDocument.applyTo(
         widget.script!,
         picked.content,
@@ -653,6 +722,133 @@ class _EditorPageState extends State<EditorPage> {
     }
   }
 
+  Future<void> _showReplaceDialog() async {
+    final script = widget.script;
+    if (script == null) return;
+    final findController = TextEditingController();
+    final replaceController = TextEditingController();
+    final result = await showDialog<List<String>>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('批量替换译文'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: findController,
+              autofocus: true,
+              decoration: const InputDecoration(labelText: '查找内容'),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: replaceController,
+              decoration: const InputDecoration(labelText: '替换为'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, [
+              findController.text,
+              replaceController.text,
+            ]),
+            child: const Text('替换'),
+          ),
+        ],
+      ),
+    );
+    findController.dispose();
+    replaceController.dispose();
+    if (result == null || result.isEmpty || !mounted) return;
+    final find = result[0];
+    if (find.isEmpty) {
+      setState(() => _message = '查找内容不能为空');
+      return;
+    }
+    _recordHistory();
+    final count = script.replaceTranslations(find, result[1]);
+    widget.onEdited?.call(script);
+    setState(() => _message = count == 0 ? '没有找到匹配译文' : '已替换 $count 处译文');
+  }
+
+  Future<void> _clearTranslations() async {
+    final script = widget.script;
+    if (script == null) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('清空全部译文？'),
+        content: const Text('此操作会清空当前项目的全部译文，但可以使用撤销恢复。'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('清空'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    _recordHistory();
+    final count = script.clearTranslations();
+    widget.onEdited?.call(script);
+    setState(() => _message = count == 0 ? '当前没有译文' : '已清空 $count 行译文');
+  }
+
+  Future<void> _showIssues() async {
+    final script = widget.script;
+    if (script == null) return;
+    final issues = <MapEntry<StoryLine, List<String>>>[];
+    for (final line in script.lines) {
+      final check = validateLine(line);
+      final messages = [
+        ...check.messages,
+        if (line.mismatch) '角色/顺序不一致',
+        if (line.hasReferenceDifference) '与参考译文不同',
+        if (line.reference.isNotEmpty && !line.proofread) '尚未确认',
+      ];
+      if (messages.isNotEmpty) issues.add(MapEntry(line, messages));
+    }
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('检查结果（${issues.length} 行）'),
+        content: SizedBox(
+          width: 520,
+          height: MediaQuery.sizeOf(context).height * 0.58,
+          child: issues.isEmpty
+              ? const Center(child: Text('没有发现问题'))
+              : ListView.builder(
+                  itemCount: issues.length,
+                  itemBuilder: (context, index) {
+                    final entry = issues[index];
+                    return ListTile(
+                      dense: true,
+                      title: Text(
+                        '第 ${entry.key.sourceIndex + 1} 行 · ${entry.key.label}',
+                      ),
+                      subtitle: Text(entry.value.join('；')),
+                    );
+                  },
+                ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('关闭'),
+          ),
+        ],
+      ),
+    );
+  }
+
   List<StoryLine> _visibleLines(ScriptDocument script) {
     final query = _search.trim().toLowerCase();
     return script.lines.where((line) {
@@ -717,12 +913,14 @@ class _EditorPageState extends State<EditorPage> {
   void _confirmAllReference() {
     final script = widget.script;
     if (script == null) return;
+    final pending = script.lines
+        .where((line) => line.reference.isNotEmpty && !line.proofread)
+        .toList();
+    if (pending.isNotEmpty) _recordHistory();
     var count = 0;
-    for (final line in script.lines) {
-      if (line.reference.isNotEmpty && !line.proofread) {
-        line.proofread = true;
-        count++;
-      }
+    for (final line in pending) {
+      line.proofread = true;
+      count++;
     }
     widget.onEdited?.call(script);
     setState(() => _message = count == 0 ? '没有待确认的参考行' : '已确认 $count 行');
@@ -732,6 +930,7 @@ class _EditorPageState extends State<EditorPage> {
     final script = widget.script;
     if (script == null) return;
     final index = script.lines.indexOf(line);
+    _recordHistory();
     script.insertDialogueAfter(index);
     _lineKeys.clear();
     widget.onEdited?.call(script);
@@ -760,6 +959,7 @@ class _EditorPageState extends State<EditorPage> {
       ),
     );
     if (confirmed != true || !mounted) return;
+    _recordHistory();
     script.removeLineAt(index);
     _lineKeys.clear();
     widget.onEdited?.call(script);
@@ -770,6 +970,7 @@ class _EditorPageState extends State<EditorPage> {
     final script = widget.script;
     if (script == null) return;
     final index = script.lines.indexOf(line);
+    _recordHistory();
     if (!script.mergeLineWithNext(index)) {
       setState(() => _message = '只能合并相邻且角色相同的事件');
       return;
@@ -783,6 +984,7 @@ class _EditorPageState extends State<EditorPage> {
     final script = widget.script;
     if (script == null) return;
     final index = script.lines.indexOf(line);
+    _recordHistory();
     if (!script.moveLine(index, offset)) {
       setState(() => _message = offset < 0 ? '已经是第一行' : '已经是最后一行');
       return;
@@ -798,6 +1000,7 @@ class _EditorPageState extends State<EditorPage> {
     if (script == null || oldIndex == newIndex) return;
     final line = visible[oldIndex];
     final from = script.lines.indexOf(line);
+    _recordHistory();
     if (!script.moveLineTo(from, newIndex)) return;
     _lineKeys.clear();
     _focusedSourceIndex = line.sourceIndex;
@@ -966,6 +1169,7 @@ class _EditorPageState extends State<EditorPage> {
           onMoveUp: () => _moveLine(line, -1),
           onMoveDown: () => _moveLine(line, 1),
           onPlayVoice: _playVoice,
+          onEditStart: _recordHistory,
           onChanged: () {
             setState(() {});
             final current = widget.script;
@@ -987,6 +1191,16 @@ class _EditorPageState extends State<EditorPage> {
                   style: Theme.of(context).textTheme.headlineSmall
                       ?.copyWith(fontWeight: FontWeight.w700),
                 ),
+              ),
+              IconButton(
+                onPressed: _busy || !_history.canUndo ? null : _undo,
+                tooltip: '撤销',
+                icon: const Icon(Icons.undo),
+              ),
+              IconButton(
+                onPressed: _busy || !_history.canRedo ? null : _redo,
+                tooltip: '重做',
+                icon: const Icon(Icons.redo),
               ),
               IconButton(
                 onPressed: _busy ? null : _pickScript,
@@ -1035,6 +1249,21 @@ class _EditorPageState extends State<EditorPage> {
                     : () => _pickTranslation(reference: true),
                 icon: const Icon(Icons.compare_arrows),
                 label: const Text('导入校对文件'),
+              ),
+              OutlinedButton.icon(
+                onPressed: _busy ? null : _showReplaceDialog,
+                icon: const Icon(Icons.find_replace),
+                label: const Text('批量替换译文'),
+              ),
+              OutlinedButton.icon(
+                onPressed: _busy ? null : _clearTranslations,
+                icon: const Icon(Icons.clear_all),
+                label: const Text('清空译文'),
+              ),
+              OutlinedButton.icon(
+                onPressed: _busy ? null : _showIssues,
+                icon: const Icon(Icons.fact_check_outlined),
+                label: const Text('检查问题'),
               ),
             ],
           ),
@@ -1244,6 +1473,7 @@ class _EditorLineCard extends StatelessWidget {
     required this.onMoveUp,
     required this.onMoveDown,
     required this.onPlayVoice,
+    required this.onEditStart,
     super.key,
   });
 
@@ -1257,6 +1487,7 @@ class _EditorLineCard extends StatelessWidget {
   final VoidCallback onMoveUp;
   final VoidCallback onMoveDown;
   final ValueChanged<String> onPlayVoice;
+  final VoidCallback onEditStart;
 
   @override
   Widget build(BuildContext context) {
@@ -1353,6 +1584,7 @@ class _EditorLineCard extends StatelessWidget {
                   IconButton(
                     tooltip: '采用参考译文',
                     onPressed: () {
+                      onEditStart();
                       TranslationDocument.adoptReference(line);
                       onChanged();
                     },
@@ -1362,6 +1594,7 @@ class _EditorLineCard extends StatelessWidget {
                   IconButton(
                     tooltip: line.proofread ? '取消确认' : '确认此行',
                     onPressed: () {
+                      onEditStart();
                       line.proofread = !line.proofread;
                       onChanged();
                     },
@@ -1419,6 +1652,7 @@ class _EditorLineCard extends StatelessWidget {
                                 : '',
                             minLines: 1,
                             maxLines: 4,
+                            onTap: onEditStart,
                             onChanged: (value) {
                               final parts = List<String>.from(translationParts);
                               while (parts.length <= index) {
@@ -1444,6 +1678,7 @@ class _EditorLineCard extends StatelessWidget {
                     IconButton(
                       tooltip: '在下方新增分行',
                       onPressed: () {
+                        onEditStart();
                         final parts = List<String>.from(translationParts);
                         while (parts.length <= index) {
                           parts.add('');
@@ -1458,6 +1693,7 @@ class _EditorLineCard extends StatelessWidget {
                       onPressed: translationParts.length <= 1
                           ? null
                           : () {
+                              onEditStart();
                               final parts = List<String>.from(translationParts);
                               if (index < parts.length) parts.removeAt(index);
                               updateParts(parts);

@@ -25,6 +25,34 @@ void main() {
     expect(profile?.assetName, '01ichika');
   });
 
+  test('supports translation replacement, clearing and snapshot restore', () {
+    final script = ScriptDocument(
+      name: 'history.json',
+      lines: [
+        StoryLine(
+          sourceIndex: 0,
+          kind: StoryLineKind.dialogue,
+          speaker: '一歌',
+          sourceText: '原文',
+          translation: '你好，世界',
+        ),
+        StoryLine(
+          sourceIndex: 1,
+          kind: StoryLineKind.scene,
+          speaker: '场景',
+          sourceText: '教室',
+          translation: '你好',
+        ),
+      ],
+    );
+    final snapshot = script.copy();
+    expect(script.replaceTranslations('你好', '您好'), 2);
+    expect(script.lines.map((line) => line.translation), ['您好，世界', '您好']);
+    expect(script.clearTranslations(), 2);
+    script.restoreFrom(snapshot);
+    expect(script.lines.map((line) => line.translation), ['你好，世界', '你好']);
+  });
+
   test('parses GameScript snippets in source order', () {
     const json = '''
     {

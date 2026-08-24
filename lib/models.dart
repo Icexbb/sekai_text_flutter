@@ -181,6 +181,64 @@ class ScriptDocument {
   final List<String> referenceExtras;
   final List<String> translationExtras;
 
+  ScriptDocument copy() => ScriptDocument(
+    name: name,
+    lines: lines.map((line) => StoryLine.fromJson(line.toJson())).toList(),
+    sourceJson: sourceJson,
+    referenceExtras: List<String>.from(referenceExtras),
+    translationExtras: List<String>.from(translationExtras),
+  );
+
+  void restoreFrom(ScriptDocument snapshot) {
+    lines
+      ..clear()
+      ..addAll(snapshot.lines.map((line) => StoryLine.fromJson(line.toJson())));
+    referenceExtras
+      ..clear()
+      ..addAll(snapshot.referenceExtras);
+    translationExtras
+      ..clear()
+      ..addAll(snapshot.translationExtras);
+  }
+
+  int replaceTranslations(String find, String replacement) {
+    if (find.isEmpty) return 0;
+    var count = 0;
+    for (final line in lines) {
+      final occurrences = findOccurrences(line.translation, find);
+      if (occurrences > 0) {
+        line.translation = line.translation.replaceAll(find, replacement);
+        line.proofread = false;
+        count += occurrences;
+      }
+    }
+    return count;
+  }
+
+  int clearTranslations() {
+    var count = 0;
+    for (final line in lines) {
+      if (line.translation.isNotEmpty) {
+        line.translation = '';
+        line.proofread = false;
+        count++;
+      }
+    }
+    return count;
+  }
+
+  static int findOccurrences(String text, String query) {
+    if (query.isEmpty) return 0;
+    var count = 0;
+    var start = 0;
+    while (true) {
+      final index = text.indexOf(query, start);
+      if (index < 0) return count;
+      count++;
+      start = index + query.length;
+    }
+  }
+
   factory ScriptDocument.fromJsonText(String name, String content) {
     final decoded = jsonDecode(content);
     if (decoded is! Map<String, dynamic>) {
