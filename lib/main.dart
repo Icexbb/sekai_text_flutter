@@ -8,8 +8,15 @@ import 'services.dart';
 
 void main() => runApp(const SekaiTextApp());
 
-class SekaiTextApp extends StatelessWidget {
+class SekaiTextApp extends StatefulWidget {
   const SekaiTextApp({super.key});
+
+  @override
+  State<SekaiTextApp> createState() => _SekaiTextAppState();
+}
+
+class _SekaiTextAppState extends State<SekaiTextApp> {
+  ThemeMode _themeMode = ThemeMode.system;
 
   @override
   Widget build(BuildContext context) {
@@ -25,13 +32,35 @@ class SekaiTextApp extends StatelessWidget {
           isDense: true,
         ),
       ),
-      home: const AppShell(),
+      darkTheme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: primary,
+          brightness: Brightness.dark,
+        ),
+        useMaterial3: true,
+        inputDecorationTheme: const InputDecorationTheme(
+          border: OutlineInputBorder(),
+          isDense: true,
+        ),
+      ),
+      themeMode: _themeMode,
+      home: AppShell(
+        themeMode: _themeMode,
+        onThemeModeChanged: (mode) => setState(() => _themeMode = mode),
+      ),
     );
   }
 }
 
 class AppShell extends StatefulWidget {
-  const AppShell({super.key});
+  const AppShell({
+    required this.themeMode,
+    required this.onThemeModeChanged,
+    super.key,
+  });
+
+  final ThemeMode themeMode;
+  final ValueChanged<ThemeMode> onThemeModeChanged;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -118,7 +147,10 @@ class _AppShellState extends State<AppShell> {
         onScriptChanged: _setScript,
         onEdited: _onEdited,
       ),
-      const SettingsPage(),
+      SettingsPage(
+        themeMode: widget.themeMode,
+        onThemeModeChanged: widget.onThemeModeChanged,
+      ),
     ];
     return Scaffold(
       body: SafeArea(child: pages[_selectedIndex]),
@@ -1477,7 +1509,14 @@ class _DownloadPageState extends State<DownloadPage> {
 }
 
 class SettingsPage extends StatelessWidget {
-  const SettingsPage({super.key});
+  const SettingsPage({
+    required this.themeMode,
+    required this.onThemeModeChanged,
+    super.key,
+  });
+
+  final ThemeMode themeMode;
+  final ValueChanged<ThemeMode> onThemeModeChanged;
 
   @override
   Widget build(BuildContext context) => ListView(
@@ -1489,6 +1528,18 @@ class SettingsPage extends StatelessWidget {
             ?.copyWith(fontWeight: FontWeight.w700),
       ),
       const SizedBox(height: 16),
+      Card(
+        child: SwitchListTile(
+          secondary: const Icon(Icons.dark_mode_outlined),
+          title: const Text('深色模式'),
+          subtitle: Text(
+            themeMode == ThemeMode.system ? '当前跟随系统设置' : '手动固定界面主题',
+          ),
+          value: themeMode == ThemeMode.dark,
+          onChanged: (enabled) =>
+              onThemeModeChanged(enabled ? ThemeMode.dark : ThemeMode.light),
+        ),
+      ),
       const Card(
         child: ListTile(
           leading: Icon(Icons.info_outline),
