@@ -763,12 +763,13 @@ class _EditorPageState extends State<EditorPage> {
     setState(() => _busy = true);
     try {
       final picked = await FileService.pickTextFile();
-      if (picked == null) return;
+      if (!mounted || picked == null) return;
       final script = ScriptDocument.fromJsonText(picked.name, picked.content);
+      if (!mounted) return;
       widget.onScriptChanged(script);
       setState(() => _message = '已加载 ${script.lines.length} 个剧本事件');
     } catch (error) {
-      setState(() => _message = '读取剧本失败：$error');
+      if (mounted) setState(() => _message = '读取剧本失败：$error');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -807,7 +808,7 @@ class _EditorPageState extends State<EditorPage> {
       widget.onEdited?.call(script);
       setState(() => _message = reference ? '已加载校对参考文件' : '已加载译文文件');
     } catch (error) {
-      setState(() => _message = '读取翻译文件失败：$error');
+      if (mounted) setState(() => _message = '读取翻译文件失败：$error');
     }
   }
 
@@ -2503,6 +2504,7 @@ class _DownloadPageState extends State<DownloadPage> {
       fileName: chapter.fileName,
       title: chapter.title,
     );
+    if (!mounted) return;
     await _runTask(
       task,
       openScript: true,
@@ -2576,7 +2578,7 @@ class _DownloadPageState extends State<DownloadPage> {
     bool openScript = false,
     required String successMessage,
   }) async {
-    if (_downloading) return;
+    if (!mounted || _downloading) return;
     final token = DownloadCancellationToken();
     _downloadToken = token;
     _activeTask = task;
