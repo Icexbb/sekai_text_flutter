@@ -428,10 +428,35 @@ class BackgroundDownloadService {
 
   static Future<void> _initialize() async {
     _updatesSubscription ??= _downloader.updates.listen(_handleUpdate);
+    _downloader.configureNotification(
+      running: const bd.TaskNotification(
+        'Sekai Text',
+        '正在下载：{displayName} · {progress}',
+      ),
+      complete: const bd.TaskNotification('Sekai Text', '已完成：{displayName}'),
+      error: const bd.TaskNotification('Sekai Text', '下载失败：{displayName}'),
+      paused: const bd.TaskNotification('Sekai Text', '已暂停：{displayName}'),
+      canceled: const bd.TaskNotification('Sekai Text', '已取消：{displayName}'),
+      progressBar: true,
+    );
     await _downloader.start(
       markDownloadedComplete: true,
       doRescheduleKilledTasks: true,
     );
+  }
+
+  static Future<void> requestNotificationPermission() async {
+    if (!supportsNative) return;
+    await initialize();
+    try {
+      final permissions = _downloader.permissions;
+      final status = await permissions.status(bd.PermissionType.notifications);
+      if (status != bd.PermissionStatus.granted) {
+        await permissions.request(bd.PermissionType.notifications);
+      }
+    } catch (_) {
+      // A notification permission failure must not prevent downloading.
+    }
   }
 
   static void _handleUpdate(bd.TaskUpdate update) {
@@ -473,8 +498,12 @@ class BackgroundDownloadService {
     DownloadTaskRecord task, {
     DownloadCancellationToken? cancellationToken,
     void Function(double? progress)? onProgress,
+    bool requestNotifications = true,
   }) async {
     await initialize();
+    if (requestNotifications) {
+      await requestNotificationPermission();
+    }
     final nativeTask = _taskFor(task);
     final existing = await _downloader.database.recordForId(task.id);
     if (existing != null) {
@@ -536,6 +565,7 @@ class BackgroundDownloadService {
   static Future<bool> enqueue(DownloadTaskRecord task) async {
     if (!supportsNative) return false;
     await initialize();
+    await requestNotificationPermission();
     final existing = await _downloader.database.recordForId(task.id);
     if (existing != null && existing.status.isNotFinalState) return true;
     if (existing != null) {
@@ -651,6 +681,7 @@ class DownloadTaskService {
     DownloadTaskRecord task, {
     DownloadCancellationToken? cancellationToken,
     void Function(double? progress)? onProgress,
+    bool requestNotifications = true,
   }) async {
     task.status = DownloadTaskStatus.downloading;
     task.error = null;
@@ -665,6 +696,7 @@ class DownloadTaskService {
                 if (progress != null) task.progress = progress;
                 onProgress?.call(progress);
               },
+              requestNotifications: requestNotifications,
             )
           : await FileService.downloadText(
               url: task.url,
@@ -744,7 +776,7 @@ class DownloadTaskService {
           }
         }
         try {
-          await run(task);
+          await run(task, requestNotifications: false);
         } catch (_) {
           // The task retains its failure state and can be retried from the UI.
         }
