@@ -2049,7 +2049,9 @@ class _DownloadPageState extends State<DownloadPage> {
                 ),
               ],
             ),
-            const Text('目录数据会缓存到应用私有目录，网络不可用时优先使用缓存。'),
+            Text(
+              '数据源：${_catalog?.source.name ?? '未选择'}\n目录数据会缓存到应用私有目录，网络不可用时优先使用对应来源缓存。',
+            ),
             const SizedBox(height: 12),
             if (_catalogLoading) const LinearProgressIndicator(),
             if (_catalog == null && !_catalogLoading)
@@ -2376,6 +2378,7 @@ class SettingsPage extends StatelessWidget {
               onThemeModeChanged(enabled ? ThemeMode.dark : ThemeMode.light),
         ),
       ),
+      const _DataSourceSettingCard(),
       Card(
         child: ListTile(
           leading: const Icon(Icons.cleaning_services_outlined),
@@ -2417,6 +2420,68 @@ class SettingsPage extends StatelessWidget {
         ),
       ),
     ],
+  );
+}
+
+class _DataSourceSettingCard extends StatefulWidget {
+  const _DataSourceSettingCard();
+
+  @override
+  State<_DataSourceSettingCard> createState() => _DataSourceSettingCardState();
+}
+
+class _DataSourceSettingCardState extends State<_DataSourceSettingCard> {
+  var _source = StoryDataSource.sekaiBest;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_loadSource());
+  }
+
+  Future<void> _loadSource() async {
+    final name = await SettingsService.loadDataSourceName();
+    if (!mounted) return;
+    setState(() => _source = StoryDataSource.fromName(name));
+  }
+
+  Future<void> _chooseSource() async {
+    final selected = await showDialog<StoryDataSource>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: const Text('选择故事数据源'),
+        children: [
+          for (final source in StoryDataSource.presets)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(context, source),
+              child: ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(
+                  source.name == _source.name
+                      ? Icons.radio_button_checked
+                      : Icons.radio_button_unchecked,
+                ),
+                title: Text(source.name),
+                subtitle: Text(source.storageBaseUrl),
+              ),
+            ),
+        ],
+      ),
+    );
+    if (selected == null) return;
+    await SettingsService.saveDataSourceName(selected.name);
+    if (mounted) setState(() => _source = selected);
+  }
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: ListTile(
+      leading: const Icon(Icons.cloud_outlined),
+      title: const Text('故事数据源'),
+      subtitle: Text('${_source.name} · 切换后刷新故事目录生效'),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: _chooseSource,
+    ),
   );
 }
 

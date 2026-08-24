@@ -822,33 +822,32 @@ class VoicePlaybackService {
 }
 
 class CatalogService {
-  static const _sources = <String, String>{
-    'events.json':
-        'https://sekai-world.github.io/sekai-master-db-diff/events.json',
-    'eventStories.json':
-        'https://sekai-world.github.io/sekai-master-db-diff/eventStories.json',
-    'unitStories.json':
-        'https://sekai-world.github.io/sekai-master-db-diff/unitStories.json',
-    'specialStories.json': 'https://sekai-world.github.io/sekai-master-db-diff/specialStories.json',
-    'cards.json':
-        'https://sekai-world.github.io/sekai-master-db-diff/cards.json',
-    'cardEpisodes.json':
-        'https://sekai-world.github.io/sekai-master-db-diff/cardEpisodes.json',
-    'eventCards.json':
-        'https://sekai-world.github.io/sekai-master-db-diff/eventCards.json',
-    'actionSets.json':
-        'https://sekai-world.github.io/sekai-master-db-diff/actionSets.json',
-  };
+  static const _sourceTypes = [
+    'events',
+    'eventStories',
+    'unitStories',
+    'specialStories',
+    'cards',
+    'cardEpisodes',
+    'eventCards',
+    'actionSets',
+  ];
 
-  static Future<StoryCatalog> load({bool refresh = false}) async {
+  static Future<StoryCatalog> load({
+    bool refresh = false,
+    StoryDataSource? source,
+  }) async {
+    final selectedSource = source ?? await _configuredSource();
     final loaded = await Future.wait(
-      _sources.entries.map((entry) async {
+      _sourceTypes.map((type) async {
+        final name = '$type.json';
         final text = await _loadSource(
-          name: entry.key,
-          url: entry.value,
+          name: name,
+          url: selectedSource.indexUrl(type),
           refresh: refresh,
+          cacheKey: selectedSource.cacheKey,
         );
-        return MapEntry(entry.key, text);
+        return MapEntry(name, text);
       }),
     );
     final values = <String, List<dynamic>>{};
@@ -869,6 +868,7 @@ class CatalogService {
       eventCards: values['eventCards.json'] ?? const [],
       actionSets: values['actionSets.json'] ?? const [],
       cardEpisodes: values['cardEpisodes.json'] ?? const [],
+      source: selectedSource,
     );
   }
 
@@ -876,17 +876,20 @@ class CatalogService {
     required String name,
     required String url,
     bool refresh = false,
-  }) => _loadSource(name: name, url: url, refresh: refresh);
+    String? cacheKey,
+  }) => _loadSource(name: name, url: url, refresh: refresh, cacheKey: cacheKey);
 
   static Future<String> _loadSource({
     required String name,
     required String url,
     required bool refresh,
+    String? cacheKey,
   }) async {
     final directory = await getApplicationDocumentsDirectory();
     final cacheDirectory = Directory('${directory.path}/catalog');
     await cacheDirectory.create(recursive: true);
-    final file = File('${cacheDirectory.path}/$name');
+    final prefix = cacheKey == null || cacheKey.isEmpty ? '' : '${cacheKey}_';
+    final file = File('${cacheDirectory.path}/$prefix$name');
 
     if (!refresh && await file.exists()) {
       return file.readAsString();
@@ -903,24 +906,28 @@ class CatalogService {
       throw Exception('无法加载 $name：$error');
     }
   }
+
+  static Future<StoryDataSource> _configuredSource() async {
+    return StoryDataSource.fromName(await SettingsService.loadDataSourceName());
+  }
 }
 
 class CharacterDirectoryService {
-  static const _gameCharactersUrl =
-      'https://sekai-world.github.io/sekai-master-db-diff/gameCharacters.json';
-  static const _character2dsUrl =
-      'https://sekai-world.github.io/sekai-master-db-diff/character2ds.json';
-
   static Future<CharacterDirectory> load({bool refresh = false}) async {
+    final source = StoryDataSource.fromName(
+      await SettingsService.loadDataSourceName(),
+    );
     final gameCharacters = await CatalogService.loadRaw(
       name: 'gameCharacters.json',
-      url: _gameCharactersUrl,
+      url: source.indexUrl('gameCharacters'),
       refresh: refresh,
+      cacheKey: source.cacheKey,
     );
     final character2ds = await CatalogService.loadRaw(
       name: 'character2ds.json',
-      url: _character2dsUrl,
+      url: source.indexUrl('character2ds'),
       refresh: refresh,
+      cacheKey: source.cacheKey,
     );
     final gameDecoded = jsonDecode(gameCharacters);
     final character2dDecoded = jsonDecode(character2ds);
@@ -978,23 +985,47 @@ class ProjectService {
 }
 
 class SettingsService {
+  static Future<String?> loadDataSourceName() async {
+    final settings = await _read();
+    return settings['dataSource'] is String
+        ? settings['dataSource'] as String
+        : null;
+  }
+
+  static Future<void> saveDataSourceName(String name) async {
+    final settings = await _read();
+    settings['dataSource'] = name;
+    await _write(settings);
+  }
+
   static Future<String?> loadThemeMode() async {
-    try {
-      final file = await _file();
-      if (!await file.exists()) return null;
-      final decoded = jsonDecode(await file.readAsString());
-      if (decoded is Map && decoded['themeMode'] is String) {
-        return decoded['themeMode'] as String;
-      }
-    } catch (_) {
-      // Invalid settings should fall back to the system theme.
-    }
-    return null;
+    final settings = await _read();
+    return settings['themeMode'] is String
+        ? settings['themeMode'] as String
+        : null;
   }
 
   static Future<void> saveThemeMode(String mode) async {
+    final settings = await _read();
+    settings['themeMode'] = mode;
+    await _write(settings);
+  }
+
+  static Future<Map<String, dynamic>> _read() async {
+    try {
+      final file = await _file();
+      if (!await file.exists()) return {};
+      final decoded = jsonDecode(await file.readAsString());
+      if (decoded is Map) return Map<String, dynamic>.from(decoded);
+    } catch (_) {
+      // Invalid settings should fall back to defaults.
+    }
+    return {};
+  }
+
+  static Future<void> _write(Map<String, dynamic> settings) async {
     final file = await _file();
-    await file.writeAsString(jsonEncode({'themeMode': mode}), flush: true);
+    await file.writeAsString(jsonEncode(settings), flush: true);
   }
 
   static Future<File> _file() async {

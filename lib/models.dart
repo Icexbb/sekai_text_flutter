@@ -563,6 +563,85 @@ extension StoryCategoryLabel on StoryCategory {
   };
 }
 
+class StoryDataSource {
+  const StoryDataSource({
+    required this.name,
+    required this.cacheKey,
+    required this.sourceTemplate,
+    required this.storageBaseUrl,
+    required this.actionSetTemplate,
+    required this.memberStoryTemplate,
+    required this.eventStoryTemplate,
+    required this.specialStoryTemplate,
+    required this.unitStoryTemplate,
+  });
+
+  final String name;
+  final String cacheKey;
+  final String sourceTemplate;
+  final String storageBaseUrl;
+  final String actionSetTemplate;
+  final String memberStoryTemplate;
+  final String eventStoryTemplate;
+  final String specialStoryTemplate;
+  final String unitStoryTemplate;
+
+  static const sekaiBest = StoryDataSource(
+    name: 'Sekai Best',
+    cacheKey: 'sekai_best',
+    sourceTemplate:
+        'https://sekai-world.github.io/sekai-master-db-diff/{type}.json',
+    storageBaseUrl: 'https://storage.sekai.best/sekai-jp-assets/',
+    actionSetTemplate: 'scenario/actionset/{abName}/{scenarioId}.asset',
+    memberStoryTemplate: 'character/member/{abName}/{scenarioId}.asset',
+    eventStoryTemplate: 'event_story/{abName}/scenario/{scenarioId}.asset',
+    specialStoryTemplate: 'scenario/special/{abName}/{scenarioId}.asset',
+    unitStoryTemplate: 'scenario/unitstory/{abName}/{scenarioId}.asset',
+  );
+
+  static const harukiNeo = StoryDataSource(
+    name: 'Haruki NEO',
+    cacheKey: 'haruki_neo',
+    sourceTemplate: 'https://sekai-master-direct.haruki.seiunx.com/haruki-sekai-master/master/{type}.json',
+    storageBaseUrl:
+        'https://production-sekai-assets.neo.bot.haruki.seiunx.com/jp-assets/',
+    actionSetTemplate: 'startapp/scenario/actionset/{abName}/{scenarioId}.json',
+    memberStoryTemplate: 'startapp/character/member/{abName}/{scenarioId}.json',
+    eventStoryTemplate:
+        'ondemand/event_story/{abName}/scenario/{scenarioId}.json',
+    specialStoryTemplate:
+        'startapp/scenario/special/{abName}/{scenarioId}.json',
+    unitStoryTemplate: 'startapp/scenario/unitstory/{abName}/{scenarioId}.json',
+  );
+
+  static const presets = [sekaiBest, harukiNeo];
+
+  String indexUrl(String type) => sourceTemplate.replaceFirst('{type}', type);
+
+  String actionSetUrl(String assetName, String scenarioId) =>
+      _assetUrl(actionSetTemplate, assetName, scenarioId);
+
+  String memberStoryUrl(String assetName, String scenarioId) =>
+      _assetUrl(memberStoryTemplate, assetName, scenarioId);
+
+  String eventStoryUrl(String assetName, String scenarioId) =>
+      _assetUrl(eventStoryTemplate, assetName, scenarioId);
+
+  String specialStoryUrl(String assetName, String scenarioId) =>
+      _assetUrl(specialStoryTemplate, assetName, scenarioId);
+
+  String unitStoryUrl(String assetName, String scenarioId) =>
+      _assetUrl(unitStoryTemplate, assetName, scenarioId);
+
+  static StoryDataSource fromName(String? name) => presets.firstWhere(
+    (source) => source.name == name,
+    orElse: () => sekaiBest,
+  );
+
+  String _assetUrl(String template, String assetName, String scenarioId) =>
+      '$storageBaseUrl${template.replaceAll('{abName}', assetName).replaceAll('{scenarioId}', scenarioId)}';
+}
+
 class StoryChapter {
   const StoryChapter({
     required this.id,
@@ -601,6 +680,7 @@ class StoryCatalog {
     this.eventCardStories = const [],
     this.initialCardStories = const [],
     this.areaStories = const [],
+    this.source = StoryDataSource.sekaiBest,
     required this.updatedAt,
   });
 
@@ -610,6 +690,7 @@ class StoryCatalog {
   final List<StoryCollection> eventCardStories;
   final List<StoryCollection> initialCardStories;
   final List<StoryCollection> areaStories;
+  final StoryDataSource source;
   final DateTime updatedAt;
 
   List<StoryCollection> forCategory(StoryCategory category) =>
@@ -631,6 +712,7 @@ class StoryCatalog {
     List<dynamic> eventCards = const [],
     List<dynamic> actionSets = const [],
     List<dynamic> cardEpisodes = const [],
+    StoryDataSource source = StoryDataSource.sekaiBest,
   }) {
     final main = <StoryCollection>[];
     final sortedUnits = _mapList(unitStories)
@@ -641,23 +723,23 @@ class StoryCatalog {
       final assetName = '${unit['assetbundleName'] ?? unit['unit'] ?? ''}';
       final chapters = <StoryChapter>[];
       final chapterGroups = _mapList(unit['chapters']);
-      final episodes = chapterGroups.expand(
-        (group) => _mapList(group['episodes']),
-      );
-      for (final episode in episodes) {
-        final scenarioId = '${episode['scenarioId'] ?? ''}';
-        if (scenarioId.isEmpty) continue;
-        chapters.add(
-          _chapter(
-            id: 'main:$assetName:$scenarioId',
-            title: '${episode['title'] ?? scenarioId}',
-            assetName: assetName,
-            scenarioId: scenarioId,
-            baseUrl: 'https://assets.pjsek.ai/file/pjsekai-assets/startapp/scenario/unitstory',
-            pathPrefix: '$assetName-chapter',
-            prefix: 'mainStory',
-          ),
-        );
+      for (final group in chapterGroups) {
+        final chapterAssetName = '${group['assetbundleName'] ?? assetName}'
+            .trim();
+        for (final episode in _mapList(group['episodes'])) {
+          final scenarioId = '${episode['scenarioId'] ?? ''}';
+          if (scenarioId.isEmpty) continue;
+          chapters.add(
+            _chapter(
+              id: 'main:$assetName:$scenarioId',
+              title: '${episode['title'] ?? scenarioId}',
+              assetName: chapterAssetName,
+              scenarioId: scenarioId,
+              url: source.unitStoryUrl(chapterAssetName, scenarioId),
+              prefix: 'mainStory',
+            ),
+          );
+        }
       }
       if (chapters.isNotEmpty) {
         main.add(
@@ -692,8 +774,7 @@ class StoryCatalog {
             title: '${episode['title'] ?? scenarioId}',
             assetName: assetName,
             scenarioId: scenarioId,
-            baseUrl: 'https://assets.pjsek.ai/file/pjsekai-assets/ondemand/event_story',
-            pathPrefix: '$assetName/scenario',
+            url: source.eventStoryUrl(assetName, scenarioId),
             prefix: 'eventStory',
           ),
         );
@@ -724,8 +805,7 @@ class StoryCatalog {
             title: '${episode['title'] ?? scenarioId}',
             assetName: assetName,
             scenarioId: scenarioId,
-            baseUrl: 'https://assets.pjsek.ai/file/pjsekai-assets/startapp/scenario/special',
-            pathPrefix: assetName,
+            url: source.specialStoryUrl(assetName, scenarioId),
             prefix: 'specialStory',
           ),
         );
@@ -761,6 +841,7 @@ class StoryCatalog {
             card: card,
             prefix: 'eventCard_${entry.key}',
             episodes: episodesByCardId['${card['id']}'],
+            source: source,
           ),
         );
       }
@@ -785,6 +866,7 @@ class StoryCatalog {
           card: card,
           prefix: 'card',
           episodes: episodesByCardId['${card['id']}'],
+          source: source,
         ),
       );
     }
@@ -813,8 +895,7 @@ class StoryCatalog {
           id: 'area:$actionId:$scenarioId',
           title: '地图 ${action['areaId'] ?? ''} · $characters',
           assetName: 'group$group',
-          url:
-              'https://assets.pjsek.ai/file/pjsekai-assets/startapp/scenario/actionset/group$group/$scenarioId.json',
+          url: source.actionSetUrl('group$group', scenarioId),
           fileName: 'area_${actionId}_$scenarioId.json',
         ),
       );
@@ -845,6 +926,7 @@ class StoryCatalog {
                 chapters: specialChapters,
               ),
             ],
+      source: source,
       updatedAt: DateTime.now(),
     );
   }
@@ -854,8 +936,7 @@ class StoryCatalog {
     required String title,
     required String assetName,
     required String scenarioId,
-    required String baseUrl,
-    required String pathPrefix,
+    required String url,
     required String prefix,
   }) {
     final fileName = '${prefix}_${scenarioId.replaceAll('/', '_')}.json';
@@ -863,7 +944,7 @@ class StoryCatalog {
       id: id,
       title: title,
       assetName: assetName,
-      url: '$baseUrl/$pathPrefix/$scenarioId.json',
+      url: url,
       fileName: fileName,
     );
   }
@@ -871,6 +952,7 @@ class StoryCatalog {
   static List<StoryChapter> _cardChapters({
     required Map<String, dynamic> card,
     required String prefix,
+    required StoryDataSource source,
     List<Map<String, dynamic>>? episodes,
   }) {
     final cardId = '${card['id'] ?? ''}';
@@ -898,8 +980,7 @@ class StoryCatalog {
               id: '$prefix:$cardId:$scenarioId',
               title: '${episode['title'] ?? '$character $scenarioId'}',
               assetName: episodeAsset,
-              url:
-                  'https://assets.pjsek.ai/file/pjsekai-assets/startapp/character/member/$episodeAsset/$scenarioId.json',
+              url: source.memberStoryUrl(episodeAsset, scenarioId),
               fileName:
                   '${prefix}_${cardId}_${scenarioId.replaceAll('/', '_')}.json',
             );
@@ -909,27 +990,14 @@ class StoryCatalog {
     return [
       for (var episode = 1; episode <= 2; episode++)
         () {
-          final url =
-              StringBuffer(
-                  'https://assets.pjsek.ai/file/pjsekai-assets/startapp/character/member/',
-                )
-                ..write('res')
-                ..write(charId)
-                ..write('_no')
-                ..write(cardNo)
-                ..write('/')
-                ..write(charId)
-                ..write(cardNo)
-                ..write('_')
-                ..write(character)
-                ..write('0')
-                ..write(episode)
-                ..write('.json');
+          final scenarioId =
+              '$charId${cardNo}_$character'
+              '0$episode';
           return StoryChapter(
             id: '$prefix:$cardId:$episode',
             title: '$character ${episode == 1 ? '前篇' : '后篇'}',
             assetName: assetName,
-            url: url.toString(),
+            url: source.memberStoryUrl(assetName, scenarioId),
             fileName: '${prefix}_${cardId}_0$episode.json',
           );
         }(),

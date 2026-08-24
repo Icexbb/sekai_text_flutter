@@ -171,7 +171,7 @@ void main() {
     expect(catalog.mainStories.single.title, 'Leo/need');
     expect(
       catalog.eventStories.single.chapters.single.url,
-      contains('/event_007/scenario/event_story_01.json'),
+      contains('/event_007/scenario/event_story_01.asset'),
     );
     expect(
       catalog.specialStories.single.chapters.single.fileName,
@@ -180,12 +180,37 @@ void main() {
     expect(catalog.eventCardStories.single.chapters, hasLength(2));
     expect(
       catalog.eventCardStories.single.chapters.first.url,
-      contains('/res001_no001/001001_ichika01.json'),
+      contains('/res001_no001/001001_ichika01.asset'),
     );
     expect(catalog.initialCardStories.single.chapters, hasLength(2));
     expect(
       catalog.areaStories.single.chapters.single.url,
-      contains('/group2/area_talk_01.json'),
+      contains('/group2/area_talk_01.asset'),
+    );
+  });
+
+  test('builds story URLs from the selected SekaiTools data source', () {
+    final catalog = StoryCatalog.fromJson(
+      events: [
+        {'id': 7, 'name': '测试活动', 'assetbundleName': 'event_007'},
+      ],
+      eventStories: [
+        {
+          'id': 7,
+          'eventStoryEpisodes': [
+            {'scenarioId': 'event_story_01'},
+          ],
+        },
+      ],
+      unitStories: const [],
+      specialStories: const [],
+      source: StoryDataSource.harukiNeo,
+    );
+
+    expect(catalog.source.name, 'Haruki NEO');
+    expect(
+      catalog.eventStories.single.chapters.single.url,
+      'https://production-sekai-assets.neo.bot.haruki.seiunx.com/jp-assets/ondemand/event_story/event_007/scenario/event_story_01.json',
     );
   });
 
