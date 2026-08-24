@@ -531,6 +531,16 @@ class _EditorHistory {
   }
 }
 
+enum _EditorMode {
+  translate('翻译'),
+  proofread('校对'),
+  agreement('合意');
+
+  const _EditorMode(this.label);
+
+  final String label;
+}
+
 class EditorPage extends StatefulWidget {
   const EditorPage({
     required this.script,
@@ -555,6 +565,7 @@ class _EditorPageState extends State<EditorPage> {
   final _searchController = TextEditingController();
   final _scrollController = ScrollController();
   final _lineKeys = <int, GlobalKey>{};
+  _EditorMode _editorMode = _EditorMode.translate;
   String _search = '';
   bool _onlyDiff = false;
   bool _onlyProblems = false;
@@ -867,6 +878,11 @@ class _EditorPageState extends State<EditorPage> {
     setState(() => _message = count == 0 ? '没有需要规范的对白标点' : '已规范 $count 行对白');
   }
 
+  bool _needsReview(StoryLine line) =>
+      line.mismatch ||
+      line.hasReferenceDifference ||
+      (line.reference.isNotEmpty && !line.proofread);
+
   Future<void> _showIssues() async {
     final script = widget.script;
     if (script == null) return;
@@ -916,6 +932,7 @@ class _EditorPageState extends State<EditorPage> {
 
   List<StoryLine> _visibleLines(ScriptDocument script) {
     final query = _search.trim().toLowerCase();
+    final hasReference = script.lines.any((line) => line.reference.isNotEmpty);
     return script.lines.where((line) {
       final matchesQuery =
           query.isEmpty ||
@@ -923,17 +940,21 @@ class _EditorPageState extends State<EditorPage> {
                   '${line.sourceText} ${line.translation}'
               .toLowerCase()
               .contains(query);
-      final differs =
-          !_onlyDiff ||
-          (!line.proofread && (line.hasReferenceDifference || line.mismatch));
+      final differs = !_onlyDiff || _needsReview(line);
       final problem =
-          !_onlyProblems ||
-          !validateLine(line).isValid ||
-          line.mismatch ||
-          line.hasReferenceDifference;
+          !_onlyProblems || !validateLine(line).isValid || _needsReview(line);
       final scene = !_sceneOnly || !line.isDialogue;
       final speaker = _speakerFilter == null || line.speaker == _speakerFilter;
-      return matchesQuery && differs && problem && scene && speaker;
+      final mode = switch (_editorMode) {
+        _EditorMode.translate => true,
+        _EditorMode.proofread =>
+          !hasReference ||
+              line.reference.isNotEmpty ||
+              line.mismatch ||
+              line.hasReferenceDifference,
+        _EditorMode.agreement => !hasReference || _needsReview(line),
+      };
+      return matchesQuery && differs && problem && scene && speaker && mode;
     }).toList();
   }
 
@@ -949,9 +970,7 @@ class _EditorPageState extends State<EditorPage> {
     final script = widget.script;
     if (script == null) return;
     final problems = script.lines.where((line) {
-      return !validateLine(line).isValid ||
-          line.mismatch ||
-          line.hasReferenceDifference;
+      return !validateLine(line).isValid || _needsReview(line);
     }).toList();
     if (problems.isEmpty) {
       setState(() => _message = '当前没有待处理问题');
@@ -1202,10 +1221,7 @@ class _EditorPageState extends State<EditorPage> {
     final issueCount =
         (script?.lines
                 .where(
-                  (line) =>
-                      !validateLine(line).isValid ||
-                      line.mismatch ||
-                      line.hasReferenceDifference,
+                  (line) => !validateLine(line).isValid || _needsReview(line),
                 )
                 .length ??
             0) +
@@ -1214,6 +1230,7 @@ class _EditorPageState extends State<EditorPage> {
     final proofreadCount =
         script?.lines.where((line) => line.proofread).length ?? 0;
     final canDrag =
+        _editorMode == _EditorMode.translate &&
         _search.trim().isEmpty &&
         !_onlyDiff &&
         !_onlyProblems &&
@@ -1414,7 +1431,7 @@ class _EditorPageState extends State<EditorPage> {
               runSpacing: 8,
               children: [
                 FilterChip(
-                  label: const Text('只看未确认差异'),
+                  label: const Text('只看待处理差异'),
                   selected: _onlyDiff,
                   onSelected: (value) => setState(() => _onlyDiff = value),
                 ),
@@ -1474,6 +1491,26 @@ class _EditorPageState extends State<EditorPage> {
                   label: const Text('批量重排'),
                 ),
               ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  const Text('工作模式'),
+                  for (final mode in _EditorMode.values)
+                    ChoiceChip(
+                      label: Text(mode.label),
+                      selected: _editorMode == mode,
+                      onSelected: (_) => setState(() => _editorMode = mode),
+                    ),
+                ],
+              ),
             ),
           ),
           Expanded(
