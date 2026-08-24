@@ -53,6 +53,34 @@ void main() {
     expect(script.lines.map((line) => line.translation), ['你好，世界', '你好']);
   });
 
+  test('normalizes dialogue punctuation without changing scene lines', () {
+    final script = ScriptDocument(
+      name: 'normalize.json',
+      lines: [
+        StoryLine(
+          sourceIndex: 0,
+          kind: StoryLineKind.dialogue,
+          speaker: '一歌',
+          sourceText: '原文',
+          translation: '欸... (真的吗?)!',
+          proofread: true,
+        ),
+        StoryLine(
+          sourceIndex: 1,
+          kind: StoryLineKind.scene,
+          speaker: '场景',
+          sourceText: '教室',
+          translation: 'Scene...',
+        ),
+      ],
+    );
+
+    expect(script.normalizeTranslations(), 1);
+    expect(script.lines[0].translation, '诶…… （真的吗？）！');
+    expect(script.lines[0].proofread, isFalse);
+    expect(script.lines[1].translation, 'Scene...');
+  });
+
   test('parses GameScript snippets in source order', () {
     const json = '''
     {

@@ -858,6 +858,15 @@ class _EditorPageState extends State<EditorPage> {
     setState(() => _message = count == 0 ? '当前没有译文' : '已清空 $count 行译文');
   }
 
+  void _normalizeTranslations() {
+    final script = widget.script;
+    if (script == null) return;
+    _recordHistory();
+    final count = script.normalizeTranslations();
+    widget.onEdited?.call(script);
+    setState(() => _message = count == 0 ? '没有需要规范的对白标点' : '已规范 $count 行对白');
+  }
+
   Future<void> _showIssues() async {
     final script = widget.script;
     if (script == null) return;
@@ -1323,6 +1332,11 @@ class _EditorPageState extends State<EditorPage> {
                 onPressed: _busy ? null : _clearTranslations,
                 icon: const Icon(Icons.clear_all),
                 label: const Text('清空译文'),
+              ),
+              OutlinedButton.icon(
+                onPressed: _busy ? null : _normalizeTranslations,
+                icon: const Icon(Icons.auto_fix_high_outlined),
+                label: const Text('规范标点'),
               ),
               OutlinedButton.icon(
                 onPressed: _busy ? null : _showIssues,

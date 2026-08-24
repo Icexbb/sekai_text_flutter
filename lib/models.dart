@@ -279,6 +279,31 @@ class ScriptDocument {
     return count;
   }
 
+  int normalizeTranslations() {
+    var count = 0;
+    for (final line in lines) {
+      if (!line.isDialogue || line.translation.trim().isEmpty) continue;
+      final normalized = line.translation
+          .split('\n')
+          .map(_normalizeTranslationPart)
+          .join('\n');
+      if (normalized == line.translation) continue;
+      line.translation = normalized;
+      line.proofread = false;
+      count++;
+    }
+    return count;
+  }
+
+  static String _normalizeTranslationPart(String value) => value
+      .replaceAllMapped(RegExp(r'(?:\.{3,}|…+)'), (_) => '……')
+      .replaceAll('(', '（')
+      .replaceAll(')', '）')
+      .replaceAll(',', '，')
+      .replaceAll('?', '？')
+      .replaceAll('!', '！')
+      .replaceAll('欸', '诶');
+
   int replaceSpeakerTranslations(String speaker, String value) {
     final normalizedSpeaker = speaker.trim();
     if (normalizedSpeaker.isEmpty) return 0;
@@ -1345,7 +1370,7 @@ class LineCheck {
 
 LineCheck validateLine(StoryLine line) {
   final messages = <String>[];
-  const normalEnd = '、，。？！~♪☆.—';
+  const normalEnd = '、，。？！~♪☆.—…';
   const unusualEnd = '）」』”';
   if (line.isDialogue && line.translation.trim().isEmpty) {
     messages.add('译文为空');
