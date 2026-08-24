@@ -650,6 +650,7 @@ class _EditorPageState extends State<EditorPage> {
     if (script == null) return;
     final index = script.lines.indexOf(line);
     script.insertDialogueAfter(index);
+    _lineKeys.clear();
     widget.onEdited?.call(script);
     setState(() => _message = '已在第 ${index + 1} 行后新增对话');
   }
@@ -677,6 +678,7 @@ class _EditorPageState extends State<EditorPage> {
     );
     if (confirmed != true || !mounted) return;
     script.removeLineAt(index);
+    _lineKeys.clear();
     widget.onEdited?.call(script);
     setState(() => _message = '已删除事件');
   }
@@ -689,8 +691,23 @@ class _EditorPageState extends State<EditorPage> {
       setState(() => _message = '只能合并相邻且角色相同的事件');
       return;
     }
+    _lineKeys.clear();
     widget.onEdited?.call(script);
     setState(() => _message = '已合并当前事件与下一事件');
+  }
+
+  void _moveLine(StoryLine line, int offset) {
+    final script = widget.script;
+    if (script == null) return;
+    final index = script.lines.indexOf(line);
+    if (!script.moveLine(index, offset)) {
+      setState(() => _message = offset < 0 ? '已经是第一行' : '已经是最后一行');
+      return;
+    }
+    _lineKeys.clear();
+    _focusedSourceIndex = line.sourceIndex;
+    widget.onEdited?.call(script);
+    setState(() => _message = offset < 0 ? '已上移当前事件' : '已下移当前事件');
   }
 
   Future<void> _showSpeakerStats(ScriptDocument script) async {
@@ -972,6 +989,8 @@ class _EditorPageState extends State<EditorPage> {
                           onInsertLine: () => _insertLineAfter(line),
                           onRemoveLine: () => _removeLine(line),
                           onMergeLine: () => _mergeLine(line),
+                          onMoveUp: () => _moveLine(line, -1),
+                          onMoveDown: () => _moveLine(line, 1),
                           onPlayVoice: _playVoice,
                           onChanged: () {
                             setState(() {});
@@ -1034,6 +1053,8 @@ class _EditorLineCard extends StatelessWidget {
     required this.onInsertLine,
     required this.onRemoveLine,
     required this.onMergeLine,
+    required this.onMoveUp,
+    required this.onMoveDown,
     required this.onPlayVoice,
     super.key,
   });
@@ -1044,6 +1065,8 @@ class _EditorLineCard extends StatelessWidget {
   final VoidCallback onInsertLine;
   final VoidCallback onRemoveLine;
   final VoidCallback onMergeLine;
+  final VoidCallback onMoveUp;
+  final VoidCallback onMoveDown;
   final ValueChanged<String> onPlayVoice;
 
   @override
@@ -1115,8 +1138,12 @@ class _EditorLineCard extends StatelessWidget {
                     if (value == 'insert') onInsertLine();
                     if (value == 'merge') onMergeLine();
                     if (value == 'remove') onRemoveLine();
+                    if (value == 'up') onMoveUp();
+                    if (value == 'down') onMoveDown();
                   },
                   itemBuilder: (context) => const [
+                    PopupMenuItem(value: 'up', child: Text('移动到上一事件')),
+                    PopupMenuItem(value: 'down', child: Text('移动到下一事件')),
                     PopupMenuItem(value: 'insert', child: Text('在下方新增对话')),
                     PopupMenuItem(value: 'merge', child: Text('与下一事件合并')),
                     PopupMenuItem(value: 'remove', child: Text('删除此事件')),

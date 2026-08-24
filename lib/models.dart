@@ -219,6 +219,23 @@ class ScriptDocument {
     return true;
   }
 
+  bool moveLine(int index, int offset) {
+    final target = index + offset;
+    if (index < 0 ||
+        index >= lines.length ||
+        target < 0 ||
+        target >= lines.length) {
+      return false;
+    }
+    if (offset == 0) return false;
+    final line = lines.removeAt(index);
+    lines.insert(target, line);
+    line.mismatch = true;
+    line.proofread = false;
+    _reindexLines();
+    return true;
+  }
+
   void _reindexLines() {
     for (var index = 0; index < lines.length; index++) {
       lines[index].sourceIndex = index;

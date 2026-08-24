@@ -169,4 +169,27 @@ void main() {
     script.removeLineAt(1);
     expect(script.lines.map((line) => line.sourceIndex), [0, 1]);
   });
+
+  test('moves an event across dialogue boundaries and marks it for review', () {
+    final script = ScriptDocument.fromJsonText('sample.json', '''
+    {"TalkData":[
+      {"WindowDisplayName":"一歌_01","Body":"第一句"},
+      {"WindowDisplayName":"咲希_01","Body":"第二句"},
+      {"WindowDisplayName":"一歌_01","Body":"第三句"}
+    ],"SpecialEffectData":[],"Snippets":[
+      {"Action":1,"ReferenceIndex":0},
+      {"Action":1,"ReferenceIndex":1},
+      {"Action":1,"ReferenceIndex":2}
+    ]}
+    ''');
+
+    script.lines[1].translation = '已确认';
+    script.lines[1].proofread = true;
+    expect(script.moveLine(1, -1), isTrue);
+    expect(script.lines.map((line) => line.speaker), ['咲希', '一歌', '一歌']);
+    expect(script.lines.first.mismatch, isTrue);
+    expect(script.lines.first.proofread, isFalse);
+    expect(script.lines.map((line) => line.sourceIndex), [0, 1, 2]);
+    expect(script.moveLine(0, -1), isFalse);
+  });
 }
