@@ -619,11 +619,15 @@ void main() {
 
     script.lines[0].translation = '第一句。';
     script.lines[1].translation = '第二句。';
+    script.lines[1].speakerTranslation = '星乃一歌';
+    script.lines[1].referenceSpeaker = '星乃一歌';
     script.insertDialogueAfter(0);
     expect(script.lines[1].inserted, isTrue);
     expect(script.lines[1].speaker, '一歌');
     expect(script.mergeLineWithNext(1), isTrue);
     expect(script.lines, hasLength(3));
+    expect(script.lines[1].speakerTranslation, '星乃一歌');
+    expect(script.lines[1].referenceSpeaker, '星乃一歌');
     script.removeLineAt(1);
     expect(script.lines.map((line) => line.sourceIndex), [0, 1]);
   });

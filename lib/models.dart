@@ -505,12 +505,30 @@ class ScriptDocument {
     current.sourceText = _joinParts(current.sourceText, next.sourceText);
     current.translation = _joinParts(current.translation, next.translation);
     current.reference = _joinParts(current.reference, next.reference);
+    final speakerTranslationConflict =
+        current.speakerTranslation.trim().isNotEmpty &&
+        next.speakerTranslation.trim().isNotEmpty &&
+        current.speakerTranslation.trim() != next.speakerTranslation.trim();
+    final referenceSpeakerConflict =
+        current.referenceSpeaker.trim().isNotEmpty &&
+        next.referenceSpeaker.trim().isNotEmpty &&
+        current.referenceSpeaker.trim() != next.referenceSpeaker.trim();
+    if (current.speakerTranslation.trim().isEmpty) {
+      current.speakerTranslation = next.speakerTranslation;
+    }
+    if (current.referenceSpeaker.trim().isEmpty) {
+      current.referenceSpeaker = next.referenceSpeaker;
+    }
     final voices = {...current.voiceIds, ...next.voiceIds};
     current.voiceIds
       ..clear()
       ..addAll(voices);
     current.proofread = false;
-    current.mismatch = current.mismatch || next.mismatch;
+    current.mismatch =
+        current.mismatch ||
+        next.mismatch ||
+        speakerTranslationConflict ||
+        referenceSpeakerConflict;
     lines.removeAt(index + 1);
     _reindexLines();
     return true;
