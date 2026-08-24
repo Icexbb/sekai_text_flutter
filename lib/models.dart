@@ -24,13 +24,36 @@ class StoryLine {
   bool get isDialogue => kind == StoryLineKind.dialogue;
 
   String get label => isDialogue ? speaker : '场景';
+
+  Map<String, dynamic> toJson() => {
+    'sourceIndex': sourceIndex,
+    'kind': kind.name,
+    'speaker': speaker,
+    'sourceText': sourceText,
+    'translation': translation,
+    'reference': reference,
+    'mismatch': mismatch,
+  };
+
+  factory StoryLine.fromJson(Map<String, dynamic> json) => StoryLine(
+    sourceIndex: int.tryParse('${json['sourceIndex'] ?? 0}') ?? 0,
+    kind: '${json['kind']}' == StoryLineKind.scene.name
+        ? StoryLineKind.scene
+        : StoryLineKind.dialogue,
+    speaker: '${json['speaker'] ?? ''}',
+    sourceText: '${json['sourceText'] ?? ''}',
+    translation: '${json['translation'] ?? ''}',
+    reference: '${json['reference'] ?? ''}',
+    mismatch: json['mismatch'] == true,
+  );
 }
 
 class ScriptDocument {
-  ScriptDocument({required this.name, required this.lines});
+  ScriptDocument({required this.name, required this.lines, this.sourceJson});
 
   final String name;
   final List<StoryLine> lines;
+  final String? sourceJson;
 
   factory ScriptDocument.fromJsonText(String name, String content) {
     final decoded = jsonDecode(content);
@@ -85,7 +108,7 @@ class ScriptDocument {
       }
     }
 
-    return ScriptDocument(name: name, lines: lines);
+    return ScriptDocument(name: name, lines: lines, sourceJson: content);
   }
 
   static List<Map<String, dynamic>> _mapList(dynamic value) {
@@ -325,6 +348,75 @@ class StoryCatalog {
     'school_refusal': '25时、ナイトコードで。',
     'piapro': 'VIRTUAL SINGER',
   };
+}
+
+class ProjectSnapshot {
+  ProjectSnapshot({
+    required this.id,
+    required this.name,
+    required this.script,
+    required this.updatedAt,
+  });
+
+  final String id;
+  final String name;
+  final ScriptDocument script;
+  final DateTime updatedAt;
+
+  factory ProjectSnapshot.create(ScriptDocument script) => ProjectSnapshot(
+    id: DateTime.now().microsecondsSinceEpoch.toString(),
+    name: _projectName(script.name),
+    script: script,
+    updatedAt: DateTime.now(),
+  );
+
+  ProjectSnapshot withScript(ScriptDocument nextScript) => ProjectSnapshot(
+    id: id,
+    name: name,
+    script: nextScript,
+    updatedAt: DateTime.now(),
+  );
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    'updatedAt': updatedAt.toIso8601String(),
+    'sourceJson': script.sourceJson,
+    'lines': script.lines.map((line) => line.toJson()).toList(),
+  };
+
+  factory ProjectSnapshot.fromJson(Map<String, dynamic> json) {
+    final rawLines = json['lines'];
+    final savedLines = rawLines is List
+        ? rawLines
+              .whereType<Map>()
+              .map(
+                (line) => StoryLine.fromJson(Map<String, dynamic>.from(line)),
+              )
+              .toList()
+        : <StoryLine>[];
+    final name = '${json['name'] ?? '未命名项目'}';
+    final sourceJson = json['sourceJson'];
+    var script = ScriptDocument(
+      name: name,
+      lines: savedLines,
+      sourceJson: sourceJson is String ? sourceJson : null,
+    );
+    if (savedLines.isEmpty && sourceJson is String && sourceJson.isNotEmpty) {
+      script = ScriptDocument.fromJsonText(name, sourceJson);
+    }
+    return ProjectSnapshot(
+      id: '${json['id'] ?? DateTime.now().microsecondsSinceEpoch}',
+      name: name,
+      script: script,
+      updatedAt: DateTime.tryParse('${json['updatedAt']}') ?? DateTime.now(),
+    );
+  }
+
+  static String _projectName(String fileName) {
+    final name = fileName.replaceFirst(RegExp(r'\.[^.]+$'), '').trim();
+    return name.isEmpty ? '未命名项目' : name;
+  }
 }
 
 class ImportedTranslation {

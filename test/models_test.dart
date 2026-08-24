@@ -78,4 +78,20 @@ void main() {
       'specialStory_special_story_01.json',
     );
   });
+
+  test('round-trips a translation project snapshot', () {
+    final script = ScriptDocument.fromJsonText('sample.json', '''
+    {"TalkData":[{"WindowDisplayName":"一歌_01","Body":"こんにちは"}],"SpecialEffectData":[],"Snippets":[{"Action":1,"ReferenceIndex":0}]}
+    ''');
+    script.lines.single.translation = '你好。';
+    script.lines.single.reference = '您好。';
+
+    final snapshot = ProjectSnapshot.create(script);
+    final restored = ProjectSnapshot.fromJson(snapshot.toJson());
+
+    expect(restored.name, 'sample');
+    expect(restored.script.lines.single.translation, '你好。');
+    expect(restored.script.lines.single.reference, '您好。');
+    expect(restored.script.sourceJson, script.sourceJson);
+  });
 }

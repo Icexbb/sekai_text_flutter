@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -39,25 +40,83 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> {
   var _selectedIndex = 0;
   ScriptDocument? _script;
+  ProjectSnapshot? _project;
+  var _homeRevision = 0;
+  Timer? _saveTimer;
+
+  @override
+  void dispose() {
+    _saveTimer?.cancel();
+    super.dispose();
+  }
 
   void _setScript(ScriptDocument script) {
+    final project = ProjectSnapshot.create(script);
     setState(() {
       _script = script;
+      _project = project;
+      _selectedIndex = 2;
+      _homeRevision++;
+    });
+    unawaited(_saveProject(project));
+  }
+
+  void _openProject(ProjectSnapshot project) {
+    setState(() {
+      _project = project;
+      _script = project.script;
       _selectedIndex = 2;
     });
+  }
+
+  void _onEdited(ScriptDocument script) {
+    final project = _project;
+    if (project == null) return;
+    final updated = project.withScript(script);
+    _project = updated;
+    _script = script;
+    _saveTimer?.cancel();
+    _saveTimer = Timer(
+      const Duration(milliseconds: 600),
+      () => unawaited(_saveEditedProject(updated)),
+    );
+  }
+
+  Future<void> _saveEditedProject(ProjectSnapshot project) async {
+    await _saveProject(project);
+    if (mounted) setState(() => _homeRevision++);
+  }
+
+  Future<void> _saveProject(ProjectSnapshot project) async {
+    try {
+      await ProjectService.save(project);
+    } catch (_) {
+      // The editor remains usable if storage is temporarily unavailable.
+    }
+  }
+
+  Future<void> _deleteProject(ProjectSnapshot project) async {
+    await ProjectService.delete(project);
+    if (!mounted) return;
+    setState(() => _homeRevision++);
   }
 
   @override
   Widget build(BuildContext context) {
     final pages = [
       HomePage(
+        key: ValueKey(_homeRevision),
         script: _script,
+        refreshToken: _homeRevision,
         onOpenEditor: () => setState(() => _selectedIndex = 2),
+        onOpenProject: _openProject,
+        onDeleteProject: _deleteProject,
       ),
       DownloadPage(onScriptDownloaded: _setScript),
       EditorPage(
         script: _script,
-        onScriptChanged: (script) => setState(() => _script = script),
+        onScriptChanged: _setScript,
+        onEdited: _onEdited,
       ),
       const SettingsPage(),
     ];
@@ -95,10 +154,44 @@ class _AppShellState extends State<AppShell> {
 }
 
 class HomePage extends StatelessWidget {
-  const HomePage({required this.script, required this.onOpenEditor, super.key});
+  const HomePage({
+    required this.script,
+    required this.refreshToken,
+    required this.onOpenEditor,
+    required this.onOpenProject,
+    required this.onDeleteProject,
+    super.key,
+  });
 
   final ScriptDocument? script;
+  final int refreshToken;
   final VoidCallback onOpenEditor;
+  final ValueChanged<ProjectSnapshot> onOpenProject;
+  final Future<void> Function(ProjectSnapshot) onDeleteProject;
+
+  Future<void> _confirmDelete(
+    BuildContext context,
+    ProjectSnapshot project,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('删除项目？'),
+        content: Text('将删除“${project.name}”的本地翻译进度。下载缓存不会删除。'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('删除'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) await onDeleteProject(project);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -160,6 +253,47 @@ class HomePage extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
+        Text('最近项目', style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 8),
+        FutureBuilder<List<ProjectSnapshot>>(
+          key: ValueKey('projects-$refreshToken'),
+          future: ProjectService.listProjects(),
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const LinearProgressIndicator();
+            }
+            final projects = snapshot.data ?? const <ProjectSnapshot>[];
+            if (projects.isEmpty) return const Text('暂无已保存项目');
+            return Column(
+              children: projects
+                  .map(
+                    (project) => Card(
+                      margin: const EdgeInsets.only(bottom: 8),
+                      child: ListTile(
+                        leading: const Icon(Icons.book_outlined),
+                        title: Text(project.name),
+                        subtitle: Text(
+                          '${project.script.lines.length} 个事件 · ${_formatProjectDate(project.updatedAt)}',
+                        ),
+                        onTap: () => onOpenProject(project),
+                        trailing: PopupMenuButton<String>(
+                          onSelected: (value) {
+                            if (value == 'delete') {
+                              _confirmDelete(context, project);
+                            }
+                          },
+                          itemBuilder: (context) => const [
+                            PopupMenuItem(value: 'delete', child: Text('删除项目')),
+                          ],
+                        ),
+                      ),
+                    ),
+                  )
+                  .toList(),
+            );
+          },
+        ),
+        const SizedBox(height: 16),
         const _FeatureCard(
           icon: Icons.cloud_download_outlined,
           title: '下载剧本',
@@ -184,6 +318,11 @@ class HomePage extends StatelessWidget {
         ),
       ],
     );
+  }
+
+  String _formatProjectDate(DateTime date) {
+    final local = date.toLocal();
+    return '${local.year}/${local.month.toString().padLeft(2, '0')}/${local.day.toString().padLeft(2, '0')}';
   }
 }
 
@@ -213,11 +352,13 @@ class EditorPage extends StatefulWidget {
   const EditorPage({
     required this.script,
     required this.onScriptChanged,
+    this.onEdited,
     super.key,
   });
 
   final ScriptDocument? script;
   final ValueChanged<ScriptDocument> onScriptChanged;
+  final ValueChanged<ScriptDocument>? onEdited;
 
   @override
   State<EditorPage> createState() => _EditorPageState();
@@ -264,6 +405,7 @@ class _EditorPageState extends State<EditorPage> {
         picked.content,
         asReference: reference,
       );
+      widget.onEdited?.call(widget.script!);
       setState(() => _message = reference ? '已加载校对参考文件' : '已加载译文文件');
     } catch (error) {
       setState(() => _message = '读取翻译文件失败：$error');
@@ -407,7 +549,11 @@ class _EditorPageState extends State<EditorPage> {
                         '${script.name}-${visible[index].sourceIndex}',
                       ),
                       line: visible[index],
-                      onChanged: () => setState(() {}),
+                      onChanged: () {
+                        setState(() {});
+                        final current = widget.script;
+                        if (current != null) widget.onEdited?.call(current);
+                      },
                     ),
                   ),
           ),
