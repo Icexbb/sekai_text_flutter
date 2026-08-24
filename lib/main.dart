@@ -2458,6 +2458,7 @@ class _DownloadPageState extends State<DownloadPage> {
   String _catalogEventTypeFilter = '';
   int _catalogAreaFilter = 0;
   String _catalogRarityFilter = '';
+  String _catalogActionFilter = '';
   String _catalogSearch = '';
   String? _collectionId;
   String? _chapterId;
@@ -2562,6 +2563,15 @@ class _DownloadPageState extends State<DownloadPage> {
         chapter.rarity != _catalogRarityFilter) {
       return false;
     }
+    if (_category == StoryCategory.area && _catalogActionFilter.isNotEmpty) {
+      final matches = switch (_catalogActionFilter) {
+        'initial' => chapter.isBaseArea && !chapter.isNextGrade,
+        'upgrade' => chapter.isBaseArea && chapter.isNextGrade,
+        'additional' => !chapter.isBaseArea,
+        _ => true,
+      };
+      if (!matches) return false;
+    }
     return true;
   }
 
@@ -2608,6 +2618,15 @@ class _DownloadPageState extends State<DownloadPage> {
     return rarities.toList()..sort();
   }
 
+  List<String> get _catalogActionFilters =>
+      _category == StoryCategory.area &&
+          (_catalog?.forCategory(StoryCategory.area) ??
+                  const <StoryCollection>[])
+              .expand((collection) => collection.chapters)
+              .isNotEmpty
+      ? const ['initial', 'upgrade', 'additional']
+      : const [];
+
   String _eventTypeLabel(String value) => switch (value) {
     'marathon' => '马拉松活动',
     'cheerful_carnival' => '欢乐嘉年华',
@@ -2629,12 +2648,14 @@ class _DownloadPageState extends State<DownloadPage> {
     String? eventType,
     int? area,
     String? rarity,
+    String? actionFilter,
   }) {
     setState(() {
       if (character != null) _catalogCharacterFilter = character;
       if (eventType != null) _catalogEventTypeFilter = eventType;
       if (area != null) _catalogAreaFilter = area;
       if (rarity != null) _catalogRarityFilter = rarity;
+      if (actionFilter != null) _catalogActionFilter = actionFilter;
       _resetCatalogSelection();
     });
   }
@@ -2673,6 +2694,7 @@ class _DownloadPageState extends State<DownloadPage> {
         _catalogEventTypeFilter = '';
         _catalogAreaFilter = 0;
         _catalogRarityFilter = '';
+        _catalogActionFilter = '';
         _collectionId = collections.isEmpty ? null : collections.first.id;
         _chapterId = collections.isEmpty || collections.first.chapters.isEmpty
             ? null
@@ -2697,6 +2719,7 @@ class _DownloadPageState extends State<DownloadPage> {
       _catalogEventTypeFilter = '';
       _catalogAreaFilter = 0;
       _catalogRarityFilter = '';
+      _catalogActionFilter = '';
       _collectionId = collections.isEmpty ? null : collections.first.id;
       _chapterId = collections.isEmpty || collections.first.chapters.isEmpty
           ? null
@@ -2902,11 +2925,13 @@ class _DownloadPageState extends State<DownloadPage> {
     final areas = _catalogAreas.entries.toList()
       ..sort((a, b) => a.key.compareTo(b.key));
     final rarities = _catalogRarities;
+    final actionFilters = _catalogActionFilters;
     final hasFilters =
         characterIds.isNotEmpty ||
         eventTypes.isNotEmpty ||
         areas.isNotEmpty ||
-        rarities.isNotEmpty;
+        rarities.isNotEmpty ||
+        actionFilters.isNotEmpty;
     if (!hasFilters) return const SizedBox.shrink();
 
     final characterValue = characterIds.contains(_catalogCharacterFilter)
@@ -2920,6 +2945,9 @@ class _DownloadPageState extends State<DownloadPage> {
         : '';
     final rarityValue = rarities.contains(_catalogRarityFilter)
         ? _catalogRarityFilter
+        : '';
+    final actionFilterValue = actionFilters.contains(_catalogActionFilter)
+        ? _catalogActionFilter
         : '';
 
     return Padding(
@@ -3001,6 +3029,29 @@ class _DownloadPageState extends State<DownloadPage> {
                     onChanged: (value) => _setCatalogFilters(area: value ?? 0),
                   ),
                 ),
+              if (actionFilters.isNotEmpty)
+                SizedBox(
+                  width: 230,
+                  child: DropdownButtonFormField<String>(
+                    initialValue: actionFilterValue,
+                    isExpanded: true,
+                    decoration: const InputDecoration(labelText: '地图类型'),
+                    items: [
+                      const DropdownMenuItem<String>(
+                        value: '',
+                        child: Text('全部地图对话'),
+                      ),
+                      ...actionFilters.map(
+                        (filter) => DropdownMenuItem<String>(
+                          value: filter,
+                          child: Text(_actionFilterLabel(filter)),
+                        ),
+                      ),
+                    ],
+                    onChanged: (value) =>
+                        _setCatalogFilters(actionFilter: value ?? ''),
+                  ),
+                ),
               if (rarities.isNotEmpty)
                 SizedBox(
                   width: 180,
@@ -3027,13 +3078,15 @@ class _DownloadPageState extends State<DownloadPage> {
               if (_catalogCharacterFilter > 0 ||
                   _catalogEventTypeFilter.isNotEmpty ||
                   _catalogAreaFilter > 0 ||
-                  _catalogRarityFilter.isNotEmpty)
+                  _catalogRarityFilter.isNotEmpty ||
+                  _catalogActionFilter.isNotEmpty)
                 OutlinedButton.icon(
                   onPressed: () => _setCatalogFilters(
                     character: 0,
                     eventType: '',
                     area: 0,
                     rarity: '',
+                    actionFilter: '',
                   ),
                   icon: const Icon(Icons.clear),
                   label: const Text('清除筛选'),
@@ -3050,6 +3103,13 @@ class _DownloadPageState extends State<DownloadPage> {
     return match == null ? value : '${match.group(1)} 星';
   }
 
+  String _actionFilterLabel(String value) => switch (value) {
+    'initial' => '初始地图对话',
+    'upgrade' => '后续年级地图对话',
+    'additional' => '追加地图对话',
+    _ => value,
+  };
+
   Widget _buildSelectedChapterDetails(
     BuildContext context,
     StoryChapter chapter,
@@ -3060,6 +3120,11 @@ class _DownloadPageState extends State<DownloadPage> {
       if (chapter.actionSetType.isNotEmpty) '类型 ${chapter.actionSetType}',
       if (chapter.scriptId.isNotEmpty) '脚本 ${chapter.scriptId}',
       if (chapter.isNextGrade) '后续年级',
+      if (_category == StoryCategory.area &&
+          chapter.isBaseArea &&
+          !chapter.isNextGrade)
+        '初始地图',
+      if (_category == StoryCategory.area && !chapter.isBaseArea) '追加地图',
       if (chapter.releaseConditionId > 0) '解锁条件 ${chapter.releaseConditionId}',
       if (chapter.voiceId.isNotEmpty) '语音 ${chapter.voiceId}',
     ];

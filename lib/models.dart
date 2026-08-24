@@ -812,6 +812,7 @@ class StoryChapter {
     this.scriptId = '',
     this.actionSetType = '',
     this.isNextGrade = false,
+    this.isBaseArea = false,
     this.archivePublishedAt = 0,
     this.releaseConditionId = 0,
     this.generatedContent,
@@ -831,6 +832,7 @@ class StoryChapter {
   final String scriptId;
   final String actionSetType;
   final bool isNextGrade;
+  final bool isBaseArea;
   final int archivePublishedAt;
   final int releaseConditionId;
   final String? generatedContent;
@@ -1115,12 +1117,16 @@ class StoryCatalog {
           ..sort((a, b) => _numericId(a.id).compareTo(_numericId(b.id)));
 
     final areaNames = <int, String>{};
+    final baseAreaIds = <int>{};
     for (final area in _mapList(areas)) {
       final id = _intValue(area['id']);
       final name = '${area['name'] ?? ''}'.trim();
       final subName = '${area['subName'] ?? ''}'.trim();
       if (id > 0 && name.isNotEmpty) {
         areaNames[id] = subName.isEmpty ? name : '$name $subName';
+      }
+      if (id > 0 && _boolValue(area['isBaseArea'])) {
+        baseAreaIds.add(id);
       }
     }
     final character2dToCharacter = <int, int>{
@@ -1174,7 +1180,8 @@ class StoryCatalog {
           areaName: areaLabel,
           scriptId: '${action['scriptId'] ?? ''}'.trim(),
           actionSetType: '${action['actionSetType'] ?? ''}'.trim(),
-          isNextGrade: action['isNextGrade'] == true,
+          isNextGrade: _boolValue(action['isNextGrade']),
+          isBaseArea: baseAreaIds.contains(areaId),
           archivePublishedAt: _intValue(action['archivePublishedAt']),
           releaseConditionId: _intValue(action['releaseConditionId']),
         ),
@@ -1373,6 +1380,12 @@ class StoryCatalog {
     if (value is int) return value;
     return int.tryParse('$value') ?? 0;
   }
+
+  static bool _boolValue(dynamic value) =>
+      value == true ||
+      value == 1 ||
+      '$value'.trim().toLowerCase() == 'true' ||
+      '$value'.trim() == '1';
 
   static int _numericId(String value) {
     final match = RegExp(r':(\d+)').firstMatch(value);

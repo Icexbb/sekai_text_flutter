@@ -276,7 +276,15 @@ void main() {
         {'eventId': 7, 'cardId': 101},
       ],
       actionSets: [
-        {'id': 201, 'areaId': 2, 'scenarioId': 'area_talk_01'},
+        {
+          'id': 201,
+          'areaId': 2,
+          'scenarioId': 'area_talk_01',
+          'isNextGrade': true,
+        },
+      ],
+      areas: [
+        {'id': 2, 'name': '宫益坂女子学园', 'isBaseArea': true},
       ],
     );
 
@@ -299,6 +307,8 @@ void main() {
       catalog.areaStories.single.chapters.single.url,
       contains('/group2/area_talk_01.asset'),
     );
+    expect(catalog.areaStories.single.chapters.single.isBaseArea, isTrue);
+    expect(catalog.areaStories.single.chapters.single.isNextGrade, isTrue);
   });
 
   test('builds story URLs from the selected SekaiTools data source', () {

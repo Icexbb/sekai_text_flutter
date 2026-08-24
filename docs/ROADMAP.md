@@ -42,6 +42,7 @@
 - 模型、格式转换和界面测试
 - `AGENT.md` 协作及 Git 提交规范
 - 主线、活动、特殊剧情、活动卡面、按角色分组的角色剧情和地图对话目录
+- 地图对话按 SekaiTools 区分初始、后续年级和追加类型，并支持类型筛选
 - 参考 SekaiTools 的 `systemLive2ds` 数据，增加按角色浏览主界面语音并生成可翻译 GameScript JSON 的入口
 - 参考 SekaiTools 加载 `worldBlooms.json`，支持活动类型、角色、地图地点和卡面稀有度筛选
 - 故事目录按故事或章节标题搜索，并与分类筛选联动
