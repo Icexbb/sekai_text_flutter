@@ -1353,6 +1353,20 @@ class SettingsService {
     await _write(settings);
   }
 
+  static Future<double?> loadTextScale() async {
+    final settings = await _read();
+    final value = settings['textScale'];
+    if (value is! num) return null;
+    final scale = value.toDouble();
+    return scale >= 0.8 && scale <= 1.5 ? scale : null;
+  }
+
+  static Future<void> saveTextScale(double scale) async {
+    final settings = await _read();
+    settings['textScale'] = scale.clamp(0.8, 1.5).toDouble();
+    await _write(settings);
+  }
+
   static Future<Map<String, dynamic>> _read() async {
     try {
       final file = await _file();

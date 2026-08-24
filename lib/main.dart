@@ -32,11 +32,13 @@ class SekaiTextApp extends StatefulWidget {
 
 class _SekaiTextAppState extends State<SekaiTextApp> {
   ThemeMode _themeMode = ThemeMode.system;
+  double _textScale = 1.0;
 
   @override
   void initState() {
     super.initState();
     unawaited(_restoreThemeMode());
+    unawaited(_restoreTextScale());
   }
 
   Future<void> _restoreThemeMode() async {
@@ -52,6 +54,18 @@ class _SekaiTextAppState extends State<SekaiTextApp> {
   void _setThemeMode(ThemeMode mode) {
     setState(() => _themeMode = mode);
     unawaited(SettingsService.saveThemeMode(mode.name));
+  }
+
+  Future<void> _restoreTextScale() async {
+    final saved = await SettingsService.loadTextScale();
+    if (mounted && saved != null && saved != _textScale) {
+      setState(() => _textScale = saved);
+    }
+  }
+
+  void _setTextScale(double scale) {
+    setState(() => _textScale = scale);
+    unawaited(SettingsService.saveTextScale(scale));
   }
 
   @override
@@ -80,7 +94,24 @@ class _SekaiTextAppState extends State<SekaiTextApp> {
         ),
       ),
       themeMode: _themeMode,
-      home: AppShell(themeMode: _themeMode, onThemeModeChanged: _setThemeMode),
+      builder: (context, child) {
+        final media = MediaQuery.maybeOf(context);
+        if (media == null) return child ?? const SizedBox.shrink();
+        final systemScale = media.textScaler.scale(1.0);
+        final effectiveScale = (systemScale * _textScale)
+            .clamp(0.8, 3.0)
+            .toDouble();
+        return MediaQuery(
+          data: media.copyWith(textScaler: TextScaler.linear(effectiveScale)),
+          child: child ?? const SizedBox.shrink(),
+        );
+      },
+      home: AppShell(
+        themeMode: _themeMode,
+        onThemeModeChanged: _setThemeMode,
+        textScale: _textScale,
+        onTextScaleChanged: _setTextScale,
+      ),
     );
   }
 }
@@ -89,11 +120,15 @@ class AppShell extends StatefulWidget {
   const AppShell({
     required this.themeMode,
     required this.onThemeModeChanged,
+    required this.textScale,
+    required this.onTextScaleChanged,
     super.key,
   });
 
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode> onThemeModeChanged;
+  final double textScale;
+  final ValueChanged<double> onTextScaleChanged;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -506,6 +541,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       SettingsPage(
         themeMode: widget.themeMode,
         onThemeModeChanged: widget.onThemeModeChanged,
+        textScale: widget.textScale,
+        onTextScaleChanged: widget.onTextScaleChanged,
       ),
     ];
     return Scaffold(
@@ -3616,15 +3653,21 @@ class _DownloadPageState extends State<DownloadPage> {
   }
 }
 
+const _textScaleOptions = <double>[0.85, 1.0, 1.15, 1.3];
+
 class SettingsPage extends StatelessWidget {
   const SettingsPage({
     required this.themeMode,
     required this.onThemeModeChanged,
+    required this.textScale,
+    required this.onTextScaleChanged,
     super.key,
   });
 
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode> onThemeModeChanged;
+  final double textScale;
+  final ValueChanged<double> onTextScaleChanged;
 
   Future<void> _clearCaches(BuildContext context) async {
     final confirmed = await showDialog<bool>(
@@ -3683,6 +3726,28 @@ class SettingsPage extends StatelessWidget {
           ),
         ),
       ),
+      Card(
+        child: ListTile(
+          leading: const Icon(Icons.format_size),
+          title: const Text('文字大小'),
+          subtitle: Text('${_textScaleLabel(textScale)} · 与系统字体大小叠加生效'),
+          trailing: DropdownButtonHideUnderline(
+            child: DropdownButton<double>(
+              value: _nearestTextScale(textScale),
+              items: [
+                for (final scale in _textScaleOptions)
+                  DropdownMenuItem(
+                    value: scale,
+                    child: Text(_textScaleLabel(scale)),
+                  ),
+              ],
+              onChanged: (scale) {
+                if (scale != null) onTextScaleChanged(scale);
+              },
+            ),
+          ),
+        ),
+      ),
       const _DataSourceSettingCard(),
       Card(
         child: ListTile(
@@ -3733,6 +3798,17 @@ class SettingsPage extends StatelessWidget {
     ThemeMode.dark => '当前使用深色主题',
   };
 }
+
+double _nearestTextScale(double value) => _textScaleOptions.reduce(
+  (a, b) => (a - value).abs() <= (b - value).abs() ? a : b,
+);
+
+String _textScaleLabel(double scale) => switch (scale) {
+  0.85 => '较小',
+  1.15 => '较大',
+  1.3 => '特大',
+  _ => '标准',
+};
 
 class _DataSourceSettingCard extends StatefulWidget {
   const _DataSourceSettingCard();

@@ -16,6 +16,30 @@ void main() {
     expect(find.text('导入一个剧本 JSON 开始工作'), findsOneWidget);
   });
 
+  testWidgets('offers mobile text size choices', (tester) async {
+    double? selectedScale;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SettingsPage(
+          themeMode: ThemeMode.system,
+          onThemeModeChanged: (_) {},
+          textScale: 1.0,
+          onTextScaleChanged: (value) => selectedScale = value,
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('文字大小'), findsOneWidget);
+    expect(find.text('标准 · 与系统字体大小叠加生效'), findsOneWidget);
+
+    await tester.tap(find.byType(DropdownButton<double>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('较大').last);
+
+    expect(selectedScale, 1.15);
+  });
+
   testWidgets('filters untranslated editor lines', (tester) async {
     addTearDown(tester.view.reset);
     tester.view

@@ -89,6 +89,7 @@
 - 使用角色目录的 `modelName/assetName` 别名关联英文 `WindowDisplayName`
 - 按 `Character2dId` 回退关联角色资料，覆盖显示名不一致的对白
 - 编辑器校对标签可换行，适配窄屏和较大系统字体
+- 设置页支持较小、标准、较大和特大文字大小，并与系统字体大小叠加
 - 全局错误日志、Android/iOS CI 构建门禁
 - Android/iOS 正式显示名和包标识基础配置
 - Android/iOS 应用图标资源及 Windows 可复现生成脚本
