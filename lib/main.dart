@@ -710,6 +710,75 @@ class _EditorPageState extends State<EditorPage> {
     setState(() => _message = offset < 0 ? '已上移当前事件' : '已下移当前事件');
   }
 
+  Future<void> _showBatchReorder(ScriptDocument script) async {
+    final selected = <StoryLine>{};
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, dialogSetState) {
+          void moveSelected(int offset) {
+            if (!script.moveLines(selected, offset)) {
+              setState(
+                () => _message = offset < 0 ? '所选事件无法继续上移' : '所选事件无法继续下移',
+              );
+              return;
+            }
+            _lineKeys.clear();
+            widget.onEdited?.call(script);
+            dialogSetState(() {});
+            setState(() => _message = offset < 0 ? '已批量上移所选事件' : '已批量下移所选事件');
+          }
+
+          return AlertDialog(
+            title: Text('批量重排（已选 ${selected.length} 行）'),
+            content: SizedBox(
+              width: 460,
+              height: MediaQuery.sizeOf(context).height * 0.58,
+              child: ListView.builder(
+                itemCount: script.lines.length,
+                itemBuilder: (context, index) {
+                  final line = script.lines[index];
+                  return CheckboxListTile(
+                    key: ObjectKey(line),
+                    dense: true,
+                    value: selected.contains(line),
+                    onChanged: (value) {
+                      if (value == true) {
+                        selected.add(line);
+                      } else {
+                        selected.remove(line);
+                      }
+                      dialogSetState(() {});
+                    },
+                    secondary: Text('${index + 1}'),
+                    title: Text('${line.label} · ${line.sourceText}'),
+                    subtitle: line.translation.isEmpty
+                        ? null
+                        : Text(line.translation),
+                  );
+                },
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: selected.isEmpty ? null : () => moveSelected(-1),
+                child: const Text('上移所选'),
+              ),
+              TextButton(
+                onPressed: selected.isEmpty ? null : () => moveSelected(1),
+                child: const Text('下移所选'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text('完成'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
   Future<void> _showSpeakerStats(ScriptDocument script) async {
     final stats = <String, _SpeakerStat>{};
     for (final line in script.lines.where((line) => line.isDialogue)) {
@@ -963,6 +1032,13 @@ class _EditorPageState extends State<EditorPage> {
                   onPressed: () => _showSpeakerStats(script),
                   icon: const Icon(Icons.bar_chart),
                   label: const Text('角色统计'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: script.lines.length < 2
+                      ? null
+                      : () => _showBatchReorder(script),
+                  icon: const Icon(Icons.reorder),
+                  label: const Text('批量重排'),
                 ),
               ],
             ),

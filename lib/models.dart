@@ -220,18 +220,46 @@ class ScriptDocument {
   }
 
   bool moveLine(int index, int offset) {
-    final target = index + offset;
-    if (index < 0 ||
-        index >= lines.length ||
-        target < 0 ||
-        target >= lines.length) {
-      return false;
-    }
+    if (index < 0 || index >= lines.length) return false;
+    return moveLines([lines[index]], offset);
+  }
+
+  bool moveLines(Iterable<StoryLine> selected, int offset) {
     if (offset == 0) return false;
-    final line = lines.removeAt(index);
-    lines.insert(target, line);
-    line.mismatch = true;
-    line.proofread = false;
+    final selectedLines = <StoryLine>{
+      for (final line in selected)
+        if (lines.contains(line)) line,
+    };
+    if (selectedLines.isEmpty) return false;
+
+    final ordered = lines.where(selectedLines.contains).toList();
+    var moved = false;
+    if (offset < 0) {
+      for (final line in ordered) {
+        final index = lines.indexOf(line);
+        if (index > 0 && !selectedLines.contains(lines[index - 1])) {
+          lines.removeAt(index);
+          lines.insert(index - 1, line);
+          moved = true;
+        }
+      }
+    } else {
+      for (final line in ordered.reversed) {
+        final index = lines.indexOf(line);
+        if (index >= 0 &&
+            index + 1 < lines.length &&
+            !selectedLines.contains(lines[index + 1])) {
+          lines.removeAt(index);
+          lines.insert(index + 1, line);
+          moved = true;
+        }
+      }
+    }
+    if (!moved) return false;
+    for (final line in selectedLines) {
+      line.mismatch = true;
+      line.proofread = false;
+    }
     _reindexLines();
     return true;
   }

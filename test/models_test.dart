@@ -192,4 +192,42 @@ void main() {
     expect(script.lines.map((line) => line.sourceIndex), [0, 1, 2]);
     expect(script.moveLine(0, -1), isFalse);
   });
+
+  test('moves multiple selected events while preserving their order', () {
+    final script = ScriptDocument(
+      name: 'batch.json',
+      lines: [
+        StoryLine(
+          sourceIndex: 0,
+          kind: StoryLineKind.dialogue,
+          speaker: 'A',
+          sourceText: '一',
+        ),
+        StoryLine(
+          sourceIndex: 1,
+          kind: StoryLineKind.dialogue,
+          speaker: 'B',
+          sourceText: '二',
+        ),
+        StoryLine(
+          sourceIndex: 2,
+          kind: StoryLineKind.dialogue,
+          speaker: 'C',
+          sourceText: '三',
+        ),
+        StoryLine(
+          sourceIndex: 3,
+          kind: StoryLineKind.dialogue,
+          speaker: 'D',
+          sourceText: '四',
+        ),
+      ],
+    );
+
+    expect(script.moveLines([script.lines[1], script.lines[3]], 1), isTrue);
+    expect(script.lines.map((line) => line.speaker), ['A', 'C', 'B', 'D']);
+    expect(script.lines[2].mismatch, isTrue);
+    expect(script.lines[3].mismatch, isTrue);
+    expect(script.moveLines([script.lines[0]], -1), isFalse);
+  });
 }
