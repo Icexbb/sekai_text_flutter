@@ -259,6 +259,19 @@ class FileService {
     return DownloadedFile(name: safeName, path: path);
   }
 
+  static Future<DownloadedFile> saveGeneratedJson({
+    required String fileName,
+    required String content,
+  }) async {
+    final directory = await getApplicationDocumentsDirectory();
+    final downloadDirectory = Directory('${directory.path}/downloads');
+    await downloadDirectory.create(recursive: true);
+    final safeName = _safeFileName(fileName);
+    final file = File('${downloadDirectory.path}/$safeName');
+    await file.writeAsString(content, encoding: utf8, flush: true);
+    return DownloadedFile(name: safeName, path: file.path);
+  }
+
   static Future<void> _downloadToFile({
     required String url,
     required String partPath,
@@ -1046,6 +1059,20 @@ class VoiceAssetService {
   static String urlFor(String voiceId) {
     final clean = voiceId.trim();
     if (clean.isEmpty) throw const FormatException('语音 ID 为空');
+    if (clean.startsWith('systemvoice:')) {
+      final parts = clean.split(':');
+      if (parts.length != 4 ||
+          parts[1].isEmpty ||
+          parts[2].isEmpty ||
+          parts[3].isEmpty) {
+        throw const FormatException('系统语音 ID 格式无效');
+      }
+      return StoryDataSource.fromName(
+        parts[1] == StoryDataSource.harukiNeo.cacheKey
+            ? StoryDataSource.harukiNeo.name
+            : StoryDataSource.sekaiBest.name,
+      ).systemVoiceUrl(parts[2], parts[3]);
+    }
     final assetName = clean.endsWith('.mp3') ? clean : '$clean.mp3';
     return '$voiceBaseUrl/$assetName';
   }
@@ -1096,6 +1123,7 @@ class CatalogService {
     'actionSets',
     'areas',
     'character2ds',
+    'systemLive2ds',
   ];
 
   static Future<StoryCatalog> load({
@@ -1136,6 +1164,7 @@ class CatalogService {
       areas: values['areas.json'] ?? const [],
       character2ds: values['character2ds.json'] ?? const [],
       cardEpisodes: values['cardEpisodes.json'] ?? const [],
+      systemLive2ds: values['systemLive2ds.json'] ?? const [],
       source: selectedSource,
     );
   }

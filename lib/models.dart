@@ -697,7 +697,7 @@ class ScriptDocument {
   }
 }
 
-enum StoryCategory { main, event, eventCard, card, area, special }
+enum StoryCategory { main, event, eventCard, card, area, special, greet }
 
 extension StoryCategoryLabel on StoryCategory {
   String get label => switch (this) {
@@ -707,6 +707,7 @@ extension StoryCategoryLabel on StoryCategory {
     StoryCategory.card => '角色剧情',
     StoryCategory.area => '地图对话',
     StoryCategory.special => '特殊剧情',
+    StoryCategory.greet => '主界面语音',
   };
 }
 
@@ -721,6 +722,7 @@ class StoryDataSource {
     required this.eventStoryTemplate,
     required this.specialStoryTemplate,
     required this.unitStoryTemplate,
+    required this.systemVoiceTemplate,
   });
 
   final String name;
@@ -732,6 +734,7 @@ class StoryDataSource {
   final String eventStoryTemplate;
   final String specialStoryTemplate;
   final String unitStoryTemplate;
+  final String systemVoiceTemplate;
 
   static const sekaiBest = StoryDataSource(
     name: 'Sekai Best',
@@ -744,6 +747,7 @@ class StoryDataSource {
     eventStoryTemplate: 'event_story/{abName}/scenario/{scenarioId}.asset',
     specialStoryTemplate: 'scenario/special/{abName}/{scenarioId}.asset',
     unitStoryTemplate: 'scenario/unitstory/{abName}/{scenarioId}.asset',
+    systemVoiceTemplate: 'sound/systemvoice/{abName}/{voiceId}.mp3',
   );
 
   static const harukiNeo = StoryDataSource(
@@ -759,6 +763,7 @@ class StoryDataSource {
     specialStoryTemplate:
         'startapp/scenario/special/{abName}/{scenarioId}.json',
     unitStoryTemplate: 'startapp/scenario/unitstory/{abName}/{scenarioId}.json',
+    systemVoiceTemplate: 'startapp/sound/systemvoice/{abName}/{voiceId}.mp3',
   );
 
   static const presets = [sekaiBest, harukiNeo];
@@ -779,6 +784,9 @@ class StoryDataSource {
 
   String unitStoryUrl(String assetName, String scenarioId) =>
       _assetUrl(unitStoryTemplate, assetName, scenarioId);
+
+  String systemVoiceUrl(String assetName, String voiceId) =>
+      '$storageBaseUrl${systemVoiceTemplate.replaceAll('{abName}', assetName).replaceAll('{voiceId}', voiceId)}';
 
   static StoryDataSource fromName(String? name) => presets.firstWhere(
     (source) => source.name == name,
@@ -806,6 +814,8 @@ class StoryChapter {
     this.isNextGrade = false,
     this.archivePublishedAt = 0,
     this.releaseConditionId = 0,
+    this.generatedContent,
+    this.voiceId = '',
   });
 
   final String id;
@@ -823,6 +833,8 @@ class StoryChapter {
   final bool isNextGrade;
   final int archivePublishedAt;
   final int releaseConditionId;
+  final String? generatedContent;
+  final String voiceId;
 }
 
 class StoryCollection {
@@ -851,6 +863,7 @@ class StoryCatalog {
     this.eventCardStories = const [],
     this.initialCardStories = const [],
     this.areaStories = const [],
+    this.greetStories = const [],
     this.source = StoryDataSource.sekaiBest,
     required this.updatedAt,
   });
@@ -861,6 +874,7 @@ class StoryCatalog {
   final List<StoryCollection> eventCardStories;
   final List<StoryCollection> initialCardStories;
   final List<StoryCollection> areaStories;
+  final List<StoryCollection> greetStories;
   final StoryDataSource source;
   final DateTime updatedAt;
 
@@ -872,6 +886,7 @@ class StoryCatalog {
         StoryCategory.card => initialCardStories,
         StoryCategory.area => areaStories,
         StoryCategory.special => specialStories,
+        StoryCategory.greet => greetStories,
       };
 
   factory StoryCatalog.fromJson({
@@ -886,6 +901,7 @@ class StoryCatalog {
     List<dynamic> character2ds = const [],
     List<dynamic> cardEpisodes = const [],
     List<dynamic> worldBlooms = const [],
+    List<dynamic> systemLive2ds = const [],
     StoryDataSource source = StoryDataSource.sekaiBest,
   }) {
     final main = <StoryCollection>[];
@@ -1166,6 +1182,71 @@ class StoryCatalog {
     }
     areaChapters.sort((a, b) => _numericId(a.id).compareTo(_numericId(b.id)));
 
+    final greetingsByCharacter = <int, List<StoryChapter>>{};
+    for (var index = 0; index < systemLive2ds.length; index++) {
+      final item = systemLive2ds[index];
+      if (item is! Map) continue;
+      final row = Map<String, dynamic>.from(item);
+      final characterId = _canonicalCharacterId(_intValue(row['characterId']));
+      final serif = '${row['serif'] ?? ''}'.trim();
+      final voice = '${row['voice'] ?? ''}'.trim();
+      final assetName = '${row['assetbundleName'] ?? ''}'.trim();
+      if (characterId <= 0 || serif.isEmpty || voice.isEmpty) continue;
+      final rowId = _intValue(row['id']) > 0 ? _intValue(row['id']) : index + 1;
+      final encodedVoiceId = 'systemvoice:${source.cacheKey}:$assetName:$voice';
+      final content = jsonEncode({
+        'Snippets': [
+          {'Action': 1, 'ReferenceIndex': 0},
+        ],
+        'TalkData': [
+          {
+            'WindowDisplayName': characterLabel(characterId),
+            'Body': serif,
+            'Voices': [
+              {'VoiceId': encodedVoiceId},
+            ],
+            'WhenFinishCloseWindow': 0,
+          },
+        ],
+      });
+      final preview = serif.replaceAll(RegExp(r'\s+'), ' ');
+      final shortPreview = preview.length > 32
+          ? '${preview.substring(0, 32)}…'
+          : preview;
+      final publishedAt = _intValue(row['publishedAt']);
+      final chapter = StoryChapter(
+        id: 'greet:$characterId:$rowId',
+        title: '$voice · $shortPreview',
+        assetName: assetName,
+        scenarioId: voice,
+        url: '',
+        fileName: _storyFileName(
+          prefix: 'greet',
+          source: source,
+          assetName: '$characterId-$assetName',
+          scenarioId: '$rowId-$voice',
+        ),
+        characterIds: [characterId],
+        archivePublishedAt: publishedAt,
+        generatedContent: content,
+        voiceId: voice,
+      );
+      greetingsByCharacter.putIfAbsent(characterId, () => []).add(chapter);
+    }
+    final greetStories = [
+      for (final entry in greetingsByCharacter.entries)
+        StoryCollection(
+          id: 'greet:${entry.key}',
+          title: characterLabel(entry.key),
+          category: StoryCategory.greet,
+          characterIds: [entry.key],
+          chapters: entry.value
+            ..sort(
+              (a, b) => b.archivePublishedAt.compareTo(a.archivePublishedAt),
+            ),
+        ),
+    ]..sort((a, b) => _numericId(a.id).compareTo(_numericId(b.id)));
+
     return StoryCatalog(
       mainStories: main,
       eventStories: activity,
@@ -1181,6 +1262,7 @@ class StoryCatalog {
                 chapters: areaChapters,
               ),
             ],
+      greetStories: greetStories,
       specialStories: specialChapters.isEmpty
           ? const []
           : [

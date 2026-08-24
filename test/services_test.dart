@@ -34,6 +34,17 @@ void main() {
     );
   });
 
+  test('builds a system voice asset URL from a generated VoiceId', () {
+    expect(
+      VoiceAssetService.urlFor('systemvoice:sekai_best:01ichika:home_001'),
+      'https://storage.sekai.best/sekai-jp-assets/sound/systemvoice/01ichika/home_001.mp3',
+    );
+    expect(
+      VoiceAssetService.urlFor('systemvoice:haruki_neo:01ichika:home_001'),
+      'https://production-sekai-assets.neo.bot.haruki.seiunx.com/jp-assets/startapp/sound/systemvoice/01ichika/home_001.mp3',
+    );
+  });
+
   test('builds an optional character avatar URL from the canonical ID', () {
     const profile = CharacterProfile(
       id: 1,

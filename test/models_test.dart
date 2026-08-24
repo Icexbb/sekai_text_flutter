@@ -485,6 +485,41 @@ void main() {
     expect(StoryCatalog.characterLabel(6), '桐谷遥');
   });
 
+  test(
+    'generates translatable main screen voice scripts from SekaiTools data',
+    () {
+      final catalog = StoryCatalog.fromJson(
+        events: const [],
+        eventStories: const [],
+        unitStories: const [],
+        specialStories: const [],
+        systemLive2ds: [
+          {
+            'id': 10,
+            'characterId': 1,
+            'serif': 'おはよう\n一歌。',
+            'voice': 'home_001',
+            'assetbundleName': '01ichika',
+            'publishedAt': 200,
+          },
+        ],
+      );
+
+      expect(catalog.greetStories.single.title, '星乃一歌');
+      final chapter = catalog.greetStories.single.chapters.single;
+      expect(chapter.generatedContent, isNotNull);
+      expect(chapter.voiceId, 'home_001');
+      final script = ScriptDocument.fromJsonText(
+        chapter.fileName,
+        chapter.generatedContent!,
+      );
+      expect(script.lines.single.sourceText, 'おはよう\n一歌。');
+      expect(script.lines.single.voiceIds, [
+        'systemvoice:sekai_best:01ichika:home_001',
+      ]);
+    },
+  );
+
   test('uses source-specific special story asset bundle rules', () {
     final best = StoryCatalog.fromJson(
       events: const [],

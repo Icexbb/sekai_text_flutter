@@ -2710,6 +2710,10 @@ class _DownloadPageState extends State<DownloadPage> {
       setState(() => _message = '当前目录没有可下载的章节');
       return;
     }
+    if (chapter.generatedContent != null) {
+      await _downloadGeneratedChapter(chapter, openScript: true);
+      return;
+    }
     final task = await _taskFor(
       url: chapter.url,
       fileName: chapter.fileName,
@@ -2723,10 +2727,66 @@ class _DownloadPageState extends State<DownloadPage> {
     );
   }
 
+  Future<void> _downloadGeneratedChapter(
+    StoryChapter chapter, {
+    required bool openScript,
+  }) async {
+    final content = chapter.generatedContent;
+    if (content == null) return;
+    if (!mounted || _downloading) return;
+    setState(() {
+      _downloading = true;
+      _downloadProgress = null;
+      _message = '正在生成：${chapter.title}';
+    });
+    try {
+      final downloaded = await FileService.saveGeneratedJson(
+        fileName: chapter.fileName,
+        content: content,
+      );
+      await _refreshFiles();
+      if (openScript && mounted) {
+        widget.onScriptDownloaded(
+          ScriptDocument.fromJsonText(downloaded.name, content),
+        );
+      }
+      if (mounted) setState(() => _message = '已生成并打开：${chapter.title}');
+    } catch (error) {
+      if (mounted) setState(() => _message = '生成失败：$error');
+    } finally {
+      if (mounted) {
+        setState(() {
+          _downloading = false;
+          _downloadProgress = null;
+        });
+      }
+    }
+  }
+
   Future<void> _downloadAllChapters() async {
     final collection = _selectedCollection;
     if (collection == null || collection.chapters.isEmpty) {
       setState(() => _message = '当前故事没有可下载章节');
+      return;
+    }
+    if (_chaptersFor(collection)
+        .every((chapter) => chapter.generatedContent != null)) {
+      var generated = 0;
+      for (final chapter in _chaptersFor(collection)) {
+        final content = chapter.generatedContent;
+        if (content == null) continue;
+        try {
+          await FileService.saveGeneratedJson(
+            fileName: chapter.fileName,
+            content: content,
+          );
+          generated++;
+        } catch (_) {
+          // The final status message reports the successfully generated files.
+        }
+      }
+      await _refreshFiles();
+      if (mounted) setState(() => _message = '已生成 $generated 个主界面语音剧本');
       return;
     }
     final existing = await DownloadTaskService.list();
@@ -3001,6 +3061,7 @@ class _DownloadPageState extends State<DownloadPage> {
       if (chapter.scriptId.isNotEmpty) '脚本 ${chapter.scriptId}',
       if (chapter.isNextGrade) '后续年级',
       if (chapter.releaseConditionId > 0) '解锁条件 ${chapter.releaseConditionId}',
+      if (chapter.voiceId.isNotEmpty) '语音 ${chapter.voiceId}',
     ];
     if (details.isEmpty) return const SizedBox.shrink();
     return Padding(
