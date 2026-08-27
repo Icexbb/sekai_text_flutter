@@ -67,7 +67,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: EditorPage(script: script, onScriptChanged: (_) {}),
+          body: EditorPage(script: script, onScriptChanged: (_) async {}),
         ),
       ),
     );
@@ -125,7 +125,7 @@ void main() {
                 Expanded(
                   child: EditorPage(
                     script: currentScript,
-                    onScriptChanged: (_) {},
+                    onScriptChanged: (_) async {},
                   ),
                 ),
               ],
@@ -175,7 +175,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: EditorPage(script: script, onScriptChanged: (_) {}),
+          body: EditorPage(script: script, onScriptChanged: (_) async {}),
         ),
       ),
     );

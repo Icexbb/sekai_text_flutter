@@ -168,8 +168,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     super.dispose();
   }
 
-  void _setScript(ScriptDocument script) {
-    _persistCurrentProjectBeforeSwitch();
+  Future<void> _setScript(ScriptDocument script) async {
+    await _persistCurrentProjectBeforeSwitch();
+    if (!mounted) return;
     final project = ProjectSnapshot.create(script);
     setState(() {
       _script = script;
@@ -180,11 +181,11 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     unawaited(_queueProjectSave(project));
   }
 
-  void _persistCurrentProjectBeforeSwitch() {
+  Future<void> _persistCurrentProjectBeforeSwitch() async {
     _saveTimer?.cancel();
     _saveTimer = null;
     final project = _project;
-    if (project != null) unawaited(_queueProjectSave(project));
+    if (project != null) await _queueProjectSave(project);
   }
 
   Future<void> _initializeIncomingFiles() async {
@@ -210,7 +211,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       if (decoded is Map &&
           (decoded['TalkData'] is List || decoded['Snippets'] is List)) {
         final script = ScriptDocument.fromJsonText(picked.name, picked.content);
-        _setScript(script);
+        await _setScript(script);
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text('已从系统文件打开 ${script.lines.length} 个剧本事件')),
@@ -360,8 +361,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     }
   }
 
-  void _openProject(ProjectSnapshot project) {
-    _persistCurrentProjectBeforeSwitch();
+  Future<void> _openProject(ProjectSnapshot project) async {
+    await _persistCurrentProjectBeforeSwitch();
+    if (!mounted) return;
     setState(() {
       _project = project;
       _script = project.script;
@@ -470,7 +472,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       );
       if (!mounted || confirmed != true) return;
     }
-    _persistCurrentProjectBeforeSwitch();
+    await _persistCurrentProjectBeforeSwitch();
     await _queueProjectSave(project);
     if (!mounted) return;
     setState(() {
@@ -601,7 +603,7 @@ class HomePage extends StatelessWidget {
   final ScriptDocument? script;
   final int refreshToken;
   final VoidCallback onOpenEditor;
-  final ValueChanged<ProjectSnapshot> onOpenProject;
+  final Future<void> Function(ProjectSnapshot) onOpenProject;
   final Future<void> Function(ProjectSnapshot) onDeleteProject;
   final Future<void> Function() onImportProject;
   final Future<void> Function(ProjectSnapshot) onExportProject;
@@ -722,7 +724,7 @@ class HomePage extends StatelessWidget {
                         subtitle: Text(
                           '${project.script.lines.length} 个事件 · ${_formatProjectDate(project.updatedAt)}',
                         ),
-                        onTap: () => onOpenProject(project),
+                        onTap: () => unawaited(onOpenProject(project)),
                         trailing: PopupMenuButton<String>(
                           onSelected: (value) {
                             if (value == 'delete') {
@@ -858,7 +860,7 @@ class EditorPage extends StatefulWidget {
   });
 
   final ScriptDocument? script;
-  final ValueChanged<ScriptDocument> onScriptChanged;
+  final Future<void> Function(ScriptDocument) onScriptChanged;
   final ValueChanged<ScriptDocument>? onEdited;
   final double initialScrollOffset;
   final ValueChanged<double>? onScrollChanged;
@@ -977,7 +979,7 @@ class _EditorPageState extends State<EditorPage> {
       if (!mounted || picked == null) return;
       final script = ScriptDocument.fromJsonText(picked.name, picked.content);
       if (!mounted) return;
-      widget.onScriptChanged(script);
+      await widget.onScriptChanged(script);
       setState(() => _message = '已加载 ${script.lines.length} 个剧本事件');
     } catch (error) {
       if (mounted) setState(() => _message = '读取剧本失败：$error');
@@ -2512,7 +2514,7 @@ class DownloadPage extends StatefulWidget {
     super.key,
   });
 
-  final ValueChanged<ScriptDocument> onScriptDownloaded;
+  final Future<void> Function(ScriptDocument) onScriptDownloaded;
   final Future<void> Function(DownloadedFile file, bool reference)
   onDownloadedTranslation;
 
@@ -2862,7 +2864,7 @@ class _DownloadPageState extends State<DownloadPage> {
       );
       await _refreshFiles();
       if (openScript && mounted) {
-        widget.onScriptDownloaded(
+        await widget.onScriptDownloaded(
           ScriptDocument.fromJsonText(downloaded.name, content),
         );
       }
@@ -2988,7 +2990,7 @@ class _DownloadPageState extends State<DownloadPage> {
         final content = await File(downloaded.path).readAsString();
         if (!mounted) return;
         final script = ScriptDocument.fromJsonText(downloaded.name, content);
-        widget.onScriptDownloaded(script);
+        await widget.onScriptDownloaded(script);
       }
       if (mounted) setState(() => _message = successMessage);
     } catch (error) {
@@ -3494,7 +3496,7 @@ class _DownloadPageState extends State<DownloadPage> {
       final content = await File(downloaded.path).readAsString();
       if (!mounted) return;
       final script = ScriptDocument.fromJsonText(downloaded.name, content);
-      widget.onScriptDownloaded(script);
+      await widget.onScriptDownloaded(script);
       if (mounted) setState(() => _message = '已打开 ${downloaded.name}');
     } catch (error) {
       if (mounted) setState(() => _message = '该文件不是可识别的剧本 JSON：$error');
