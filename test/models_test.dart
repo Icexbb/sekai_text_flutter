@@ -1176,36 +1176,4 @@ void main() {
     );
     expect(validateLine(scene).isValid, isTrue);
   });
-
-  test('moves one event to a drag-and-drop target and resets review state', () {
-    final first = StoryLine(
-      sourceIndex: 0,
-      kind: StoryLineKind.dialogue,
-      speaker: 'A',
-      sourceText: '一',
-    );
-    final second = StoryLine(
-      sourceIndex: 1,
-      kind: StoryLineKind.dialogue,
-      speaker: 'B',
-      sourceText: '二',
-      proofread: true,
-    );
-    final third = StoryLine(
-      sourceIndex: 2,
-      kind: StoryLineKind.dialogue,
-      speaker: 'C',
-      sourceText: '三',
-    );
-    final script = ScriptDocument(
-      name: 'drag.json',
-      lines: [first, second, third],
-    );
-
-    expect(script.moveLineTo(2, 0), isTrue);
-    expect(script.lines.map((line) => line.speaker), ['C', 'A', 'B']);
-    expect(third.mismatch, isTrue);
-    expect(third.proofread, isFalse);
-    expect(script.moveLineTo(0, 0), isFalse);
-  });
 }

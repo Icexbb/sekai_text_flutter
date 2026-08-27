@@ -1534,19 +1534,6 @@ class _EditorPageState extends State<EditorPage> {
     setState(() => _message = offset < 0 ? '已上移当前事件' : '已下移当前事件');
   }
 
-  void _reorderLine(int oldIndex, int newIndex, List<StoryLine> visible) {
-    final script = widget.script;
-    if (script == null || oldIndex == newIndex) return;
-    final line = visible[oldIndex];
-    final from = script.lines.indexOf(line);
-    _recordHistory();
-    if (!script.moveLineTo(from, newIndex)) return;
-    _lineKeys.clear();
-    _focusedSourceIndex = line.sourceIndex;
-    widget.onEdited?.call(script);
-    setState(() => _message = '已拖拽调整事件顺序，当前行需要重新校对');
-  }
-
   Future<void> _showBatchReorder(ScriptDocument script) async {
     final selected = <StoryLine>{};
     await showDialog<void>(
@@ -1683,14 +1670,6 @@ class _EditorPageState extends State<EditorPage> {
         (script?.translationExtras.length ?? 0);
     final proofreadCount =
         script?.lines.where((line) => line.proofread).length ?? 0;
-    final canDrag =
-        _editorMode == _EditorMode.translate &&
-        _search.trim().isEmpty &&
-        !_onlyDiff &&
-        !_onlyProblems &&
-        !_onlyUntranslated &&
-        !_sceneOnly &&
-        _speakerFilter == null;
     Widget buildLine(BuildContext context, int index) {
       final line = visible[index];
       final key = _lineKeys.putIfAbsent(line.sourceIndex, GlobalKey.new);
@@ -1699,18 +1678,6 @@ class _EditorPageState extends State<EditorPage> {
         child: _EditorLineCard(
           key: ValueKey('${script?.name}-${line.sourceIndex}'),
           line: line,
-          dragHandle: canDrag
-              ? ReorderableDragStartListener(
-                  index: index,
-                  child: const Tooltip(
-                    message: '拖拽调整事件顺序',
-                    child: Padding(
-                      padding: EdgeInsets.all(8),
-                      child: Icon(Icons.drag_handle),
-                    ),
-                  ),
-                )
-              : const SizedBox.shrink(),
           character:
               _characterDirectory?.findBySpeaker(line.speaker) ??
               _characterDirectory?.findByCharacter2dId(line.character2dId),
@@ -2024,16 +1991,6 @@ class _EditorPageState extends State<EditorPage> {
           Expanded(
             child: visible.isEmpty
                 ? const Center(child: Text('没有匹配的行'))
-                : canDrag
-                ? ReorderableListView.builder(
-                    buildDefaultDragHandles: false,
-                    scrollController: _scrollController,
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-                    itemCount: visible.length,
-                    onReorderItem: (oldIndex, newIndex) =>
-                        _reorderLine(oldIndex, newIndex, visible),
-                    itemBuilder: buildLine,
-                  )
                 : ListView.builder(
                     controller: _scrollController,
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
@@ -2156,7 +2113,6 @@ class _CharacterAvatar extends StatelessWidget {
 class _EditorLineCard extends StatefulWidget {
   const _EditorLineCard({
     required this.line,
-    required this.dragHandle,
     required this.character,
     required this.onChanged,
     required this.isFocused,
@@ -2172,7 +2128,6 @@ class _EditorLineCard extends StatefulWidget {
   });
 
   final StoryLine line;
-  final Widget dragHandle;
   final CharacterProfile? character;
   final VoidCallback onChanged;
   final bool isFocused;
@@ -2331,7 +2286,6 @@ class _EditorLineCardState extends State<_EditorLineCard> {
                     avatar: Icon(Icons.add, size: 16),
                     label: Text('新增'),
                   ),
-                widget.dragHandle,
                 PopupMenuButton<String>(
                   tooltip: '事件操作',
                   onSelected: (value) {

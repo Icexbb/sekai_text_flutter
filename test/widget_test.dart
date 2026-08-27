@@ -75,56 +75,13 @@ void main() {
 
     expect(find.text('待翻译原文'), findsOneWidget);
     expect(find.text('已翻译原文'), findsOneWidget);
+    expect(find.byType(ReorderableListView), findsNothing);
+    expect(find.byIcon(Icons.drag_handle), findsNothing);
     await tester.tap(find.text('只看未翻译'));
     await tester.pump();
 
     expect(find.text('待翻译原文'), findsOneWidget);
     expect(find.text('已翻译原文'), findsNothing);
-  });
-
-  testWidgets('shows an explicit drag handle in translation mode', (
-    tester,
-  ) async {
-    addTearDown(tester.view.reset);
-    tester.view
-      ..physicalSize = const Size(1200, 2000)
-      ..devicePixelRatio = 1;
-    final script = ScriptDocument(
-      name: 'drag-handle.json',
-      lines: [
-        StoryLine(
-          sourceIndex: 0,
-          kind: StoryLineKind.dialogue,
-          speaker: '一歌',
-          sourceText: '第一句',
-        ),
-        StoryLine(
-          sourceIndex: 1,
-          kind: StoryLineKind.dialogue,
-          speaker: '咲希',
-          sourceText: '第二句',
-        ),
-      ],
-    );
-
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: EditorPage(script: script, onScriptChanged: (_) async {}),
-        ),
-      ),
-    );
-    await tester.pump();
-
-    expect(find.byType(ReorderableListView), findsOneWidget);
-    expect(find.byIcon(Icons.drag_handle), findsNWidgets(2));
-
-    await tester.drag(
-      find.byIcon(Icons.drag_handle).last,
-      const Offset(0, -600),
-    );
-    await tester.pumpAndSettle();
-    expect(script.lines.map((line) => line.speaker), ['咲希', '一歌']);
   });
 
   testWidgets('resets editor filters when switching scripts', (tester) async {
