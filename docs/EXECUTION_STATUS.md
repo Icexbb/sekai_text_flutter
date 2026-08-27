@@ -12,6 +12,7 @@
 - [x] 按 SekaiTools 组织 GameScript JSON、`Snippets`、`TalkData`、角色/场景/效果元数据。
 - [x] 实现 `.asset`/JSON 剧本加载、事件顺序还原和 UTF-8/BOM 处理。
 - [x] 实现 PRSK/SekaiTools 角色名译文格式、`\N` 分行导入导出和严格事件对齐。
+- [x] 译文和校对文本导入统一去除 UTF-8 BOM，避免首行角色名错位，提交 `ca717e7`。
 - [x] 实现翻译、校对、合意三种工作模式以及缺失、多余、错位、文本差异和确认状态。
 - [x] 实现逐行编辑、分行增删、事件新增/删除/合并/移动、批量重排、撤销/重做。
 - [x] 实现搜索、上下匹配、问题跳转、未翻译/问题/场景/角色筛选、统计、批量替换和标点规范化。
@@ -34,7 +35,7 @@
 ## 当前已验证项
 
 - [x] `flutter analyze --no-pub` 通过。
-- [x] `flutter test --no-pub` 通过，当前 60 项测试。
+- [x] `flutter test --no-pub` 通过，当前 61 项测试。
 - [x] `dart format --output=none --set-exit-if-changed lib test tooling` 通过。
 - [x] `dart tooling/check_platform_contracts.dart` 通过。
 - [x] `dart tooling/check_version.dart` 通过，版本 `1.0.0+1`。
@@ -85,3 +86,4 @@
 - `2026-08-27`：按最新编辑器代码重建 Android Release AAB 成功，产物 56,497,228 字节；正式签名和真机验收仍待目标环境。
 - `2026-08-27`：修复切换剧本、最近项目或导入快照时自动保存窗口内可能丢失当前编辑的问题；新增保存队列回归测试，测试增至 60 项，Android Debug/AAB 均重建通过，提交 `ed4df00`。
 - `2026-08-27`：将项目切换回调改为可等待 Future，切换动作会等待旧项目保存完成；最新 Android Debug/AAB 构建通过，x86_64 分包在模拟器保留数据更新安装并启动成功，提交 `8997ac3`。
+- `2026-08-27`：修复译文和校对文本首行 UTF-8 BOM 导致角色名错位的问题，新增回归测试，测试增至 61 项，提交 `ca717e7`。

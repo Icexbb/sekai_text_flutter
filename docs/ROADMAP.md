@@ -12,7 +12,7 @@
 
 ## 2. 当前状态
 
-当前代码基线提交：`8997ac3 fix(project): 等待切换前保存完成`
+当前代码基线提交：`ca717e7 fix(subtitle): 处理译文文本 UTF-8 BOM`
 
 执行项状态明细：[`docs/EXECUTION_STATUS.md`](EXECUTION_STATUS.md)。每完成一个模块或验收状态变化时同步更新。
 
@@ -23,6 +23,7 @@
 - 角色、场景和 `Snippets` 顺序还原
 - 保留 SekaiTools GameScript 的窗口名、结束标记、角色/2D 角色标识、震动和地点效果元数据
 - 翻译文本导入与 UTF-8 导出
+- 译文和校对文本首行 UTF-8 BOM 兼容
 - 逐行翻译编辑
 - 校对参考文件导入和差异筛选
 - 空译文、标点、长度等基础检查
