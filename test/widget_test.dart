@@ -151,4 +151,45 @@ void main() {
       isFalse,
     );
   });
+
+  testWidgets('refreshes an edited line after undo restores the model', (
+    tester,
+  ) async {
+    addTearDown(tester.view.reset);
+    tester.view
+      ..physicalSize = const Size(1200, 2000)
+      ..devicePixelRatio = 1;
+    final script = ScriptDocument(
+      name: 'controlled-editor.json',
+      lines: [
+        StoryLine(
+          sourceIndex: 0,
+          kind: StoryLineKind.dialogue,
+          speaker: '一歌',
+          sourceText: '原文',
+          translation: '旧译文。',
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: EditorPage(script: script, onScriptChanged: (_) {}),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final translationField = find.byType(TextFormField).last;
+    await tester.tap(translationField);
+    await tester.enterText(translationField, '新译文。');
+    await tester.pump();
+    expect(find.text('新译文。'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('撤销'));
+    await tester.pump();
+    expect(find.text('旧译文。'), findsOneWidget);
+    expect(script.lines.single.translation, '旧译文。');
+  });
 }

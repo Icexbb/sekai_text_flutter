@@ -2168,6 +2168,7 @@ class _EditorLineCard extends StatefulWidget {
 
 class _EditorLineCardState extends State<_EditorLineCard> {
   late final TextEditingController _speakerController;
+  final _translationControllers = <TextEditingController>[];
 
   @override
   void initState() {
@@ -2192,7 +2193,28 @@ class _EditorLineCardState extends State<_EditorLineCard> {
   @override
   void dispose() {
     _speakerController.dispose();
+    for (final controller in _translationControllers) {
+      controller.dispose();
+    }
     super.dispose();
+  }
+
+  void _syncTranslationControllers(List<String> parts) {
+    while (_translationControllers.length < parts.length) {
+      final index = _translationControllers.length;
+      _translationControllers.add(TextEditingController(text: parts[index]));
+    }
+    for (var index = 0; index < parts.length; index++) {
+      final controller = _translationControllers[index];
+      if (controller.text == parts[index]) continue;
+      controller.value = TextEditingValue(
+        text: parts[index],
+        selection: TextSelection.collapsed(offset: parts[index].length),
+      );
+    }
+    while (_translationControllers.length > parts.length) {
+      _translationControllers.removeLast().dispose();
+    }
   }
 
   @override
@@ -2222,6 +2244,7 @@ class _EditorLineCardState extends State<_EditorLineCard> {
     final partCount = sourceParts.length > translationParts.length
         ? sourceParts.length
         : translationParts.length;
+    _syncTranslationControllers(translationParts);
 
     void updateParts(List<String> parts) {
       line.setTranslationParts(parts);
@@ -2392,12 +2415,8 @@ class _EditorLineCardState extends State<_EditorLineCard> {
                           ),
                           const SizedBox(height: 5),
                           TextFormField(
-                            key: ValueKey(
-                              '${line.sourceIndex}-$index-${line.sourceText}',
-                            ),
-                            initialValue: index < translationParts.length
-                                ? translationParts[index]
-                                : '',
+                            key: ValueKey('${line.sourceIndex}-$index'),
+                            controller: _translationControllers[index],
                             minLines: 1,
                             maxLines: 4,
                             onTap: onEditStart,
@@ -3668,10 +3687,7 @@ class _DownloadPageState extends State<DownloadPage> {
                     value: 'reference',
                     child: Text('加载为校对文件'),
                   ),
-                  PopupMenuItem<String>(
-                    value: 'delete',
-                    child: Text('删除下载文件'),
-                  ),
+                  PopupMenuItem<String>(value: 'delete', child: Text('删除下载文件')),
                 ],
               ),
               onTap: () => _openDownloaded(file),
