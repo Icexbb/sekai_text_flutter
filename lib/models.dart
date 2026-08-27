@@ -973,8 +973,13 @@ class StoryCatalog {
     final eventMetadata = <String, Map<String, dynamic>>{
       for (final event in _mapList(events)) '${event['id']}': event,
     };
-    final eventStoriesById = <String, Map<String, dynamic>>{
-      for (final story in _mapList(eventStories)) '${story['id']}': story,
+    final eventStoriesByEventId = <String, Map<String, dynamic>>{
+      for (final story in _mapList(eventStories))
+        '${story['eventId'] ?? story['id']}': story,
+    };
+    final eventStoryIdsByEventId = <String, int>{
+      for (final story in _mapList(eventStories))
+        '${story['eventId'] ?? story['id']}': _intValue(story['id']),
     };
     final worldBloomCharactersByEvent = <String, List<int>>{};
     for (final chapter in _mapList(worldBlooms)) {
@@ -995,7 +1000,7 @@ class StoryCatalog {
     final activity = <StoryCollection>[];
     for (final entry in eventMetadata.entries) {
       final metadata = entry.value;
-      final story = eventStoriesById[entry.key];
+      final story = eventStoriesByEventId[entry.key];
       final assetName =
           '${story?['assetbundleName'] ?? story?['assetBundleName'] ?? metadata['assetbundleName'] ?? metadata['assetBundleName'] ?? ''}';
       final eventType = '${metadata['eventType'] ?? ''}'.trim();
@@ -1014,7 +1019,7 @@ class StoryCatalog {
         chapters.add(
           _chapter(
             id: 'event:$assetName:$scenarioId',
-            title: '${episode['title'] ?? scenarioId}',
+            title: _episodeTitle(episode, scenarioId),
             assetName: assetName,
             scenarioId: scenarioId,
             url: source.eventStoryUrl(assetName, scenarioId),
@@ -1037,7 +1042,29 @@ class StoryCatalog {
         );
       }
     }
-    activity.sort((a, b) => _numericId(b.id).compareTo(_numericId(a.id)));
+    int activitySortKey(StoryCollection collection) {
+      final eventId = _numericId(collection.id);
+      return eventStoryIdsByEventId['$eventId'] ?? eventId;
+    }
+
+    activity.sort((a, b) => activitySortKey(a).compareTo(activitySortKey(b)));
+    for (var index = 0; index < activity.length; index++) {
+      final collection = activity[index];
+      final eventId = _numericId(collection.id);
+      final indexLabel = '# ${index + 1}';
+      final eventIdLabel = eventId > 0 && eventId != index + 1
+          ? ' · 活动 ID $eventId'
+          : '';
+      activity[index] = StoryCollection(
+        id: collection.id,
+        title: '$indexLabel$eventIdLabel · ${collection.title}',
+        category: collection.category,
+        chapters: collection.chapters,
+        characterIds: collection.characterIds,
+        eventType: collection.eventType,
+      );
+    }
+    activity.sort((a, b) => activitySortKey(b).compareTo(activitySortKey(a)));
 
     final specialCollections = <StoryCollection>[];
     for (final story in _mapList(specialStories)) {
@@ -1103,7 +1130,7 @@ class StoryCatalog {
         characterStories.add(
           StoryCollection(
             id: 'character:$cardId',
-            title: _cardStoryTitle(card),
+            title: _cardStoryTitle(card, characterId),
             category: StoryCategory.character,
             characterIds: [characterId],
             chapters: chapters,
@@ -1413,7 +1440,7 @@ class StoryCatalog {
     );
   }
 
-  static String _cardStoryTitle(Map<String, dynamic> card) {
+  static String _cardStoryTitle(Map<String, dynamic> card, int characterId) {
     final cardId = '${card['id'] ?? ''}'.trim();
     final rarity = switch ('${card['cardRarityType'] ?? ''}') {
       'rarity_1' => '★ 1',
@@ -1425,11 +1452,18 @@ class StoryCatalog {
     };
     final prefix = '${card['prefix'] ?? ''}'.trim();
     return [
+      characterLabel(characterId),
       if (cardId.isNotEmpty) '# $cardId',
       if (rarity.isNotEmpty && prefix.isNotEmpty) '$rarity - $prefix',
       if (rarity.isNotEmpty && prefix.isEmpty) rarity,
       if (rarity.isEmpty && prefix.isNotEmpty) prefix,
     ].join(' · ');
+  }
+
+  static String _episodeTitle(Map<String, dynamic> episode, String fallback) {
+    final title = '${episode['title'] ?? fallback}'.trim();
+    final episodeNo = _intValue(episode['episodeNo']);
+    return episodeNo > 0 ? '第 $episodeNo 话 · $title' : title;
   }
 
   static List<StoryChapter> _cardChapters({

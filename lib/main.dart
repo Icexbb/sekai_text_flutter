@@ -3056,7 +3056,11 @@ class _DownloadPageState extends State<DownloadPage> {
                   child: DropdownButtonFormField<int>(
                     initialValue: characterValue,
                     isExpanded: true,
-                    decoration: const InputDecoration(labelText: '角色'),
+                    decoration: InputDecoration(
+                      labelText: _category == StoryCategory.character
+                          ? '角色名'
+                          : '角色',
+                    ),
                     items: [
                       const DropdownMenuItem<int>(
                         value: 0,

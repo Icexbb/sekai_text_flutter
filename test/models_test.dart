@@ -237,9 +237,10 @@ void main() {
       ],
       eventStories: [
         {
-          'id': 7,
+          'id': 70,
+          'eventId': 7,
           'eventStoryEpisodes': [
-            {'title': '第一话', 'scenarioId': 'event_story_01'},
+            {'title': '第一话', 'episodeNo': 1, 'scenarioId': 'event_story_01'},
           ],
         },
       ],
@@ -304,6 +305,8 @@ void main() {
     );
 
     expect(catalog.mainStories.single.title, 'Leo/need');
+    expect(catalog.eventStories.single.title, '# 1 · 活动 ID 7 · 测试活动');
+    expect(catalog.eventStories.single.chapters.single.title, '第 1 话 · 第一话');
     expect(
       catalog.eventStories.single.chapters.single.url,
       contains('/event_007/scenario/event_story_01.asset'),
@@ -530,7 +533,7 @@ void main() {
       1,
       2,
     ]);
-    expect(catalog.characterStories.first.title, '# 101');
+    expect(catalog.characterStories.first.title, '星乃一歌 · # 101');
     expect(StoryCategory.character.label, '角色剧情');
     expect(StoryCatalog.characterLabel(6), '桐谷遥');
   });
