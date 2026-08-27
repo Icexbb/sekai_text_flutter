@@ -697,29 +697,26 @@ class ScriptDocument {
   }
 }
 
-enum StoryCategory {
-  main,
-  event,
-  eventCard,
-  card,
-  specialCard,
-  area,
-  special,
-  greet,
-}
+enum StoryCategory { main, event, special, character, area, greet }
 
 extension StoryCategoryLabel on StoryCategory {
   String get label => switch (this) {
     StoryCategory.main => '主线剧情',
     StoryCategory.event => '活动剧情',
-    StoryCategory.eventCard => '活动卡面',
-    StoryCategory.card => '初始卡面',
-    StoryCategory.specialCard => '特殊卡面',
-    StoryCategory.area => '地图对话',
     StoryCategory.special => '特殊剧情',
+    StoryCategory.character => '角色剧情',
+    StoryCategory.area => '地图对话',
     StoryCategory.greet => '主界面语音',
   };
 }
+
+const storyDirectoryCategories = <StoryCategory>[
+  StoryCategory.main,
+  StoryCategory.event,
+  StoryCategory.special,
+  StoryCategory.character,
+  StoryCategory.area,
+];
 
 class StoryDataSource {
   const StoryDataSource({
@@ -888,9 +885,7 @@ class StoryCatalog {
     required this.mainStories,
     required this.eventStories,
     required this.specialStories,
-    this.eventCardStories = const [],
-    this.initialCardStories = const [],
-    this.specialCardStories = const [],
+    this.characterStories = const [],
     this.areaStories = const [],
     this.greetStories = const [],
     this.greetTimeStories = const [],
@@ -901,9 +896,7 @@ class StoryCatalog {
   final List<StoryCollection> mainStories;
   final List<StoryCollection> eventStories;
   final List<StoryCollection> specialStories;
-  final List<StoryCollection> eventCardStories;
-  final List<StoryCollection> initialCardStories;
-  final List<StoryCollection> specialCardStories;
+  final List<StoryCollection> characterStories;
   final List<StoryCollection> areaStories;
   final List<StoryCollection> greetStories;
   final List<StoryCollection> greetTimeStories;
@@ -914,11 +907,9 @@ class StoryCatalog {
       switch (category) {
         StoryCategory.main => mainStories,
         StoryCategory.event => eventStories,
-        StoryCategory.eventCard => eventCardStories,
-        StoryCategory.card => initialCardStories,
-        StoryCategory.specialCard => specialCardStories,
-        StoryCategory.area => areaStories,
         StoryCategory.special => specialStories,
+        StoryCategory.character => characterStories,
+        StoryCategory.area => areaStories,
         StoryCategory.greet => greetStories,
       };
 
@@ -931,7 +922,6 @@ class StoryCatalog {
     required List<dynamic> unitStories,
     required List<dynamic> specialStories,
     List<dynamic> cards = const [],
-    List<dynamic> eventCards = const [],
     List<dynamic> actionSets = const [],
     List<dynamic> areas = const [],
     List<dynamic> character2ds = const [],
@@ -1049,9 +1039,11 @@ class StoryCatalog {
     }
     activity.sort((a, b) => _numericId(b.id).compareTo(_numericId(a.id)));
 
-    final specialChapters = <StoryChapter>[];
+    final specialCollections = <StoryCollection>[];
     for (final story in _mapList(specialStories)) {
       final parentAssetName = '${story['assetbundleName'] ?? ''}';
+      final title = '${story['title'] ?? parentAssetName}'.trim();
+      final chapters = <StoryChapter>[];
       for (final episode in _mapList(story['episodes'])) {
         final scenarioId = '${episode['scenarioId'] ?? ''}';
         final episodeAssetName = '${episode['assetbundleName'] ?? ''}'.trim();
@@ -1059,7 +1051,7 @@ class StoryCatalog {
             ? parentAssetName
             : (episodeAssetName.isEmpty ? parentAssetName : episodeAssetName);
         if (scenarioId.isEmpty || assetName.isEmpty) continue;
-        specialChapters.add(
+        chapters.add(
           _chapter(
             id: 'special:$assetName:$scenarioId',
             title: '${episode['title'] ?? scenarioId}',
@@ -1071,11 +1063,22 @@ class StoryCatalog {
           ),
         );
       }
+      if (chapters.isNotEmpty) {
+        final storyId = '${story['id'] ?? parentAssetName}'.trim();
+        specialCollections.add(
+          StoryCollection(
+            id: 'special:$storyId',
+            title: title.isEmpty ? storyId : title,
+            category: StoryCategory.special,
+            chapters: chapters,
+          ),
+        );
+      }
     }
+    specialCollections.sort(
+      (a, b) => _numericId(a.id).compareTo(_numericId(b.id)),
+    );
 
-    final cardsById = <String, Map<String, dynamic>>{
-      for (final card in _mapList(cards)) '${card['id']}': card,
-    };
     final episodesByCardId = <String, List<Map<String, dynamic>>>{};
     for (final episode in _mapList(cardEpisodes)) {
       final cardId = '${episode['cardId'] ?? ''}';
@@ -1083,104 +1086,10 @@ class StoryCatalog {
         episodesByCardId.putIfAbsent(cardId, () => []).add(episode);
       }
     }
-    final cardsByEvent = <String, List<Map<String, dynamic>>>{};
-    for (final link in _mapList(eventCards)) {
-      final eventId = '${link['eventId'] ?? ''}';
-      final cardId = '${link['cardId'] ?? ''}';
-      final card = cardsById[cardId];
-      if (eventId.isNotEmpty && card != null) {
-        cardsByEvent.putIfAbsent(eventId, () => []).add(card);
-      }
-    }
-    final eventCardStories = <StoryCollection>[];
-    for (final entry in cardsByEvent.entries) {
-      final metadata = eventMetadata[entry.key];
-      final chapters = <StoryChapter>[];
-      for (final card in entry.value) {
-        chapters.addAll(
-          _cardChapters(
-            card: card,
-            prefix: 'eventCard_${entry.key}',
-            episodes: episodesByCardId['${card['id']}'],
-            source: source,
-          ),
-        );
-      }
-      if (chapters.isNotEmpty) {
-        eventCardStories.add(
-          StoryCollection(
-            id: 'eventCard:${entry.key}',
-            title: '${metadata?['name'] ?? '活动 ${entry.key}'}',
-            category: StoryCategory.eventCard,
-            chapters: chapters,
-          ),
-        );
-      }
-    }
-    eventCardStories.sort(
-      (a, b) => _numericId(b.id).compareTo(_numericId(a.id)),
-    );
-
-    final eventCardIds = <String>{
-      for (final cardsForEvent in cardsByEvent.values)
-        for (final card in cardsForEvent) '${card['id'] ?? ''}',
-    };
     final cardRows = _mapList(cards);
-    final releaseTimes = cardRows
-        .where((card) => !eventCardIds.contains('${card['id'] ?? ''}'))
-        .map((card) => _intValue(card['releaseAt']))
-        .where((releaseAt) => releaseAt > 0)
-        .toList();
-    final initialReleaseAt = releaseTimes.isEmpty
-        ? 0
-        : releaseTimes.reduce((a, b) => a < b ? a : b);
-    final initialCardRows = <Map<String, dynamic>>[];
-    final specialCardsByRelease = <String, List<Map<String, dynamic>>>{};
+    cardRows.sort((a, b) => _intValue(a['id']).compareTo(_intValue(b['id'])));
+    final characterStories = <StoryCollection>[];
     for (final card in cardRows) {
-      final cardId = '${card['id'] ?? ''}';
-      if (cardId.isEmpty || eventCardIds.contains(cardId)) continue;
-      final releaseAt = _intValue(card['releaseAt']);
-      final isInitial = initialReleaseAt == 0 || releaseAt == initialReleaseAt;
-      if (isInitial) {
-        initialCardRows.add(card);
-        continue;
-      }
-      final releaseKey = releaseAt > 0 ? 'release:$releaseAt' : 'card:$cardId';
-      specialCardsByRelease.putIfAbsent(releaseKey, () => []).add(card);
-    }
-    final specialCardStories = <StoryCollection>[];
-    for (final entry in specialCardsByRelease.entries) {
-      final releaseAt = _intValue(entry.value.first['releaseAt']);
-      final birthday = entry.value.any(
-        (card) => '${card['cardRarityType'] ?? ''}' == 'rarity_birthday',
-      );
-      final chapters = <StoryChapter>[];
-      for (final card in entry.value) {
-        chapters.addAll(
-          _cardChapters(
-            card: card,
-            prefix: 'specialCard_${entry.key}',
-            episodes: episodesByCardId['${card['id']}'],
-            source: source,
-          ),
-        );
-      }
-      if (chapters.isEmpty) continue;
-      specialCardStories.add(
-        StoryCollection(
-          id: 'specialCard:${entry.key}',
-          title: '${birthday ? '生日卡面' : '特殊卡面'}${_releaseDateLabel(releaseAt)}',
-          category: StoryCategory.specialCard,
-          chapters: chapters,
-        ),
-      );
-    }
-    specialCardStories.sort(
-      (a, b) => _numericId(b.id).compareTo(_numericId(a.id)),
-    );
-
-    final cardChaptersByCharacter = <int, List<StoryChapter>>{};
-    for (final card in initialCardRows) {
       if ('${card['assetbundleName'] ?? ''}'.isEmpty) continue;
       final characterId = _canonicalCharacterId(_intValue(card['characterId']));
       final chapters = _cardChapters(
@@ -1190,23 +1099,18 @@ class StoryCatalog {
         source: source,
       );
       if (characterId > 0 && chapters.isNotEmpty) {
-        cardChaptersByCharacter
-            .putIfAbsent(characterId, () => [])
-            .addAll(chapters);
+        final cardId = '${card['id'] ?? ''}'.trim();
+        characterStories.add(
+          StoryCollection(
+            id: 'character:$cardId',
+            title: _cardStoryTitle(card),
+            category: StoryCategory.character,
+            characterIds: [characterId],
+            chapters: chapters,
+          ),
+        );
       }
     }
-    final initialCardStories =
-        cardChaptersByCharacter.entries
-            .map(
-              (entry) => StoryCollection(
-                id: 'card:character:${entry.key}',
-                title: characterLabel(entry.key),
-                category: StoryCategory.card,
-                chapters: entry.value,
-              ),
-            )
-            .toList()
-          ..sort((a, b) => _numericId(a.id).compareTo(_numericId(b.id)));
 
     final areaNames = <int, String>{};
     final baseAreaIds = <int>{};
@@ -1380,9 +1284,7 @@ class StoryCatalog {
     return StoryCatalog(
       mainStories: main,
       eventStories: activity,
-      eventCardStories: eventCardStories,
-      initialCardStories: initialCardStories,
-      specialCardStories: specialCardStories,
+      characterStories: characterStories,
       areaStories: areaChapters.isEmpty
           ? const []
           : [
@@ -1395,16 +1297,7 @@ class StoryCatalog {
             ],
       greetStories: greetStories,
       greetTimeStories: greetTimeCollections,
-      specialStories: specialChapters.isEmpty
-          ? const []
-          : [
-              StoryCollection(
-                id: 'special:all',
-                title: '特殊剧情',
-                category: StoryCategory.special,
-                chapters: specialChapters,
-              ),
-            ],
+      specialStories: specialCollections,
       source: source,
       updatedAt: DateTime.now(),
     );
@@ -1460,17 +1353,6 @@ class StoryCatalog {
     }
     final match = RegExp(r'(?:19|20)\d{2}').firstMatch(voice);
     return match == null ? 0 : int.tryParse(match.group(0)!) ?? 0;
-  }
-
-  static String _releaseDateLabel(int releaseAt) {
-    if (releaseAt <= 0) return '';
-    final date = DateTime.fromMillisecondsSinceEpoch(
-      releaseAt,
-      isUtc: true,
-    ).add(const Duration(hours: 9));
-    final month = date.month.toString().padLeft(2, '0');
-    final day = date.day.toString().padLeft(2, '0');
-    return ' · ${date.year}-$month-$day';
   }
 
   static _GreetGroupInfo _greetGroupInfo({
@@ -1529,6 +1411,25 @@ class StoryCatalog {
       key: 'other:$token:$year',
       title: year > 0 ? '系统语音$suffix' : '系统语音',
     );
+  }
+
+  static String _cardStoryTitle(Map<String, dynamic> card) {
+    final cardId = '${card['id'] ?? ''}'.trim();
+    final rarity = switch ('${card['cardRarityType'] ?? ''}') {
+      'rarity_1' => '★ 1',
+      'rarity_2' => '★ 2',
+      'rarity_3' => '★ 3',
+      'rarity_4' => '★ 4',
+      'rarity_birthday' => '生日卡',
+      final value => value.replaceFirst('rarity_', ''),
+    };
+    final prefix = '${card['prefix'] ?? ''}'.trim();
+    return [
+      if (cardId.isNotEmpty) '# $cardId',
+      if (rarity.isNotEmpty && prefix.isNotEmpty) '$rarity - $prefix',
+      if (rarity.isNotEmpty && prefix.isEmpty) rarity,
+      if (rarity.isEmpty && prefix.isNotEmpty) prefix,
+    ].join(' · ');
   }
 
   static List<StoryChapter> _cardChapters({

@@ -290,9 +290,6 @@ void main() {
         {'cardId': 102, 'seq': 1, 'scenarioId': 'saki_01'},
         {'cardId': 103, 'seq': 1, 'scenarioId': 'honami_01'},
       ],
-      eventCards: [
-        {'eventId': 7, 'cardId': 101},
-      ],
       actionSets: [
         {
           'id': 201,
@@ -315,12 +312,26 @@ void main() {
       catalog.specialStories.single.chapters.single.fileName,
       'specialStory_sekai_best_special_01_special_story_01.json',
     );
-    expect(catalog.eventCardStories.single.chapters, hasLength(2));
+    expect(catalog.characterStories, hasLength(3));
     expect(
-      catalog.eventCardStories.single.chapters.first.url,
+      catalog.characterStories
+          .singleWhere((story) => story.characterIds.single == 1)
+          .chapters
+          .first
+          .url,
       contains('/res001_no001/001001_ichika01.asset'),
     );
-    expect(catalog.initialCardStories, hasLength(2));
+    expect(
+      catalog.characterStories
+          .expand((story) => story.chapters)
+          .map((chapter) => chapter.scenarioId),
+      containsAll(<String>[
+        '001001_ichika01',
+        '001001_ichika02',
+        'saki_01',
+        'honami_01',
+      ]),
+    );
     expect(
       catalog.areaStories.single.chapters.single.url,
       contains('/group2/area_talk_01.asset'),
@@ -488,7 +499,17 @@ void main() {
     expect(collection.chapters.single.characterIds, [21]);
   });
 
-  test('groups role stories by character with localized labels', () {
+  test('uses SekaiTools story directory categories', () {
+    expect(storyDirectoryCategories.map((category) => category.label), [
+      '主线剧情',
+      '活动剧情',
+      '特殊剧情',
+      '角色剧情',
+      '地图对话',
+    ]);
+  });
+
+  test('uses the SekaiTools card story category and ordering', () {
     final catalog = StoryCatalog.fromJson(
       events: const [],
       eventStories: const [],
@@ -504,64 +525,91 @@ void main() {
       ],
     );
 
-    expect(catalog.initialCardStories, hasLength(2));
-    expect(
-      catalog.initialCardStories.map((story) => story.title),
-      containsAll(<String>['星乃一歌', '天马咲希']),
-    );
-    expect(StoryCategory.card.label, '初始卡面');
+    expect(catalog.characterStories, hasLength(2));
+    expect(catalog.characterStories.map((story) => story.characterIds.single), [
+      1,
+      2,
+    ]);
+    expect(catalog.characterStories.first.title, '# 101');
+    expect(StoryCategory.character.label, '角色剧情');
     expect(StoryCatalog.characterLabel(6), '桐谷遥');
   });
 
-  test(
-    'separates initial and special card stories from official card metadata',
-    () {
-      final catalog = StoryCatalog.fromJson(
-        events: const [],
-        eventStories: const [],
-        unitStories: const [],
-        specialStories: const [],
-        cards: [
-          {
-            'id': 1,
-            'characterId': 1,
-            'cardRarityType': 'rarity_1',
-            'assetbundleName': 'res001_no001',
-            'releaseAt': 1601391600000,
-          },
-          {
-            'id': 2,
-            'characterId': 1,
-            'cardRarityType': 'rarity_4',
-            'assetbundleName': 'res001_no010',
-            'releaseAt': 1604062800000,
-          },
-          {
-            'id': 3,
-            'characterId': 2,
-            'cardRarityType': 'rarity_birthday',
-            'assetbundleName': 'res002_no011',
-            'releaseAt': 1606741200000,
-          },
-        ],
-        cardEpisodes: [
-          {'cardId': 1, 'seq': 1, 'scenarioId': 'initial_01'},
-          {'cardId': 2, 'seq': 1, 'scenarioId': 'special_01'},
-          {'cardId': 3, 'seq': 1, 'scenarioId': 'birthday_01'},
-        ],
-      );
+  test('keeps special stories as separate SekaiTools collections', () {
+    final catalog = StoryCatalog.fromJson(
+      events: const [],
+      eventStories: const [],
+      unitStories: const [],
+      specialStories: [
+        {
+          'id': 2,
+          'title': '第二个特殊故事',
+          'assetbundleName': 'special_02',
+          'episodes': [
+            {'scenarioId': 'special_02_01'},
+          ],
+        },
+        {
+          'id': 1,
+          'title': '第一个特殊故事',
+          'assetbundleName': 'special_01',
+          'episodes': [
+            {'scenarioId': 'special_01_01'},
+          ],
+        },
+      ],
+    );
 
-      expect(
-        catalog.initialCardStories.single.chapters.single.scenarioId,
-        'initial_01',
-      );
-      expect(catalog.specialCardStories, hasLength(2));
-      expect(
-        catalog.specialCardStories.map((story) => story.title),
-        containsAll(<String>['特殊卡面 · 2020-10-30', '生日卡面 · 2020-11-30']),
-      );
-    },
-  );
+    expect(catalog.specialStories.map((story) => story.title), [
+      '第一个特殊故事',
+      '第二个特殊故事',
+    ]);
+  });
+
+  test('keeps all card rarities in the character story category', () {
+    final catalog = StoryCatalog.fromJson(
+      events: const [],
+      eventStories: const [],
+      unitStories: const [],
+      specialStories: const [],
+      cards: [
+        {
+          'id': 1,
+          'characterId': 1,
+          'cardRarityType': 'rarity_1',
+          'assetbundleName': 'res001_no001',
+          'releaseAt': 1601391600000,
+        },
+        {
+          'id': 2,
+          'characterId': 1,
+          'cardRarityType': 'rarity_4',
+          'assetbundleName': 'res001_no010',
+          'releaseAt': 1604062800000,
+        },
+        {
+          'id': 3,
+          'characterId': 2,
+          'cardRarityType': 'rarity_birthday',
+          'assetbundleName': 'res002_no011',
+          'releaseAt': 1606741200000,
+        },
+      ],
+      cardEpisodes: [
+        {'cardId': 1, 'seq': 1, 'scenarioId': 'initial_01'},
+        {'cardId': 2, 'seq': 1, 'scenarioId': 'special_01'},
+        {'cardId': 3, 'seq': 1, 'scenarioId': 'birthday_01'},
+      ],
+    );
+
+    expect(catalog.characterStories, hasLength(3));
+    expect(
+      catalog.characterStories
+          .expand((story) => story.chapters)
+          .map((chapter) => chapter.scenarioId),
+      containsAll(<String>['initial_01', 'special_01', 'birthday_01']),
+    );
+  });
 
   test(
     'generates translatable main screen voice scripts from SekaiTools data',
@@ -686,7 +734,7 @@ void main() {
       ],
     );
 
-    expect(catalog.initialCardStories, isEmpty);
+    expect(catalog.characterStories, isEmpty);
   });
 
   test('maps area titles through areas and character2ds metadata', () {

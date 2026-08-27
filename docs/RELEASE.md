@@ -26,7 +26,7 @@ flutter build apk --debug --no-pub
 flutter build appbundle --release --no-pub
 ```
 
-Windows 上已使用 Android 模拟器完成一轮真实数据验收：从 Sekai Best 目录加载分类，下载真实 `.asset` 章节并进入编辑器；同时验证 Android `ACTION_VIEW` 剧本 JSON、项目快照 JSON 打开，以及无附件 `ACTION_SEND` 纯文本分享、译文导入和对齐问题报告。目录包含 `systemLive2ds` 时，主界面语音按角色展示；选择记录会在应用私有下载目录生成标准 GameScript JSON 并直接进入翻译编辑。该验收不能替代 Android 真机、省电策略和不同文件管理器的验证。
+Windows 上已使用 Android 模拟器完成一轮真实数据验收：从 Sekai Best 目录加载五类分类，下载真实 `.asset` 章节并进入编辑器；同时验证 Android `ACTION_VIEW` 剧本 JSON、项目快照 JSON 打开，以及无附件 `ACTION_SEND` 纯文本分享、译文导入和对齐问题报告。目录包含 `systemLive2ds` 时，主界面语音按角色展示；选择记录会在应用私有下载目录生成标准 GameScript JSON 并直接进入翻译编辑。该验收不能替代 Android 真机、省电策略和不同文件管理器的验证。
 
 未配置 `android/key.properties` 时，App Bundle 会使用 debug signing，仅用于验证 Release 编译和打包流程，不能直接提交应用商店。正式发布前必须配置发布者自己的签名密钥，并重新构建和保存校验值。
 

@@ -3016,16 +3016,12 @@ class _DownloadPageState extends State<DownloadPage> {
       ..sort((a, b) => a.key.compareTo(b.key));
     final rarities = _catalogRarities;
     final actionFilters = _catalogActionFilters;
-    final greetSortAvailable =
-        _category == StoryCategory.greet &&
-        (_catalog?.greetTimeStories.isNotEmpty ?? false);
     final hasFilters =
         characterIds.isNotEmpty ||
         eventTypes.isNotEmpty ||
         areas.isNotEmpty ||
         rarities.isNotEmpty ||
-        actionFilters.isNotEmpty ||
-        greetSortAvailable;
+        actionFilters.isNotEmpty;
     if (!hasFilters) return const SizedBox.shrink();
 
     final characterValue = characterIds.contains(_catalogCharacterFilter)
@@ -3043,8 +3039,6 @@ class _DownloadPageState extends State<DownloadPage> {
     final actionFilterValue = actionFilters.contains(_catalogActionFilter)
         ? _catalogActionFilter
         : '';
-    final greetSortValue = _catalogGreetByTime ? 'time' : 'character';
-
     return Padding(
       padding: const EdgeInsets.only(top: 12),
       child: Column(
@@ -3077,27 +3071,6 @@ class _DownloadPageState extends State<DownloadPage> {
                     ],
                     onChanged: (value) =>
                         _setCatalogFilters(character: value ?? 0),
-                  ),
-                ),
-              if (greetSortAvailable)
-                SizedBox(
-                  width: 210,
-                  child: DropdownButtonFormField<String>(
-                    initialValue: greetSortValue,
-                    isExpanded: true,
-                    decoration: const InputDecoration(labelText: '主界面语音'),
-                    items: const [
-                      DropdownMenuItem<String>(
-                        value: 'character',
-                        child: Text('按人物浏览'),
-                      ),
-                      DropdownMenuItem<String>(
-                        value: 'time',
-                        child: Text('按时间浏览'),
-                      ),
-                    ],
-                    onChanged: (value) =>
-                        _setCatalogFilters(greetByTime: value == 'time'),
                   ),
                 ),
               if (eventTypes.isNotEmpty)
@@ -3195,8 +3168,7 @@ class _DownloadPageState extends State<DownloadPage> {
                   _catalogEventTypeFilter.isNotEmpty ||
                   _catalogAreaFilter > 0 ||
                   _catalogRarityFilter.isNotEmpty ||
-                  _catalogActionFilter.isNotEmpty ||
-                  _catalogGreetByTime)
+                  _catalogActionFilter.isNotEmpty)
                 OutlinedButton.icon(
                   onPressed: () => _setCatalogFilters(
                     character: 0,
@@ -3204,7 +3176,6 @@ class _DownloadPageState extends State<DownloadPage> {
                     area: 0,
                     rarity: '',
                     actionFilter: '',
-                    greetByTime: false,
                   ),
                   icon: const Icon(Icons.clear),
                   label: const Text('清除筛选'),
@@ -3307,7 +3278,7 @@ class _DownloadPageState extends State<DownloadPage> {
               const SizedBox(height: 12),
               Wrap(
                 spacing: 8,
-                children: StoryCategory.values
+                children: storyDirectoryCategories
                     .map(
                       (category) => ChoiceChip(
                         label: Text(category.label),
