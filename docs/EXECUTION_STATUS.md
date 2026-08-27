@@ -40,7 +40,7 @@
 - [x] Android Debug APK 构建成功。
 - [x] 下载文件删除功能变更后的 Android Debug APK 构建成功。
 - [x] 编辑器输入状态修复后的 Android Debug APK 构建成功。
-- [x] Android Release AAB 构建成功（2026-08-27，约 53.9 MB）；当前未配置正式发布签名，仅验证构建。
+- [x] Android Release AAB 构建成功（2026-08-27 10:36:10，56,497,228 字节，约 53.9 MB；包含 `c8164a8` 编辑器稳定绑定修复）；当前未配置正式发布签名，仅验证构建。
 - [x] Android 模拟器真实目录、卡面分类、章节下载/解析、纯文本分享、外部 JSON、项目快照和主界面语音流程已验证。
 - [x] Android 模拟器文字大小选择及重启恢复已验证。
 - [x] iOS AppDelegate/SceneDelegate 与当前 Flutter SDK 模板 API、Xcode 工程引用、Info.plist、Podfile、CI 契约已静态核对。
@@ -79,3 +79,4 @@
 - `2026-08-27`：最新代码 Android Release AAB 构建通过；本机 Android 模拟器因用户目录 `.android` 锁文件权限错误未能启动，运行验收不作完成标记。
 - `2026-08-27`：修复编辑器分行输入框在撤销/导入等模型更新后的显示不同步问题；测试增至 59 项，Android Debug 构建通过，提交 `a2c3590`。
 - `2026-08-27`：补强分行控件与事件实例的稳定绑定，分析和 59 项测试再次通过，提交 `c8164a8`。
+- `2026-08-27`：按最新编辑器代码重建 Android Release AAB 成功，产物 56,497,228 字节；正式签名和真机验收仍待目标环境。
