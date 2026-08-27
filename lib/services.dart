@@ -1359,6 +1359,19 @@ class ProjectService {
   }
 }
 
+class ProjectSaveQueue {
+  ProjectSaveQueue(this._save);
+
+  final Future<void> Function(ProjectSnapshot project) _save;
+  Future<void> _tail = Future<void>.value();
+
+  Future<void> enqueue(ProjectSnapshot project) {
+    final next = _tail.then((_) => _save(project));
+    _tail = next.then<void>((_) {}, onError: (_, _) {});
+    return next;
+  }
+}
+
 class SettingsService {
   static Future<String?> loadDataSourceName() async {
     final settings = await _read();

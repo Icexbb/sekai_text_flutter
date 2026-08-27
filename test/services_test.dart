@@ -27,6 +27,53 @@ void main() {
     expect(restored.progress, task.progress);
   });
 
+  test(
+    'serializes project saves and keeps the queue usable after a failure',
+    () async {
+      final events = <String>[];
+      final queue = ProjectSaveQueue((project) async {
+        events.add('start:${project.id}');
+        await Future<void>.delayed(Duration.zero);
+        if (project.id == 'failed') throw StateError('simulated save failure');
+        events.add('end:${project.id}');
+      });
+      final script = ScriptDocument(name: 'queue.json', lines: const []);
+      final first = ProjectSnapshot(
+        id: 'first',
+        name: '第一份',
+        script: script,
+        updatedAt: DateTime.utc(2026, 1, 1),
+      );
+      final failed = ProjectSnapshot(
+        id: 'failed',
+        name: '失败的一份',
+        script: script,
+        updatedAt: DateTime.utc(2026, 1, 1),
+      );
+      final last = ProjectSnapshot(
+        id: 'last',
+        name: '最后一份',
+        script: script,
+        updatedAt: DateTime.utc(2026, 1, 1),
+      );
+
+      final firstSave = queue.enqueue(first);
+      final failedSave = queue.enqueue(failed);
+      final lastSave = queue.enqueue(last);
+      await firstSave;
+      await expectLater(failedSave, throwsStateError);
+      await lastSave;
+
+      expect(events, [
+        'start:first',
+        'end:first',
+        'start:failed',
+        'start:last',
+        'end:last',
+      ]);
+    },
+  );
+
   test('builds a voice asset URL from a VoiceId', () {
     expect(
       VoiceAssetService.urlFor('wl_piapro_02_06_001'),
@@ -99,29 +146,32 @@ void main() {
     expect(FileService.sanitizeFileName('..'), 'script.json');
   });
 
-  test('accepts only direct children of the application download directory', () {
-    expect(
-      FileService.isSafeDownloadPath(
-        downloadsPath: r'C:\app\downloads',
-        filePath: r'C:\app\downloads\story.json',
-      ),
-      isTrue,
-    );
-    expect(
-      FileService.isSafeDownloadPath(
-        downloadsPath: r'C:\app\downloads',
-        filePath: r'C:\app\projects\story.json',
-      ),
-      isFalse,
-    );
-    expect(
-      FileService.isSafeDownloadPath(
-        downloadsPath: r'C:\app\downloads',
-        filePath: r'C:\app\downloads\..\projects\story.json',
-      ),
-      isFalse,
-    );
-  });
+  test(
+    'accepts only direct children of the application download directory',
+    () {
+      expect(
+        FileService.isSafeDownloadPath(
+          downloadsPath: r'C:\app\downloads',
+          filePath: r'C:\app\downloads\story.json',
+        ),
+        isTrue,
+      );
+      expect(
+        FileService.isSafeDownloadPath(
+          downloadsPath: r'C:\app\downloads',
+          filePath: r'C:\app\projects\story.json',
+        ),
+        isFalse,
+      );
+      expect(
+        FileService.isSafeDownloadPath(
+          downloadsPath: r'C:\app\downloads',
+          filePath: r'C:\app\downloads\..\projects\story.json',
+        ),
+        isFalse,
+      );
+    },
+  );
 
   test('reads an incoming platform file and strips its UTF-8 BOM', () async {
     final directory = await Directory.systemTemp.createTemp('sekai_text_test');

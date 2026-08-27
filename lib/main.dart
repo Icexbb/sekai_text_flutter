@@ -140,7 +140,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   ProjectSnapshot? _project;
   var _homeRevision = 0;
   Timer? _saveTimer;
-  Future<void> _saveQueue = Future<void>.value();
+  late final ProjectSaveQueue _saveQueue = ProjectSaveQueue(_saveProject);
   Future<void> _incomingFileQueue = Future<void>.value();
 
   @override
@@ -169,6 +169,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   }
 
   void _setScript(ScriptDocument script) {
+    _persistCurrentProjectBeforeSwitch();
     final project = ProjectSnapshot.create(script);
     setState(() {
       _script = script;
@@ -177,6 +178,13 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       _homeRevision++;
     });
     unawaited(_queueProjectSave(project));
+  }
+
+  void _persistCurrentProjectBeforeSwitch() {
+    _saveTimer?.cancel();
+    _saveTimer = null;
+    final project = _project;
+    if (project != null) unawaited(_queueProjectSave(project));
   }
 
   Future<void> _initializeIncomingFiles() async {
@@ -353,6 +361,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   }
 
   void _openProject(ProjectSnapshot project) {
+    _persistCurrentProjectBeforeSwitch();
     setState(() {
       _project = project;
       _script = project.script;
@@ -400,9 +409,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   }
 
   Future<void> _queueProjectSave(ProjectSnapshot project) {
-    final next = _saveQueue.then((_) => _saveProject(project));
-    _saveQueue = next;
-    return next;
+    return _saveQueue.enqueue(project);
   }
 
   Future<void> _saveProject(ProjectSnapshot project) async {
@@ -462,8 +469,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         ),
       );
       if (!mounted || confirmed != true) return;
-      _saveTimer?.cancel();
     }
+    _persistCurrentProjectBeforeSwitch();
     await _queueProjectSave(project);
     if (!mounted) return;
     setState(() {
