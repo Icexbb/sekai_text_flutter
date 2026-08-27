@@ -2415,7 +2415,7 @@ class _EditorLineCardState extends State<_EditorLineCard> {
                           ),
                           const SizedBox(height: 5),
                           TextFormField(
-                            key: ValueKey('${line.sourceIndex}-$index'),
+                            key: ValueKey(_EditorPartKey(line, index)),
                             controller: _translationControllers[index],
                             minLines: 1,
                             maxLines: 4,
@@ -2480,6 +2480,22 @@ class _EditorLineCardState extends State<_EditorLineCard> {
       ),
     );
   }
+}
+
+class _EditorPartKey {
+  const _EditorPartKey(this.line, this.index);
+
+  final StoryLine line;
+  final int index;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _EditorPartKey &&
+      identical(other.line, line) &&
+      other.index == index;
+
+  @override
+  int get hashCode => Object.hash(identityHashCode(line), index);
 }
 
 class DownloadPage extends StatefulWidget {
