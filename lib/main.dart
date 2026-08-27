@@ -756,7 +756,7 @@ class HomePage extends StatelessWidget {
         const _FeatureCard(
           icon: Icons.cloud_download_outlined,
           title: '下载剧本',
-          body: '从 Sekai Best、Haruki NEO 或自定义地址下载剧本。',
+          body: '自动加载故事目录，从 Sekai Best 或 Haruki NEO 选择并下载剧本。',
         ),
         const _FeatureCard(
           icon: Icons.translate,
@@ -2523,10 +2523,6 @@ class DownloadPage extends StatefulWidget {
 }
 
 class _DownloadPageState extends State<DownloadPage> {
-  final _urlController = TextEditingController(
-    text: 'https://sekai-world.github.io/sekai-master-db-diff/events.json',
-  );
-  final _nameController = TextEditingController(text: 'events.json');
   final _catalogSearchController = TextEditingController();
   List<DownloadedFile> _files = const [];
   List<DownloadTaskRecord> _tasks = const [];
@@ -2554,12 +2550,11 @@ class _DownloadPageState extends State<DownloadPage> {
     super.initState();
     _refreshFiles();
     _refreshTasks();
+    unawaited(_loadCatalog());
   }
 
   @override
   void dispose() {
-    _urlController.dispose();
-    _nameController.dispose();
     _catalogSearchController.dispose();
     _taskPollTimer?.cancel();
     super.dispose();
@@ -3304,13 +3299,9 @@ class _DownloadPageState extends State<DownloadPage> {
             const SizedBox(height: 12),
             if (_catalogLoading) const LinearProgressIndicator(),
             if (_catalog == null && !_catalogLoading)
-              Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: OutlinedButton.icon(
-                  onPressed: () => _loadCatalog(refresh: true),
-                  icon: const Icon(Icons.cloud_download_outlined),
-                  label: const Text('加载故事目录'),
-                ),
+              const Padding(
+                padding: EdgeInsets.only(top: 12),
+                child: Text('暂无故事目录，请点击右上角刷新重试。'),
               )
             else if (!_catalogLoading && _catalog != null) ...[
               const SizedBox(height: 12),
@@ -3416,20 +3407,6 @@ class _DownloadPageState extends State<DownloadPage> {
         ),
       ),
     );
-  }
-
-  Future<void> _download() async {
-    if (_urlController.text.trim().isEmpty) return;
-    try {
-      final task = await _taskFor(
-        url: _urlController.text,
-        fileName: _nameController.text,
-        title: '自定义下载',
-      );
-      await _runTask(task, successMessage: '已保存到应用文档目录：${task.fileName}');
-    } catch (error) {
-      if (mounted) setState(() => _message = '下载地址无效：$error');
-    }
   }
 
   Future<void> _resumeTask(DownloadTaskRecord task) async {
@@ -3547,64 +3524,6 @@ class _DownloadPageState extends State<DownloadPage> {
           textAlign: TextAlign.center,
         ),
       ],
-      const SizedBox(height: 18),
-      Text(
-        '自定义下载',
-        style: Theme.of(context).textTheme.headlineSmall
-            ?.copyWith(fontWeight: FontWeight.w700),
-      ),
-      const SizedBox(height: 6),
-      const Text('输入可访问的 JSON、.asset 或 TXT 地址；iOS 需要使用 HTTPS。文件会保存到应用私有目录。'),
-      const SizedBox(height: 18),
-      TextField(
-        controller: _urlController,
-        keyboardType: TextInputType.url,
-        decoration: const InputDecoration(
-          labelText: '下载地址',
-          prefixIcon: Icon(Icons.link),
-        ),
-      ),
-      const SizedBox(height: 10),
-      TextField(
-        controller: _nameController,
-        decoration: const InputDecoration(
-          labelText: '保存文件名',
-          prefixIcon: Icon(Icons.drive_file_rename_outline),
-        ),
-      ),
-      const SizedBox(height: 12),
-      FilledButton.icon(
-        onPressed: _downloading ? _cancelDownload : _download,
-        icon: Icon(_downloading ? Icons.cancel_outlined : Icons.download),
-        label: Text(_downloading ? '取消下载' : '下载并保存'),
-      ),
-      const SizedBox(height: 14),
-      Wrap(
-        spacing: 8,
-        children: [
-          ActionChip(
-            label: const Text('events.json'),
-            onPressed: () => _setPreset(
-              'events.json',
-              'https://sekai-world.github.io/sekai-master-db-diff/events.json',
-            ),
-          ),
-          ActionChip(
-            label: const Text('eventStories.json'),
-            onPressed: () => _setPreset(
-              'eventStories.json',
-              'https://sekai-world.github.io/sekai-master-db-diff/eventStories.json',
-            ),
-          ),
-          ActionChip(
-            label: const Text('unitStories.json'),
-            onPressed: () => _setPreset(
-              'unitStories.json',
-              'https://sekai-world.github.io/sekai-master-db-diff/unitStories.json',
-            ),
-          ),
-        ],
-      ),
       if (_message != null)
         Padding(
           padding: const EdgeInsets.only(top: 12),
@@ -3721,11 +3640,6 @@ class _DownloadPageState extends State<DownloadPage> {
         ),
     ],
   );
-
-  void _setPreset(String name, String url) {
-    _nameController.text = name;
-    _urlController.text = url;
-  }
 }
 
 const _textScaleOptions = <double>[0.85, 1.0, 1.15, 1.3];
