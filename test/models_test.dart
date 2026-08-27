@@ -216,6 +216,20 @@ void main() {
     expect(validateLine(script.lines.single).isValid, isTrue);
   });
 
+  test('ignores a UTF-8 BOM before the first translation speaker', () {
+    final script = ScriptDocument.fromJsonText('bom-translation.json', '''
+    {"TalkData":[{"WindowDisplayName":"一歌_01","Body":"こんにちは"}],"SpecialEffectData":[],"Snippets":[{"Action":1,"ReferenceIndex":0}]}
+    ''');
+
+    final report = TranslationDocument.applyTo(script, '\uFEFF一歌：你好。');
+
+    expect(report.matchedCount, 1);
+    expect(report.typeMismatchCount, 0);
+    expect(script.lines.single.speakerTranslation, '一歌');
+    expect(script.lines.single.translation, '你好。');
+    expect(script.lines.single.mismatch, isFalse);
+  });
+
   test('builds main, event and special story catalog entries', () {
     final catalog = StoryCatalog.fromJson(
       events: [

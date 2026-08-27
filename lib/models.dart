@@ -1844,7 +1844,8 @@ class TranslationImportReport {
 class TranslationDocument {
   static List<ImportedTranslation> parse(String content) {
     final result = <ImportedTranslation>[];
-    for (var rawLine in const LineSplitter().convert(content)) {
+    final normalizedContent = content.replaceFirst('\uFEFF', '');
+    for (var rawLine in const LineSplitter().convert(normalizedContent)) {
       rawLine = rawLine.trimRight();
       if (rawLine.trim().isEmpty || rawLine.trimLeft().startsWith('#')) {
         continue;
