@@ -12,7 +12,7 @@
 
 ## 2. 当前状态
 
-当前代码基线提交：`a2c3590 fix(subtitle): 同步编辑器分行输入状态`
+当前代码基线提交：`c8164a8 fix(subtitle): 稳定分行控件与事件绑定`
 
 执行项状态明细：[`docs/EXECUTION_STATUS.md`](EXECUTION_STATUS.md)。每完成一个模块或验收状态变化时同步更新。
 
