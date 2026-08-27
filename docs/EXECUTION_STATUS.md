@@ -16,6 +16,7 @@
 - [x] 实现逐行编辑、分行增删、事件新增/删除/合并/移动、批量重排、撤销/重做。
 - [x] 实现搜索、上下匹配、问题跳转、未翻译/问题/场景/角色筛选、统计、批量替换和标点规范化。
 - [x] 实现参考译文采纳、逐行/批量确认、问题报告导出及 PRSK 兼容的 `\N` 导出。
+- [x] 编辑器分行输入框使用受控状态，撤销/重做、导入和参考译文操作后可正确刷新，提交 `a2c3590`。
 - [x] 实现本地项目快照、最近项目、自动保存、滚动位置恢复、导入/导出/分享和安全项目 ID。
 - [x] 实现 SekaiTools 故事目录：主线、活动、活动卡面、初始卡面、特殊卡面、地图对话、特殊剧情、主界面语音。
 - [x] 实现 `cardEpisodes.json` 真实卡面章节、初始/特殊卡面发布时间和生日分组。
@@ -31,12 +32,13 @@
 ## 当前已验证项
 
 - [x] `flutter analyze --no-pub` 通过。
-- [x] `flutter test --no-pub` 通过，当前 58 项测试。
+- [x] `flutter test --no-pub` 通过，当前 59 项测试。
 - [x] `dart format --output=none --set-exit-if-changed lib test tooling` 通过。
 - [x] `dart tooling/check_platform_contracts.dart` 通过。
 - [x] `dart tooling/check_version.dart` 通过，版本 `1.0.0+1`。
 - [x] Android Debug APK 构建成功。
 - [x] 下载文件删除功能变更后的 Android Debug APK 构建成功。
+- [x] 编辑器输入状态修复后的 Android Debug APK 构建成功。
 - [x] Android Release AAB 构建成功（2026-08-27，约 53.9 MB）；当前未配置正式发布签名，仅验证构建。
 - [x] Android 模拟器真实目录、卡面分类、章节下载/解析、纯文本分享、外部 JSON、项目快照和主界面语音流程已验证。
 - [x] Android 模拟器文字大小选择及重启恢复已验证。
@@ -74,3 +76,4 @@
 - `2026-08-24`：完成 Android 模拟器真实目录/下载/导入/卡面分类/文字设置持久化复核；iOS 静态契约已核对，真机验收待 macOS。
 - `2026-08-24`：完成已下载文件单独删除及路径安全校验；测试增至 58 项，Android Debug 构建通过，提交 `8d483b6`。
 - `2026-08-27`：最新代码 Android Release AAB 构建通过；本机 Android 模拟器因用户目录 `.android` 锁文件权限错误未能启动，运行验收不作完成标记。
+- `2026-08-27`：修复编辑器分行输入框在撤销/导入等模型更新后的显示不同步问题；测试增至 59 项，Android Debug 构建通过，提交 `a2c3590`。
