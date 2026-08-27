@@ -1699,6 +1699,18 @@ class _EditorPageState extends State<EditorPage> {
         child: _EditorLineCard(
           key: ValueKey('${script?.name}-${line.sourceIndex}'),
           line: line,
+          dragHandle: canDrag
+              ? ReorderableDragStartListener(
+                  index: index,
+                  child: const Tooltip(
+                    message: '拖拽调整事件顺序',
+                    child: Padding(
+                      padding: EdgeInsets.all(8),
+                      child: Icon(Icons.drag_handle),
+                    ),
+                  ),
+                )
+              : const SizedBox.shrink(),
           character:
               _characterDirectory?.findBySpeaker(line.speaker) ??
               _characterDirectory?.findByCharacter2dId(line.character2dId),
@@ -2014,7 +2026,7 @@ class _EditorPageState extends State<EditorPage> {
                 ? const Center(child: Text('没有匹配的行'))
                 : canDrag
                 ? ReorderableListView.builder(
-                    buildDefaultDragHandles: true,
+                    buildDefaultDragHandles: false,
                     scrollController: _scrollController,
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
                     itemCount: visible.length,
@@ -2144,6 +2156,7 @@ class _CharacterAvatar extends StatelessWidget {
 class _EditorLineCard extends StatefulWidget {
   const _EditorLineCard({
     required this.line,
+    required this.dragHandle,
     required this.character,
     required this.onChanged,
     required this.isFocused,
@@ -2159,6 +2172,7 @@ class _EditorLineCard extends StatefulWidget {
   });
 
   final StoryLine line;
+  final Widget dragHandle;
   final CharacterProfile? character;
   final VoidCallback onChanged;
   final bool isFocused;
@@ -2317,6 +2331,7 @@ class _EditorLineCardState extends State<_EditorLineCard> {
                     avatar: Icon(Icons.add, size: 16),
                     label: Text('新增'),
                   ),
+                widget.dragHandle,
                 PopupMenuButton<String>(
                   tooltip: '事件操作',
                   onSelected: (value) {
