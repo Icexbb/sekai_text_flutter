@@ -40,6 +40,31 @@ void main() {
     expect(selectedScale, 1.15);
   });
 
+  testWidgets('shows v2 and legacy export choices on a narrow phone', (
+    tester,
+  ) async {
+    addTearDown(tester.view.reset);
+    tester.view
+      ..physicalSize = const Size(360, 640)
+      ..devicePixelRatio = 1;
+    final script = ScriptDocument.fromJsonText('episode.json', '''
+      {"ScenarioId":"episode","Snippets":[{"Action":1}],
+       "TalkData":[{"WindowDisplayName":"一歌","Body":"原文"}]}
+    ''');
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: EditorPage(script: script, onScriptChanged: (_) async {}),
+        ),
+      ),
+    );
+    await tester.tap(find.byTooltip('导出译文'));
+    await tester.pumpAndSettle();
+    expect(find.text('TXT v2（推荐）'), findsOneWidget);
+    expect(find.text(r'旧 TXT（保留 \N）'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('filters untranslated editor lines', (tester) async {
     addTearDown(tester.view.reset);
     tester.view

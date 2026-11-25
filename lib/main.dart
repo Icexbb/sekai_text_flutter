@@ -849,6 +849,8 @@ enum _EditorMode {
   final String label;
 }
 
+enum _TranslationExportFormat { v2, legacy, legacyWithoutMarkers }
+
 class EditorPage extends StatefulWidget {
   const EditorPage({
     required this.script,
@@ -1012,11 +1014,11 @@ class _EditorPageState extends State<EditorPage> {
                 script.translationExtras.isNotEmpty;
       if (hasExisting && !await _confirmReplaceTranslation(reference)) return;
       if (!mounted || widget.script != script) return;
-      _recordHistory();
       final report = TranslationDocument.applyTo(
         script,
         picked.content,
         asReference: reference,
+        beforeApply: _recordHistory,
       );
       widget.onEdited?.call(script);
       setState(() => _message = report.summary);
@@ -1048,36 +1050,68 @@ class _EditorPageState extends State<EditorPage> {
     return result == true;
   }
 
-  Future<void> _export({bool saveLineBreakMarkers = true}) async {
+  Future<void> _export({bool share = false}) async {
     final script = widget.script;
-    if (script == null) {
-      setState(() => _message = '请先加载剧本 JSON');
-      return;
-    }
-    final path = await FileService.saveTextFile(
-      fileName: '${script.name.replaceAll(RegExp(r'\.json$'), '')}_zh.txt',
-      content: TranslationDocument.export(
-        script,
-        saveLineBreakMarkers: saveLineBreakMarkers,
+    if (script == null || _busy) return;
+    final unavailable = script.translationV2UnavailableReason;
+    final format = await showDialog<_TranslationExportFormat>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: Text(share ? '分享译文' : '导出译文'),
+        children: [
+          if (unavailable == null)
+            SimpleDialogOption(
+              onPressed: () =>
+                  Navigator.pop(context, _TranslationExportFormat.v2),
+              child: const Text('TXT v2（推荐）'),
+            )
+          else
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+              child: Text(unavailable),
+            ),
+          SimpleDialogOption(
+            onPressed: () =>
+                Navigator.pop(context, _TranslationExportFormat.legacy),
+            child: const Text(r'旧 TXT（保留 \N）'),
+          ),
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(
+              context,
+              _TranslationExportFormat.legacyWithoutMarkers,
+            ),
+            child: const Text(r'旧 TXT（不保存 \N）'),
+          ),
+        ],
       ),
     );
-    if (mounted) setState(() => _message = path == null ? '已取消导出' : '已导出翻译文件');
-  }
-
-  Future<void> _share() async {
-    final script = widget.script;
-    if (script == null) {
-      setState(() => _message = '请先加载剧本 JSON');
-      return;
-    }
+    if (!mounted || format == null || widget.script != script || _busy) return;
+    setState(() => _busy = true);
     try {
-      await FileService.shareTextFile(
-        fileName: '${script.name.replaceAll(RegExp(r'\.json$'), '')}_zh.txt',
-        content: TranslationDocument.export(script),
-      );
-      if (mounted) setState(() => _message = '已打开系统分享面板');
+      final content = format == _TranslationExportFormat.v2
+          ? TranslationDocument.exportV2(script)
+          : TranslationDocument.export(
+              script,
+              saveLineBreakMarkers: format == _TranslationExportFormat.legacy,
+            );
+      final fileName =
+          '${script.name.replaceFirst(RegExp(r'\.json$'), '')}_zh.txt';
+      if (share) {
+        await FileService.shareTextFile(fileName: fileName, content: content);
+        if (mounted) setState(() => _message = '已打开系统分享面板');
+      } else {
+        final path = await FileService.saveTextFile(
+          fileName: fileName,
+          content: content,
+        );
+        if (mounted) {
+          setState(() => _message = path == null ? '已取消导出' : '已导出翻译文件');
+        }
+      }
     } catch (error) {
-      if (mounted) setState(() => _message = '分享失败：$error');
+      if (mounted) setState(() => _message = '${share ? '分享' : '导出'}失败：$error');
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
@@ -1728,100 +1762,93 @@ class _EditorPageState extends State<EditorPage> {
                 tooltip: '重做',
                 icon: const Icon(Icons.redo),
               ),
-              IconButton(
-                onPressed: _busy ? null : _pickScript,
-                tooltip: '打开剧本',
-                icon: const Icon(Icons.folder_open),
-              ),
-              PopupMenuButton<String>(
-                tooltip: '导出',
-                enabled: !_busy,
-                onSelected: (value) =>
-                    _export(saveLineBreakMarkers: value == 'markers'),
-                itemBuilder: (context) => const [
-                  PopupMenuItem(value: 'markers', child: Text('导出（保留 \\N）')),
-                  PopupMenuItem(value: 'expanded', child: Text('导出（不保存 \\N）')),
-                ],
-                icon: const Icon(Icons.file_download_outlined),
-              ),
-              IconButton(
-                onPressed: _busy ? null : _share,
-                tooltip: '分享',
-                icon: const Icon(Icons.share_outlined),
-              ),
-              IconButton(
-                onPressed: _busy ? null : _exportIssueReport,
-                tooltip: '导出问题报告',
-                icon: const Icon(Icons.rule_folder_outlined),
-              ),
-            ],
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              OutlinedButton.icon(
-                onPressed: _busy ? null : _pickScript,
-                icon: const Icon(Icons.description_outlined),
-                label: const Text('导入剧本'),
-              ),
-              OutlinedButton.icon(
-                onPressed: _busy
-                    ? null
-                    : () => _pickTranslation(reference: false),
-                icon: const Icon(Icons.translate),
-                label: const Text('导入译文'),
-              ),
-              OutlinedButton.icon(
-                onPressed: _busy
-                    ? null
-                    : () => _pickTranslation(reference: true),
-                icon: const Icon(Icons.compare_arrows),
-                label: const Text('导入校对文件'),
-              ),
-              OutlinedButton.icon(
-                onPressed: _busy ? null : _showReplaceDialog,
-                icon: const Icon(Icons.find_replace),
-                label: const Text('批量替换译文'),
-              ),
-              OutlinedButton.icon(
-                onPressed: _busy ? null : _clearTranslations,
-                icon: const Icon(Icons.clear_all),
-                label: const Text('清空译文'),
-              ),
-              if (script != null &&
-                  (script.lines.any(
-                        (line) =>
-                            line.reference.isNotEmpty ||
-                            line.referenceSpeaker.isNotEmpty,
-                      ) ||
-                      script.referenceExtras.isNotEmpty))
-                OutlinedButton.icon(
-                  onPressed: _busy ? null : _clearReference,
-                  icon: const Icon(Icons.clear_outlined),
-                  label: const Text('清除校对参考'),
+              if (script != null) ...[
+                IconButton(
+                  onPressed: _busy ? null : () => _export(),
+                  tooltip: '导出译文',
+                  icon: const Icon(Icons.file_download_outlined),
                 ),
-              OutlinedButton.icon(
-                onPressed: _busy ? null : _fillSourceTranslations,
-                icon: const Icon(Icons.language),
-                label: const Text('填充原文'),
-              ),
-              OutlinedButton.icon(
-                onPressed: _busy ? null : _normalizeTranslations,
-                icon: const Icon(Icons.auto_fix_high_outlined),
-                label: const Text('规范标点'),
-              ),
-              OutlinedButton.icon(
-                onPressed: _busy ? null : _showIssues,
-                icon: const Icon(Icons.fact_check_outlined),
-                label: const Text('检查问题'),
-              ),
+                PopupMenuButton<VoidCallback>(
+                  tooltip: '更多编辑操作',
+                  enabled: !_busy,
+                  onSelected: (action) => action(),
+                  itemBuilder: (context) => [
+                    PopupMenuItem(
+                      value: _pickScript,
+                      child: const Text('打开其他剧本'),
+                    ),
+                    PopupMenuItem(
+                      value: () => _export(share: true),
+                      child: const Text('分享译文'),
+                    ),
+                    PopupMenuItem(
+                      value: _showReplaceDialog,
+                      child: const Text('批量替换译文'),
+                    ),
+                    PopupMenuItem(
+                      value: _fillSourceTranslations,
+                      child: const Text('填充原文'),
+                    ),
+                    PopupMenuItem(
+                      value: _normalizeTranslations,
+                      child: const Text('规范标点'),
+                    ),
+                    PopupMenuItem(
+                      value: _showIssues,
+                      child: const Text('检查问题'),
+                    ),
+                    PopupMenuItem(
+                      value: _exportIssueReport,
+                      child: const Text('导出问题报告'),
+                    ),
+                    PopupMenuItem(
+                      value: _clearTranslations,
+                      child: const Text('清空译文'),
+                    ),
+                    if (script.lines.any(
+                          (line) =>
+                              line.reference.isNotEmpty ||
+                              line.referenceSpeaker.isNotEmpty ||
+                              line.referenceMismatch,
+                        ) ||
+                        script.referenceExtras.isNotEmpty)
+                      PopupMenuItem(
+                        value: _clearReference,
+                        child: const Text('清除校对参考'),
+                      ),
+                  ],
+                ),
+              ],
             ],
           ),
         ),
+        if (script != null)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  FilledButton.tonalIcon(
+                    onPressed: _busy
+                        ? null
+                        : () => _pickTranslation(reference: false),
+                    icon: const Icon(Icons.translate),
+                    label: const Text('导入译文'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: _busy
+                        ? null
+                        : () => _pickTranslation(reference: true),
+                    icon: const Icon(Icons.compare_arrows),
+                    label: const Text('导入校对文件'),
+                  ),
+                ],
+              ),
+            ),
+          ),
         if (_message != null)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
@@ -1833,9 +1860,7 @@ class _EditorPageState extends State<EditorPage> {
               ),
             ),
           ),
-        if (script == null)
-          Expanded(child: _EmptyEditor(onOpen: _pickScript))
-        else ...[
+        if (script != null) ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
             child: Align(
@@ -1932,38 +1957,38 @@ class _EditorPageState extends State<EditorPage> {
                     label: Text(_speakerFilter ?? '全部角色'),
                   ),
                 ),
-                OutlinedButton.icon(
-                  onPressed: () => _jumpToSearchMatch(-1),
-                  icon: const Icon(Icons.keyboard_arrow_up),
-                  label: const Text('上一个匹配'),
-                ),
-                OutlinedButton.icon(
-                  onPressed: () => _jumpToSearchMatch(1),
-                  icon: const Icon(Icons.keyboard_arrow_down),
-                  label: const Text('下一个匹配'),
-                ),
-                OutlinedButton.icon(
-                  onPressed: _nextProblem,
-                  icon: const Icon(Icons.skip_next),
-                  label: const Text('下一条问题'),
-                ),
-                if (script.lines.any((line) => line.reference.isNotEmpty))
-                  OutlinedButton.icon(
-                    onPressed: _confirmAllReference,
-                    icon: const Icon(Icons.done_all),
-                    label: const Text('全部确认'),
-                  ),
-                OutlinedButton.icon(
-                  onPressed: () => _showSpeakerStats(script),
-                  icon: const Icon(Icons.bar_chart),
-                  label: const Text('角色统计'),
-                ),
-                OutlinedButton.icon(
-                  onPressed: script.lines.length < 2
-                      ? null
-                      : () => _showBatchReorder(script),
-                  icon: const Icon(Icons.reorder),
-                  label: const Text('批量重排'),
+                PopupMenuButton<VoidCallback>(
+                  tooltip: '查找与校对操作',
+                  onSelected: (action) => action(),
+                  itemBuilder: (context) => [
+                    PopupMenuItem(
+                      value: () => _jumpToSearchMatch(-1),
+                      child: const Text('上一个匹配'),
+                    ),
+                    PopupMenuItem(
+                      value: () => _jumpToSearchMatch(1),
+                      child: const Text('下一个匹配'),
+                    ),
+                    PopupMenuItem(
+                      value: _nextProblem,
+                      child: const Text('下一条问题'),
+                    ),
+                    if (script.lines.any((line) => line.reference.isNotEmpty))
+                      PopupMenuItem(
+                        value: _confirmAllReference,
+                        child: const Text('全部确认'),
+                      ),
+                    PopupMenuItem(
+                      value: () => _showSpeakerStats(script),
+                      child: const Text('角色统计'),
+                    ),
+                    PopupMenuItem(
+                      enabled: script.lines.length >= 2,
+                      value: () => _showBatchReorder(script),
+                      child: const Text('批量重排'),
+                    ),
+                  ],
+                  icon: const Icon(Icons.manage_search),
                 ),
               ],
             ),
@@ -1988,7 +2013,12 @@ class _EditorPageState extends State<EditorPage> {
               ),
             ),
           ),
+        ],
+        if (script == null)
+          Expanded(child: _EmptyEditor(onOpen: _pickScript))
+        else
           Expanded(
+            key: const ValueKey('editor-lines'),
             child: visible.isEmpty
                 ? const Center(child: Text('没有匹配的行'))
                 : ListView.builder(
@@ -1998,7 +2028,6 @@ class _EditorPageState extends State<EditorPage> {
                     itemBuilder: buildLine,
                   ),
           ),
-        ],
       ],
     );
   }
@@ -3237,9 +3266,11 @@ class _DownloadPageState extends State<DownloadPage> {
                 ),
               ],
             ),
-            Text(
-              '数据源：${_catalog?.source.name ?? '未选择'}\n目录数据会缓存到应用私有目录，网络不可用时优先使用对应来源缓存。',
-            ),
+            if (_catalog case final catalog?)
+              Text(
+                '数据源 ${catalog.source.name}',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
             const SizedBox(height: 12),
             if (_catalogLoading) const LinearProgressIndicator(),
             if (_catalog == null && !_catalogLoading)
@@ -3270,10 +3301,22 @@ class _DownloadPageState extends State<DownloadPage> {
                     _resetCatalogSelection();
                   });
                 },
-                decoration: const InputDecoration(
-                  prefixIcon: Icon(Icons.search),
+                decoration: InputDecoration(
+                  prefixIcon: const Icon(Icons.search),
                   labelText: '搜索故事或章节',
-                  hintText: '输入标题关键词',
+                  suffixIcon: _catalogSearch.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: '清除搜索',
+                          icon: const Icon(Icons.clear),
+                          onPressed: () {
+                            _catalogSearchController.clear();
+                            setState(() {
+                              _catalogSearch = '';
+                              _resetCatalogSelection();
+                            });
+                          },
+                        ),
                 ),
               ),
               _buildCatalogFilters(context),
