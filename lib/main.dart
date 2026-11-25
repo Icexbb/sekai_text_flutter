@@ -1,11 +1,15 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter/foundation.dart' show listEquals;
 
 import 'package:flutter/material.dart';
 
 import 'models.dart';
 import 'services.dart';
+import 'workbench_theme.dart';
 
 void main() {
   FlutterError.onError = (details) {
@@ -70,29 +74,11 @@ class _SekaiTextAppState extends State<SekaiTextApp> {
 
   @override
   Widget build(BuildContext context) {
-    const primary = Color(0xff6750a4);
     return MaterialApp(
       title: 'Sekai Text',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: primary),
-        useMaterial3: true,
-        inputDecorationTheme: const InputDecorationTheme(
-          border: OutlineInputBorder(),
-          isDense: true,
-        ),
-      ),
-      darkTheme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: primary,
-          brightness: Brightness.dark,
-        ),
-        useMaterial3: true,
-        inputDecorationTheme: const InputDecorationTheme(
-          border: OutlineInputBorder(),
-          isDense: true,
-        ),
-      ),
+      theme: workbenchTheme(Brightness.light),
+      darkTheme: workbenchTheme(Brightness.dark),
       themeMode: _themeMode,
       builder: (context, child) {
         final media = MediaQuery.maybeOf(context);
@@ -141,6 +127,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   void _selectPage(int index) {
     if (index == _selectedIndex) return;
     FocusManager.instance.primaryFocus?.unfocus();
+    if (_selectedIndex == 2) unawaited(VoicePlaybackService.stop());
     setState(() => _selectedIndex = index);
   }
 
@@ -165,6 +152,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached) {
       unawaited(_flushPendingSave());
+      unawaited(VoicePlaybackService.stop());
     }
   }
 
@@ -551,6 +539,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         onScriptDownloaded: _setScript,
         onDownloadedTranslation: _applyDownloadedTranslation,
         keyboardOpen: keyboardOpen,
+        active: _selectedIndex == 1,
       ),
       EditorPage(
         script: _script,
@@ -588,32 +577,32 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       ),
       bottomNavigationBar: keyboardOpen
           ? null
-          : NavigationBar(
-              height: 64,
-              selectedIndex: _selectedIndex,
-              onDestinationSelected: _selectPage,
-              destinations: const [
-                NavigationDestination(
-                  icon: Icon(Icons.home_outlined),
-                  selectedIcon: Icon(Icons.home),
-                  label: '首页',
+          : SafeArea(
+              top: false,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surfaceContainerLow,
+                  border: Border(
+                    top: BorderSide(color: Theme.of(context).dividerColor),
+                  ),
                 ),
-                NavigationDestination(
-                  icon: Icon(Icons.download_outlined),
-                  selectedIcon: Icon(Icons.download),
-                  label: '下载',
+                child: Row(
+                  children: [
+                    for (final (index, item) in const [
+                      (Icons.folder_outlined, '项目'),
+                      (Icons.explore_outlined, '下载'),
+                      (Icons.edit_note, '编辑'),
+                      (Icons.settings_outlined, '设置'),
+                    ].indexed)
+                      _WorkspaceAction(
+                        icon: item.$1,
+                        label: item.$2,
+                        selected: index == _selectedIndex,
+                        onPressed: () => _selectPage(index),
+                      ),
+                  ],
                 ),
-                NavigationDestination(
-                  icon: Icon(Icons.edit_note_outlined),
-                  selectedIcon: Icon(Icons.edit_note),
-                  label: '编辑',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.settings_outlined),
-                  selectedIcon: Icon(Icons.settings),
-                  label: '设置',
-                ),
-              ],
+              ),
             ),
     );
   }
@@ -669,7 +658,6 @@ class HomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hasScript = script != null;
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
       children: [
@@ -679,38 +667,10 @@ class HomePage extends StatelessWidget {
               ?.copyWith(fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 16),
-        Card(
-          color: Theme.of(context).colorScheme.primaryContainer,
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  hasScript ? script!.name : '翻译编辑',
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                if (hasScript) Text('${script!.lines.length} 个剧本事件'),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    FilledButton.icon(
-                      onPressed: onOpenEditor,
-                      icon: const Icon(Icons.edit_note),
-                      label: Text(hasScript ? '继续编辑' : '开始编辑'),
-                    ),
-                    OutlinedButton.icon(
-                      onPressed: onOpenDownloads,
-                      icon: const Icon(Icons.download_outlined),
-                      label: const Text('下载剧本'),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
+        _ProjectSpotlight(
+          script: script,
+          onOpenEditor: onOpenEditor,
+          onOpenDownloads: onOpenDownloads,
         ),
         const SizedBox(height: 16),
         Text('最近项目', style: Theme.of(context).textTheme.titleMedium),
@@ -779,6 +739,94 @@ class HomePage extends StatelessWidget {
   String _formatProjectDate(DateTime date) {
     final local = date.toLocal();
     return '${local.year}/${local.month.toString().padLeft(2, '0')}/${local.day.toString().padLeft(2, '0')}';
+  }
+}
+
+class _ProjectSpotlight extends StatelessWidget {
+  const _ProjectSpotlight({
+    required this.script,
+    required this.onOpenEditor,
+    required this.onOpenDownloads,
+  });
+
+  final ScriptDocument? script;
+  final VoidCallback onOpenEditor;
+  final VoidCallback onOpenDownloads;
+
+  @override
+  Widget build(BuildContext context) {
+    final script = this.script;
+    final translated =
+        script?.lines.where((line) => !line.isUntranslated).length ?? 0;
+    final count = script?.lines.length ?? 0;
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        color: Color(0xff142f46),
+        borderRadius: BorderRadius.all(Radius.circular(15)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Icon(
+              Icons.auto_stories_outlined,
+              color: Color(0xff8eeadd),
+              size: 30,
+            ),
+            const SizedBox(height: 14),
+            Text(
+              script?.name ?? '翻译编辑',
+              style: Theme.of(context).textTheme.headlineSmall
+                  ?.copyWith(color: Colors.white),
+            ),
+            const SizedBox(height: 8),
+            if (script == null)
+              const Text(
+                '打开本地剧本，或从故事目录下载章节。',
+                style: TextStyle(color: Color(0xffd9e7f5)),
+              )
+            else ...[
+              Text(
+                '已翻译 $translated / $count',
+                style: const TextStyle(color: Color(0xffd9e7f5)),
+              ),
+              const SizedBox(height: 8),
+              LinearProgressIndicator(
+                value: count == 0 ? 0 : translated / count,
+                backgroundColor: const Color(0xff355067),
+                color: const Color(0xff8eeadd),
+                borderRadius: BorderRadius.circular(5),
+              ),
+            ],
+            const SizedBox(height: 16),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xff8eeadd),
+                    foregroundColor: const Color(0xff092e31),
+                  ),
+                  onPressed: onOpenEditor,
+                  child: Text(script == null ? '打开剧本' : '继续编辑'),
+                ),
+                TextButton.icon(
+                  style: TextButton.styleFrom(
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size(48, 48),
+                  ),
+                  onPressed: onOpenDownloads,
+                  icon: const Icon(Icons.download_outlined),
+                  label: const Text('下载剧本'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 
@@ -904,6 +952,7 @@ class _EditorPageState extends State<EditorPage> {
   void didUpdateWidget(covariant EditorPage oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.script != widget.script) {
+      unawaited(VoicePlaybackService.stop());
       _searchController.clear();
       _search = '';
       _searchOpen = false;
@@ -1092,19 +1141,15 @@ class _EditorPageState extends State<EditorPage> {
     }
   }
 
-  Future<void> _playVoice(String voiceId) async {
-    try {
-      await VoicePlaybackService.toggle(voiceId);
-      if (mounted) {
-        setState(
-          () => _message = VoicePlaybackService.currentVoiceId == voiceId
-              ? '正在播放语音：$voiceId'
-              : '已暂停语音：$voiceId',
-        );
-      }
-    } catch (error) {
-      if (mounted) setState(() => _message = '语音加载失败：$error');
-    }
+  Future<void> _playVoice(String voiceId, double volume) async {
+    final script = widget.script;
+    if (script == null) return;
+    await VoicePlaybackService.toggle(
+      voiceId,
+      scenarioId: script.scenarioId,
+      scriptName: script.name,
+      volume: volume,
+    );
   }
 
   Future<void> _exportIssueReport() async {
@@ -1798,7 +1843,8 @@ class _EditorPageState extends State<EditorPage> {
         onMergeLine: () => _mergeLine(line),
         onMoveUp: () => _moveLine(line, -1),
         onMoveDown: () => _moveLine(line, 1),
-        onPlayVoice: _playVoice,
+        onPlayVoice: (id) => _playVoice(id, line.voiceVolume),
+        scenarioId: script?.scenarioId ?? '',
         onEditStart: _recordHistory,
         onSpeakerChanged: (value) {
           final current = widget.script;
@@ -1941,6 +1987,7 @@ class _EditorPageState extends State<EditorPage> {
                 : buildLine(context, index),
           ),
         ),
+        if (!keyboardOpen) const _VoiceStrip(),
         if (!keyboardOpen)
           Material(
             color: scheme.surfaceContainer,
@@ -2038,6 +2085,124 @@ Future<void> _showWorkspaceActions(
   if (context.mounted) action?.call();
 }
 
+class _VoiceButton extends StatelessWidget {
+  const _VoiceButton({required this.id, required this.onPressed});
+  final String id;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<VoicePreview?>(
+    valueListenable: VoicePlaybackService.state,
+    builder: (context, preview, _) {
+      final phase = preview?.id == id ? preview?.phase : null;
+      return IconButton(
+        tooltip: switch (phase) {
+          VoicePreviewPhase.loading => '取消加载语音',
+          VoicePreviewPhase.playing => '暂停语音',
+          VoicePreviewPhase.paused => '继续语音',
+          VoicePreviewPhase.failed => '重试语音',
+          null => '播放语音',
+        },
+        icon: Icon(switch (phase) {
+          VoicePreviewPhase.loading => Icons.hourglass_top,
+          VoicePreviewPhase.playing => Icons.pause_circle_outline,
+          VoicePreviewPhase.failed => Icons.refresh,
+          _ => Icons.play_circle_outline,
+        }),
+        onPressed: onPressed,
+      );
+    },
+  );
+}
+
+class _VoiceStrip extends StatelessWidget {
+  const _VoiceStrip();
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<VoicePreview?>(
+    valueListenable: VoicePlaybackService.state,
+    builder: (context, preview, _) {
+      if (preview == null) return const SizedBox.shrink();
+      final scheme = Theme.of(context).colorScheme;
+      final phase = preview.phase;
+      return Material(
+        color: scheme.primaryContainer,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 0, 6, 3),
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.graphic_eq, color: scheme.onPrimaryContainer),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      switch (phase) {
+                        VoicePreviewPhase.loading => '正在加载原声',
+                        VoicePreviewPhase.playing => '播放原声',
+                        VoicePreviewPhase.paused => '原声已暂停',
+                        VoicePreviewPhase.failed => '原声播放失败',
+                      },
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: scheme.onPrimaryContainer),
+                    ),
+                  ),
+                  if (phase == VoicePreviewPhase.playing ||
+                      phase == VoicePreviewPhase.paused)
+                    IconButton(
+                      tooltip: phase == VoicePreviewPhase.playing
+                          ? '暂停原声'
+                          : '继续原声',
+                      icon: Icon(
+                        phase == VoicePreviewPhase.playing
+                            ? Icons.pause
+                            : Icons.play_arrow,
+                      ),
+                      onPressed: VoicePlaybackService.toggleCurrent,
+                    ),
+                  if (preview.error != null)
+                    IconButton(
+                      tooltip: '查看播放错误',
+                      icon: const Icon(Icons.info_outline),
+                      onPressed: () => _showWorkspaceSheet<void>(
+                        context,
+                        title: '播放失败',
+                        children: [SelectableText(preview.error!)],
+                      ),
+                    ),
+                  IconButton(
+                    tooltip: '关闭播放器',
+                    icon: const Icon(Icons.close),
+                    onPressed: VoicePlaybackService.stop,
+                  ),
+                ],
+              ),
+              if (phase == VoicePreviewPhase.loading)
+                const LinearProgressIndicator()
+              else if (phase != VoicePreviewPhase.failed)
+                StreamBuilder<Duration>(
+                  stream: VoicePlaybackService.position,
+                  builder: (context, position) {
+                    final total =
+                        VoicePlaybackService.duration?.inMilliseconds ?? 0;
+                    final elapsed = position.data?.inMilliseconds ?? 0;
+                    return LinearProgressIndicator(
+                      value: total <= 0
+                          ? 0
+                          : (elapsed / total).clamp(0, 1).toDouble(),
+                      semanticsLabel: '语音播放进度',
+                    );
+                  },
+                ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
+
 class _WorkspaceAction extends StatelessWidget {
   const _WorkspaceAction({
     required this.icon,
@@ -2072,7 +2237,21 @@ class _WorkspaceAction extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(icon, size: 22),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: selected
+                        ? scheme.primaryContainer
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(7),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 3,
+                    ),
+                    child: Icon(icon, size: 21),
+                  ),
+                ),
                 const SizedBox(height: 2),
                 Text(label, maxLines: 2, textAlign: TextAlign.center),
               ],
@@ -2146,6 +2325,63 @@ class _SpeakerStat {
   };
 }
 
+class _CachedArtwork extends StatefulWidget {
+  const _CachedArtwork({
+    required this.urls,
+    required this.fallback,
+    this.fit = BoxFit.cover,
+    this.label,
+    this.cacheWidth,
+  });
+
+  final List<Uri> urls;
+  final Widget fallback;
+  final BoxFit fit;
+  final String? label;
+  final int? cacheWidth;
+
+  @override
+  State<_CachedArtwork> createState() => _CachedArtworkState();
+}
+
+class _CachedArtworkState extends State<_CachedArtwork> {
+  Future<Uint8List>? _bytes;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void didUpdateWidget(covariant _CachedArtwork oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!listEquals(oldWidget.urls, widget.urls)) _load();
+  }
+
+  void _load() =>
+      _bytes = widget.urls.isEmpty ? null : MediaStore.image(widget.urls);
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<Uint8List>(
+    future: _bytes,
+    builder: (context, snapshot) {
+      final bytes = snapshot.connectionState == ConnectionState.done
+          ? snapshot.data
+          : null;
+      if (bytes == null) return widget.fallback;
+      return Image.memory(
+        bytes,
+        fit: widget.fit,
+        cacheWidth: widget.cacheWidth,
+        semanticLabel: widget.label,
+        excludeFromSemantics: widget.label == null,
+        errorBuilder: (context, error, stackTrace) => widget.fallback,
+      );
+    },
+  );
+}
+
 class _CharacterAvatar extends StatelessWidget {
   const _CharacterAvatar({
     required this.character,
@@ -2177,12 +2413,12 @@ class _CharacterAvatar extends StatelessWidget {
               child: SizedBox(
                 width: radius * 2,
                 height: radius * 2,
-                child: Image.network(
-                  uri.toString(),
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) => fallback,
-                  loadingBuilder: (context, child, progress) =>
-                      progress == null ? child : fallback,
+                child: _CachedArtwork(
+                  urls: [uri],
+                  fallback: fallback,
+                  cacheWidth:
+                      (radius * 2 * MediaQuery.devicePixelRatioOf(context))
+                          .ceil(),
                 ),
               ),
             ),
@@ -2202,6 +2438,7 @@ class _EditorLineCard extends StatefulWidget {
     required this.onMoveUp,
     required this.onMoveDown,
     required this.onPlayVoice,
+    required this.scenarioId,
     required this.onEditStart,
     required this.onSpeakerChanged,
     super.key,
@@ -2217,6 +2454,7 @@ class _EditorLineCard extends StatefulWidget {
   final VoidCallback onMoveUp;
   final VoidCallback onMoveDown;
   final ValueChanged<String> onPlayVoice;
+  final String scenarioId;
   final VoidCallback onEditStart;
   final ValueChanged<String> onSpeakerChanged;
 
@@ -2302,11 +2540,7 @@ class _EditorLineCardState extends State<_EditorLineCard> {
     final check = validateLine(line);
     final isDifferent = line.hasReferenceDifference;
     final colorScheme = Theme.of(context).colorScheme;
-    final background = line.mismatch
-        ? colorScheme.errorContainer
-        : isDifferent
-        ? colorScheme.tertiaryContainer
-        : colorScheme.surfaceContainerHighest;
+    final background = colorScheme.surfaceContainerLow;
     final sourceParts = line.sourceParts;
     final translationParts = line.translationParts;
     final partCount = sourceParts.length > translationParts.length
@@ -2354,10 +2588,9 @@ class _EditorLineCardState extends State<_EditorLineCard> {
                     ),
                   ),
                   if (line.voiceIds.isNotEmpty)
-                    IconButton(
-                      tooltip: '播放语音 ${line.voiceIds.first}',
+                    _VoiceButton(
+                      id: '${widget.scenarioId}\n${line.voiceIds.first}',
                       onPressed: () => onPlayVoice(line.voiceIds.first),
-                      icon: const Icon(Icons.volume_up_outlined),
                     ),
                   IconButton(
                     tooltip: '事件操作',
@@ -2401,7 +2634,11 @@ class _EditorLineCardState extends State<_EditorLineCard> {
                       if (line.shake) '震动',
                       if (line.proofread) '已确认',
                     ].join(' · '),
-                    style: Theme.of(context).textTheme.bodySmall,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: line.mismatch
+                          ? colorScheme.error
+                          : colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
               for (var index = 0; index < partCount; index++)
@@ -2553,6 +2790,7 @@ class DownloadPage extends StatefulWidget {
     required this.onScriptDownloaded,
     required this.onDownloadedTranslation,
     this.keyboardOpen = false,
+    this.active = true,
     super.key,
   });
 
@@ -2560,6 +2798,7 @@ class DownloadPage extends StatefulWidget {
   final Future<void> Function(DownloadedFile file, bool reference)
   onDownloadedTranslation;
   final bool keyboardOpen;
+  final bool active;
 
   @override
   State<DownloadPage> createState() => _DownloadPageState();
@@ -2588,17 +2827,29 @@ class _DownloadPageState extends State<DownloadPage> {
   DownloadTaskRecord? _activeTask;
   double? _downloadProgress;
   Timer? _taskPollTimer;
+  int _catalogRevision = 0;
 
   @override
   void initState() {
     super.initState();
     _refreshFiles();
     _refreshTasks();
+    DownloadSourceService.setting.addListener(_sourceChanged);
     unawaited(_loadCatalog());
   }
 
   @override
+  void didUpdateWidget(covariant DownloadPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.active && !oldWidget.active) {
+      unawaited(_refreshFiles());
+      unawaited(_refreshTasks());
+    }
+  }
+
+  @override
   void dispose() {
+    DownloadSourceService.setting.removeListener(_sourceChanged);
     _catalogSearchController.dispose();
     _taskPollTimer?.cancel();
     super.dispose();
@@ -2809,35 +3060,43 @@ class _DownloadPageState extends State<DownloadPage> {
     return chapters.isEmpty ? null : chapters.first;
   }
 
+  void _sourceChanged() => unawaited(_loadCatalog());
+
   Future<void> _loadCatalog({bool refresh = false}) async {
+    final revision = ++_catalogRevision;
     setState(() {
       _catalogLoading = true;
       _message = refresh ? '正在刷新故事目录…' : '正在加载故事目录…';
     });
     try {
       final catalog = await CatalogService.load(refresh: refresh);
-      final collections = catalog.forCategory(_category);
-      if (!mounted) return;
+      if (!mounted || revision != _catalogRevision) return;
       setState(() {
+        final previousStory = _collectionId;
+        final previousChapter = _chapterId;
         _catalog = catalog;
-        _catalogSearch = '';
-        _catalogSearchController.clear();
-        _catalogCharacterFilter = 0;
-        _catalogEventTypeFilter = '';
-        _catalogAreaFilter = 0;
-        _catalogRarityFilter = '';
-        _catalogActionFilter = '';
-        _catalogGreetByTime = false;
-        _collectionId = collections.isEmpty ? null : collections.first.id;
-        _chapterId = collections.isEmpty || collections.first.chapters.isEmpty
-            ? null
-            : collections.first.chapters.first.id;
-        _message = '故事目录已更新，共 ${collections.length} 个${_category.label}项目';
+        final collections = _collections;
+        final story =
+            collections.where((item) => item.id == previousStory).firstOrNull ??
+            collections.firstOrNull;
+        final chapters = story == null
+            ? const <StoryChapter>[]
+            : _chaptersFor(story);
+        _collectionId = story?.id;
+        _chapterId =
+            (chapters.where((item) => item.id == previousChapter).firstOrNull ??
+                    chapters.firstOrNull)
+                ?.id;
+        _message = null;
       });
     } catch (error) {
-      if (mounted) setState(() => _message = '故事目录加载失败：$error');
+      if (mounted && revision == _catalogRevision) {
+        setState(() => _message = '故事目录加载失败：$error');
+      }
     } finally {
-      if (mounted) setState(() => _catalogLoading = false);
+      if (mounted && revision == _catalogRevision) {
+        setState(() => _catalogLoading = false);
+      }
     }
   }
 
@@ -2877,11 +3136,40 @@ class _DownloadPageState extends State<DownloadPage> {
       title: chapter.title,
     );
     if (!mounted) return;
+    final origin = _catalog?.source;
+    final story = _selectedCollection;
     await _runTask(
       task,
       openScript: true,
       successMessage: '已下载并打开：${chapter.title}',
+      alternatives: origin == null || story == null
+          ? null
+          : () => _alternateChapters(origin, story, chapter),
     );
+  }
+
+  Stream<StoryChapter> _alternateChapters(
+    StoryDataSource origin,
+    StoryCollection story,
+    StoryChapter chapter,
+  ) async* {
+    for (final source in await DownloadSourceService.ordered()) {
+      if (source.cacheKey == origin.cacheKey) continue;
+      try {
+        final catalog = await CatalogService.load(source: source);
+        final sameStory = catalog
+            .forCategory(story.category)
+            .where((item) => item.id == story.id)
+            .firstOrNull;
+        final matches = sameStory?.chapters.where(
+          (item) =>
+              item.scenarioId == chapter.scenarioId && item.url.isNotEmpty,
+        );
+        if (matches != null && matches.length == 1) yield matches.single;
+      } catch (_) {
+        // An unavailable mirror must not prevent trying the next one.
+      }
+    }
   }
 
   Future<void> _downloadGeneratedChapter(
@@ -3008,6 +3296,7 @@ class _DownloadPageState extends State<DownloadPage> {
     DownloadTaskRecord task, {
     bool openScript = false,
     required String successMessage,
+    Stream<StoryChapter> Function()? alternatives,
   }) async {
     if (!mounted || _downloading) return;
     final token = DownloadCancellationToken();
@@ -3018,20 +3307,71 @@ class _DownloadPageState extends State<DownloadPage> {
       _downloadProgress = 0;
       _message = '正在下载：${task.title}';
     });
-    try {
-      final downloaded = await DownloadTaskService.run(
-        task,
+    Future<ScriptDocument?> download(DownloadTaskRecord attempt) async {
+      ScriptDocument? result;
+      await DownloadTaskService.run(
+        attempt,
         cancellationToken: token,
         onProgress: (progress) {
           if (mounted) setState(() => _downloadProgress = progress);
         },
+        validate: openScript
+            ? (downloaded) async {
+                final content = await File(downloaded.path).readAsString();
+                final script = ScriptDocument.fromJsonText(
+                  downloaded.name,
+                  content,
+                );
+                if (script.lines.isEmpty) {
+                  throw const FormatException('剧本没有可编辑事件');
+                }
+                result = script;
+              }
+            : null,
       );
+      return result;
+    }
+
+    try {
+      ScriptDocument? script;
+      try {
+        script = await download(task);
+      } catch (error) {
+        if (alternatives == null || token.isCancelled) rethrow;
+        Object lastError = error;
+        var succeeded = false;
+        await for (final alternative in alternatives()) {
+          if (!mounted || token.isCancelled) {
+            throw const DownloadCancelledException();
+          }
+          final attempt = await _taskFor(
+            url: alternative.url,
+            fileName: alternative.fileName,
+            title: alternative.title,
+          );
+          if (!mounted || token.isCancelled) {
+            throw const DownloadCancelledException();
+          }
+          setState(() {
+            _activeTask = attempt;
+            _downloadProgress = 0;
+            _message = '正在从备用源下载：${attempt.title}';
+          });
+          try {
+            script = await download(attempt);
+            succeeded = true;
+            break;
+          } catch (failure) {
+            if (token.isCancelled) rethrow;
+            lastError = failure;
+          }
+        }
+        if (token.isCancelled) throw const DownloadCancelledException();
+        if (!succeeded) throw lastError;
+      }
       if (!mounted) return;
       await _refreshFiles();
-      if (openScript) {
-        final content = await File(downloaded.path).readAsString();
-        if (!mounted) return;
-        final script = ScriptDocument.fromJsonText(downloaded.name, content);
+      if (script != null && mounted && !token.isCancelled) {
         await widget.onScriptDownloaded(script);
       }
       if (mounted) setState(() => _message = successMessage);
@@ -3278,156 +3618,302 @@ class _DownloadPageState extends State<DownloadPage> {
     );
   }
 
-  Widget _buildCatalogCard(BuildContext context) {
-    final collections = _collections;
-    final selectedCollection = _selectedCollection;
-    final chapters = selectedCollection == null
-        ? const <StoryChapter>[]
-        : _chaptersFor(selectedCollection);
-    final selectedChapter = _selectedChapter;
-    final collectionValue = collections.any((item) => item.id == _collectionId)
-        ? _collectionId
-        : null;
-    final chapterValue = chapters.any((item) => item.id == _chapterId)
-        ? _chapterId
-        : null;
+  List<Uri> _artworkUrls(StoryCollection story, {bool trained = false}) => [
+    for (final source in [_catalog?.source, ...DownloadSourceService.known])
+      ?source?.artworkUri(story, trained: trained),
+  ];
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    '故事目录',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
+  Future<void> _showArtwork(StoryCollection story) async {
+    var trained = false;
+    await _showWorkspaceSheet<void>(
+      context,
+      title: story.title,
+      children: [
+        StatefulBuilder(
+          builder: (context, refresh) => Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (story.hasTrainedArtwork)
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    ChoiceChip(
+                      label: const Text('特训前'),
+                      selected: !trained,
+                      onSelected: (_) => refresh(() => trained = false),
+                    ),
+                    ChoiceChip(
+                      label: const Text('特训后'),
+                      selected: trained,
+                      onSelected: (_) => refresh(() => trained = true),
+                    ),
+                  ],
                 ),
-                IconButton(
-                  tooltip: '刷新目录',
-                  onPressed: _catalogLoading
-                      ? null
-                      : () => _loadCatalog(refresh: true),
-                  icon: const Icon(Icons.refresh),
-                ),
-              ],
-            ),
-            if (_catalog case final catalog?)
-              Text(
-                '数据源 ${catalog.source.name}',
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            const SizedBox(height: 12),
-            if (_catalogLoading) const LinearProgressIndicator(),
-            if (_catalog == null && !_catalogLoading)
-              const Padding(
-                padding: EdgeInsets.only(top: 12),
-                child: Text('暂无故事目录，请点击右上角刷新重试。'),
-              )
-            else if (!_catalogLoading && _catalog != null) ...[
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                children: storyDirectoryCategories
-                    .map(
-                      (category) => ChoiceChip(
-                        label: Text(category.label),
-                        selected: _category == category,
-                        onSelected: (_) => _selectCategory(category),
-                      ),
-                    )
-                    .toList(),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _catalogSearchController,
-                onChanged: (value) {
-                  setState(() {
-                    _catalogSearch = value;
-                    _resetCatalogSelection();
-                  });
-                },
-                decoration: InputDecoration(
-                  prefixIcon: const Icon(Icons.search),
-                  labelText: '搜索故事或章节',
-                  suffixIcon: _catalogSearch.isEmpty
-                      ? null
-                      : IconButton(
-                          tooltip: '清除搜索',
-                          icon: const Icon(Icons.clear),
-                          onPressed: () {
-                            _catalogSearchController.clear();
-                            setState(() {
-                              _catalogSearch = '';
-                              _resetCatalogSelection();
-                            });
-                          },
-                        ),
+              AspectRatio(
+                aspectRatio: story.category == StoryCategory.event ? 2.8 : 1.4,
+                child: _CachedArtwork(
+                  urls: _artworkUrls(story, trained: trained),
+                  fit: BoxFit.contain,
+                  label: story.title,
+                  fallback: const Center(child: Text('暂未载入图片')),
                 ),
               ),
-              _buildCatalogFilters(context),
-              const SizedBox(height: 12),
-              if (collections.isEmpty)
-                const Text('此类型暂无可用章节')
-              else ...[
-                DropdownButtonFormField<String>(
-                  key: ValueKey('collection-${_category.name}'),
-                  initialValue: collectionValue,
-                  isExpanded: true,
-                  decoration: const InputDecoration(labelText: '故事'),
-                  items: collections
-                      .map(
-                        (collection) => DropdownMenuItem<String>(
-                          value: collection.id,
-                          child: Text(collection.title),
-                        ),
-                      )
-                      .toList(),
-                  onChanged: (value) {
-                    final next = collections.firstWhere(
-                      (item) => item.id == value,
-                    );
-                    final nextChapters = _chaptersFor(next);
-                    setState(() {
-                      _collectionId = next.id;
-                      _chapterId = nextChapters.isEmpty
-                          ? null
-                          : nextChapters.first.id;
-                    });
-                  },
-                ),
-                const SizedBox(height: 10),
-                DropdownButtonFormField<String>(
-                  key: ValueKey('chapter-$_collectionId'),
-                  initialValue: chapterValue,
-                  isExpanded: true,
-                  decoration: const InputDecoration(labelText: '章节'),
-                  items: chapters
-                      .map(
-                        (chapter) => DropdownMenuItem<String>(
-                          value: chapter.id,
-                          child: Text(chapter.title),
-                        ),
-                      )
-                      .toList(),
-                  onChanged: (value) => setState(() => _chapterId = value),
-                ),
-                if (selectedChapter != null)
-                  _buildSelectedChapterDetails(context, selectedChapter),
-                if (selectedCollection != null && chapters.length > 1)
-                  OutlinedButton.icon(
-                    onPressed: _downloading ? null : _downloadAllChapters,
-                    icon: const Icon(Icons.playlist_add),
-                    label: const Text('下载当前故事全部章节'),
-                  ),
-              ],
             ],
-          ],
+          ),
         ),
-      ),
+      ],
+    );
+  }
+
+  Future<T?> _pickCatalogItem<T>(
+    String title,
+    List<T> items,
+    String Function(T) label,
+    T? selected,
+  ) => showModalBottomSheet<T>(
+    context: context,
+    useSafeArea: true,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (context) {
+      var query = '';
+      return StatefulBuilder(
+        builder: (context, refresh) {
+          final visible = items
+              .where((item) => label(item).toLowerCase().contains(query))
+              .toList();
+          final media = MediaQuery.of(context);
+          return Padding(
+            padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
+            child: SizedBox(
+              height: (media.size.height - media.viewInsets.bottom) * 0.75,
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                    child: TextField(
+                      decoration: InputDecoration(
+                        labelText: title,
+                        prefixIcon: const Icon(Icons.search),
+                      ),
+                      onChanged: (value) =>
+                          refresh(() => query = value.trim().toLowerCase()),
+                    ),
+                  ),
+                  Expanded(
+                    child: visible.isEmpty
+                        ? const Center(child: Text('没有匹配的项目'))
+                        : ListView.builder(
+                            keyboardDismissBehavior:
+                                ScrollViewKeyboardDismissBehavior.onDrag,
+                            itemCount: visible.length,
+                            itemBuilder: (context, index) {
+                              final item = visible[index];
+                              return ListTile(
+                                title: Text(label(item)),
+                                selected: identical(item, selected),
+                                trailing: identical(item, selected)
+                                    ? const Icon(Icons.check)
+                                    : null,
+                                onTap: () => Navigator.pop(context, item),
+                              );
+                            },
+                          ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      );
+    },
+  );
+
+  Widget _buildCatalogCard(BuildContext context) {
+    final catalog = _catalog;
+    final collections = _collections;
+    final story = _selectedCollection;
+    final chapter = _selectedChapter;
+    final chapters = story == null
+        ? const <StoryChapter>[]
+        : _chaptersFor(story);
+    final artwork = story == null ? const <Uri>[] : _artworkUrls(story);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(left: 4),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '故事目录',
+                      style: Theme.of(context).textTheme.headlineSmall,
+                    ),
+                    if (catalog != null)
+                      Text(
+                        '当前来源  ${catalog.source.name}',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                  ],
+                ),
+              ),
+              IconButton(
+                tooltip: '刷新目录',
+                onPressed: _catalogLoading
+                    ? null
+                    : () => _loadCatalog(refresh: true),
+                icon: const Icon(Icons.refresh),
+              ),
+            ],
+          ),
+        ),
+        if (_catalogLoading) const LinearProgressIndicator(),
+        if (catalog == null && !_catalogLoading)
+          const Padding(
+            padding: EdgeInsets.all(16),
+            child: Text('暂未载入目录。检查网络后可刷新重试。'),
+          ),
+        if (catalog != null) ...[
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final category in storyDirectoryCategories)
+                ChoiceChip(
+                  label: Text(category.label),
+                  selected: _category == category,
+                  onSelected: (_) => _selectCategory(category),
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _catalogSearchController,
+            onChanged: (value) => setState(() {
+              _catalogSearch = value;
+              _resetCatalogSelection();
+            }),
+            decoration: InputDecoration(
+              prefixIcon: const Icon(Icons.search),
+              labelText: '搜索故事或章节',
+              suffixIcon: _catalogSearch.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: '清除搜索',
+                      icon: const Icon(Icons.clear),
+                      onPressed: () {
+                        _catalogSearchController.clear();
+                        setState(() {
+                          _catalogSearch = '';
+                          _resetCatalogSelection();
+                        });
+                      },
+                    ),
+            ),
+          ),
+          _buildCatalogFilters(context),
+          const SizedBox(height: 12),
+          if (collections.isEmpty)
+            const ListTile(title: Text('没有匹配的故事'))
+          else
+            Card(
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ListTile(
+                    title: const Text('选择故事'),
+                    subtitle: Text(story?.title ?? '请选择'),
+                    trailing: const Icon(Icons.unfold_more),
+                    onTap: () async {
+                      final chosen = await _pickCatalogItem<StoryCollection>(
+                        '搜索故事',
+                        collections,
+                        (item) => item.title,
+                        story,
+                      );
+                      if (!mounted || chosen == null || _catalog != catalog) {
+                        return;
+                      }
+                      setState(() {
+                        _collectionId = chosen.id;
+                        _chapterId = _chaptersFor(chosen).firstOrNull?.id;
+                      });
+                    },
+                  ),
+                  if (story != null && artwork.isNotEmpty)
+                    InkWell(
+                      onTap: () => _showArtwork(story),
+                      child: Semantics(
+                        button: true,
+                        label: '预览故事图片',
+                        child: AspectRatio(
+                          aspectRatio: story.category == StoryCategory.event
+                              ? 2.8
+                              : 2.2,
+                          child: _CachedArtwork(
+                            urls: artwork,
+                            cacheWidth: 960,
+                            fallback: ColoredBox(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .surfaceContainer,
+                              child: const Center(
+                                child: Icon(Icons.image_outlined),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  const Divider(height: 1),
+                  ListTile(
+                    title: const Text('选择章节'),
+                    subtitle: Text(chapter?.title ?? '暂无章节'),
+                    trailing: const Icon(Icons.unfold_more),
+                    onTap: chapters.isEmpty
+                        ? null
+                        : () async {
+                            final chosen = await _pickCatalogItem<StoryChapter>(
+                              '搜索章节',
+                              chapters,
+                              (item) => item.title,
+                              chapter,
+                            );
+                            if (!mounted ||
+                                chosen == null ||
+                                _selectedCollection != story) {
+                              return;
+                            }
+                            setState(() => _chapterId = chosen.id);
+                          },
+                  ),
+                  if (chapter != null)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                      child: _buildSelectedChapterDetails(context, chapter),
+                    ),
+                  if (chapters.length > 1)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                        child: TextButton.icon(
+                          onPressed: _downloading ? null : _downloadAllChapters,
+                          icon: const Icon(Icons.playlist_add),
+                          label: const Text('下载全部章节'),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+        ],
+      ],
     );
   }
 
@@ -3770,93 +4256,85 @@ class SettingsPage extends StatelessWidget {
   Widget build(BuildContext context) => ListView(
     padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
     children: [
-      Text(
-        '设置',
-        style: Theme.of(context).textTheme.headlineSmall
-            ?.copyWith(fontWeight: FontWeight.w700),
-      ),
-      const SizedBox(height: 16),
+      Text('设置', style: Theme.of(context).textTheme.headlineMedium),
+      const SizedBox(height: 18),
+      Text('显示', style: Theme.of(context).textTheme.titleMedium),
+      const SizedBox(height: 8),
       Card(
-        child: ListTile(
-          leading: const Icon(Icons.dark_mode_outlined),
-          title: const Text('界面主题'),
-          subtitle: Text(_themeModeLabel(themeMode)),
-          trailing: DropdownButtonHideUnderline(
-            child: DropdownButton<ThemeMode>(
-              value: themeMode,
-              items: const [
-                DropdownMenuItem(value: ThemeMode.system, child: Text('跟随系统')),
-                DropdownMenuItem(value: ThemeMode.light, child: Text('浅色')),
-                DropdownMenuItem(value: ThemeMode.dark, child: Text('深色')),
-              ],
-              onChanged: (mode) {
-                if (mode != null) onThemeModeChanged(mode);
-              },
+        child: Column(
+          children: [
+            ListTile(
+              leading: const Icon(Icons.dark_mode_outlined),
+              title: const Text('界面主题'),
+              subtitle: Text(_themeModeLabel(themeMode)),
+              trailing: DropdownButtonHideUnderline(
+                child: DropdownButton<ThemeMode>(
+                  value: themeMode,
+                  items: const [
+                    DropdownMenuItem(
+                      value: ThemeMode.system,
+                      child: Text('跟随系统'),
+                    ),
+                    DropdownMenuItem(value: ThemeMode.light, child: Text('浅色')),
+                    DropdownMenuItem(value: ThemeMode.dark, child: Text('深色')),
+                  ],
+                  onChanged: (mode) {
+                    if (mode != null) onThemeModeChanged(mode);
+                  },
+                ),
+              ),
             ),
-          ),
-        ),
-      ),
-      Card(
-        child: ListTile(
-          leading: const Icon(Icons.format_size),
-          title: const Text('文字大小'),
-          subtitle: Text('${_textScaleLabel(textScale)} · 与系统字体大小叠加生效'),
-          trailing: DropdownButtonHideUnderline(
-            child: DropdownButton<double>(
-              value: _nearestTextScale(textScale),
-              items: [
-                for (final scale in _textScaleOptions)
-                  DropdownMenuItem(
-                    value: scale,
-                    child: Text(_textScaleLabel(scale)),
-                  ),
-              ],
-              onChanged: (scale) {
-                if (scale != null) onTextScaleChanged(scale);
-              },
+            const Divider(height: 1),
+            ListTile(
+              leading: const Icon(Icons.format_size),
+              title: const Text('文字大小'),
+              subtitle: Text('${_textScaleLabel(textScale)} · 与系统字体大小叠加生效'),
+              trailing: DropdownButtonHideUnderline(
+                child: DropdownButton<double>(
+                  value: _nearestTextScale(textScale),
+                  items: [
+                    for (final scale in _textScaleOptions)
+                      DropdownMenuItem(
+                        value: scale,
+                        child: Text(_textScaleLabel(scale)),
+                      ),
+                  ],
+                  onChanged: (scale) {
+                    if (scale != null) onTextScaleChanged(scale);
+                  },
+                ),
+              ),
             ),
-          ),
+          ],
         ),
       ),
-      const _DataSourceSettingCard(),
+      const SizedBox(height: 18),
+      Text('内容与存储', style: Theme.of(context).textTheme.titleMedium),
+      const SizedBox(height: 8),
       Card(
-        child: ListTile(
-          leading: const Icon(Icons.cleaning_services_outlined),
-          title: const Text('清理下载缓存'),
-          subtitle: const Text('删除剧本下载和故事目录缓存，保留本地翻译项目'),
-          onTap: () => _clearCaches(context),
-        ),
-      ),
-      Card(
-        child: ListTile(
-          leading: const Icon(Icons.people_outline),
-          title: const Text('角色目录'),
-          subtitle: const Text('查看官方角色名称、组合和素材标识'),
-          onTap: () => showDialog<void>(
-            context: context,
-            builder: (_) => const _CharacterDirectoryDialog(),
-          ),
-        ),
-      ),
-      const Card(
-        child: ListTile(
-          leading: Icon(Icons.info_outline),
-          title: Text('关于 Sekai Text'),
-          subtitle: Text('移动端剧本下载、翻译和校对工具'),
-        ),
-      ),
-      const Card(
-        child: ListTile(
-          leading: Icon(Icons.file_present_outlined),
-          title: Text('文件格式'),
-          subtitle: Text('兼容 GameScript JSON 与角色：译文格式的 UTF-8 文本'),
-        ),
-      ),
-      const Card(
-        child: ListTile(
-          leading: Icon(Icons.phone_android),
-          title: Text('目标平台'),
-          subtitle: Text('Android / iOS'),
+        child: Column(
+          children: [
+            const _DataSourceSettingCard(),
+            const Divider(height: 1),
+            const _MediaCacheSetting(),
+            const Divider(height: 1),
+            ListTile(
+              leading: const Icon(Icons.folder_delete_outlined),
+              title: const Text('清理已下载剧本'),
+              subtitle: const Text('同时清理故事目录和下载任务'),
+              onTap: () => _clearCaches(context),
+            ),
+            const Divider(height: 1),
+            ListTile(
+              leading: const Icon(Icons.people_outline),
+              title: const Text('角色目录'),
+              subtitle: const Text('查看角色名称、组合和素材标识'),
+              onTap: () => showDialog<void>(
+                context: context,
+                builder: (_) => const _CharacterDirectoryDialog(),
+              ),
+            ),
+          ],
         ),
       ),
     ],
@@ -3888,58 +4366,160 @@ class _DataSourceSettingCard extends StatefulWidget {
 }
 
 class _DataSourceSettingCardState extends State<_DataSourceSettingCard> {
-  var _source = StoryDataSource.sekaiBest;
+  String _name = StoryDataSource.automatic;
 
   @override
   void initState() {
     super.initState();
-    unawaited(_loadSource());
+    _loadSource();
   }
 
   Future<void> _loadSource() async {
     final name = await SettingsService.loadDataSourceName();
-    if (!mounted) return;
-    setState(() => _source = StoryDataSource.fromName(name));
+    if (mounted) setState(() => _name = name ?? StoryDataSource.automatic);
   }
 
   Future<void> _chooseSource() async {
-    final selected = await showDialog<StoryDataSource>(
-      context: context,
-      builder: (context) => SimpleDialog(
-        title: const Text('选择故事数据源'),
-        children: [
-          for (final source in StoryDataSource.presets)
-            SimpleDialogOption(
-              onPressed: () => Navigator.pop(context, source),
-              child: ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(
-                  source.name == _source.name
-                      ? Icons.radio_button_checked
-                      : Icons.radio_button_unchecked,
+    final selected = await _showWorkspaceSheet<String>(
+      context,
+      title: '故事数据源',
+      children: [
+        Builder(
+          builder: (context) => ListTile(
+            leading: const Icon(Icons.speed_outlined),
+            selected: _name == StoryDataSource.automatic,
+            title: const Text('自动'),
+            subtitle: const Text('发现、测速并按可用性切换来源'),
+            onTap: () => Navigator.pop(context, StoryDataSource.automatic),
+          ),
+        ),
+        FutureBuilder<List<StoryDataSource>>(
+          future: DownloadSourceService.available(),
+          builder: (context, snapshot) => Column(
+            children: [
+              if (snapshot.connectionState != ConnectionState.done)
+                const LinearProgressIndicator(),
+              for (final source in snapshot.data ?? StoryDataSource.presets)
+                ListTile(
+                  leading: const Icon(Icons.dns_outlined),
+                  selected: source.name == _name,
+                  title: Text(source.name),
+                  onTap: () => Navigator.pop(context, source.name),
                 ),
-                title: Text(source.name),
-                subtitle: Text(source.storageBaseUrl),
-              ),
-            ),
-        ],
-      ),
+            ],
+          ),
+        ),
+      ],
     );
-    if (selected == null) return;
-    await SettingsService.saveDataSourceName(selected.name);
-    if (mounted) setState(() => _source = selected);
+    if (selected == null || selected == _name) return;
+    await SettingsService.saveDataSourceName(selected);
+    if (mounted) setState(() => _name = selected);
   }
 
   @override
-  Widget build(BuildContext context) => Card(
-    child: ListTile(
-      leading: const Icon(Icons.cloud_outlined),
-      title: const Text('故事数据源'),
-      subtitle: Text('${_source.name} · 切换后刷新故事目录生效'),
-      trailing: const Icon(Icons.chevron_right),
-      onTap: _chooseSource,
-    ),
+  Widget build(BuildContext context) => ListTile(
+    leading: const Icon(Icons.cloud_outlined),
+    title: const Text('故事数据源'),
+    subtitle: Text(_name),
+    trailing: const Icon(Icons.chevron_right),
+    onTap: _chooseSource,
   );
+}
+
+class _MediaCacheSetting extends StatefulWidget {
+  const _MediaCacheSetting();
+
+  @override
+  State<_MediaCacheSetting> createState() => _MediaCacheSettingState();
+}
+
+class _MediaCacheSettingState extends State<_MediaCacheSetting> {
+  int _limit = MediaStore.defaultLimitMiB;
+  int? _bytes;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_refresh());
+  }
+
+  Future<void> _refresh() async {
+    try {
+      final limit = await SettingsService.loadMediaLimitMiB();
+      final bytes = await MediaStore.cache.sizeBytes();
+      if (mounted) {
+        setState(() {
+          _limit = limit;
+          _bytes = bytes;
+        });
+      }
+    } catch (_) {
+      // Storage can be unavailable while the app is starting.
+    }
+  }
+
+  Future<void> _manage() async {
+    final action = await _showWorkspaceSheet<int>(
+      context,
+      title: '图片和语音缓存',
+      children: [
+        const ListTile(
+          title: Text('按最近使用自动清理'),
+          subtitle: Text('达到上限时先清除最久未使用的资源。正在试听的文件会保留到停止播放。'),
+        ),
+        for (final limit in MediaStore.limitsMiB)
+          Builder(
+            builder: (context) => ListTile(
+              title: Text('$limit MiB'),
+              selected: _limit == limit,
+              trailing: _limit == limit ? const Icon(Icons.check) : null,
+              onTap: () => Navigator.pop(context, limit),
+            ),
+          ),
+        const Divider(),
+        Builder(
+          builder: (context) => ListTile(
+            leading: const Icon(Icons.cleaning_services_outlined),
+            title: const Text('立即清理图片和语音'),
+            onTap: () => Navigator.pop(context, 0),
+          ),
+        ),
+      ],
+    );
+    if (action == null || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      if (action == 0) {
+        await VoicePlaybackService.stop();
+        await MediaStore.cache.trim(clear: true);
+      } else {
+        await SettingsService.saveMediaLimitMiB(action);
+      }
+      await _refresh();
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('无法管理媒体缓存：$error')));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final used = _bytes == null
+        ? '正在读取'
+        : '${(_bytes! / MediaStore.mib).toStringAsFixed(1)} MiB';
+    return ListTile(
+      leading: const Icon(Icons.storage_outlined),
+      title: const Text('图片和语音缓存'),
+      subtitle: Text('$used / $_limit MiB'),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: _busy ? null : _manage,
+    );
+  }
 }
 
 class _CharacterDirectoryDialog extends StatefulWidget {

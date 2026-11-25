@@ -40,6 +40,30 @@ void main() {
     expect(selectedScale, 1.15);
   });
 
+  testWidgets('opens automatic source and media limits on a phone', (
+    tester,
+  ) async {
+    addTearDown(tester.view.reset);
+    tester.view
+      ..physicalSize = const Size(390, 844)
+      ..devicePixelRatio = 1;
+    await tester.pumpWidget(const SekaiTextApp());
+    await tester.tap(find.text('设置'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('故事数据源'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.text('发现、测速并按可用性切换来源'), findsOneWidget);
+    Navigator.of(tester.element(find.byType(BottomSheet))).pop();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 5));
+    await tester.tap(find.text('图片和语音缓存'));
+    await tester.pumpAndSettle();
+    expect(find.text('256 MiB'), findsOneWidget);
+    expect(find.text('按最近使用自动清理'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('shows v2 and legacy export choices on a narrow phone', (
     tester,
   ) async {
