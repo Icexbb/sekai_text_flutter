@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
+import 'dart:ui' show PointerDeviceKind;
 
 import 'package:flutter/foundation.dart' show listEquals;
 
@@ -2763,6 +2764,80 @@ class _CatalogCategoryButton extends StatelessWidget {
   }
 }
 
+class _ActivityGroupTabs extends StatelessWidget {
+  const _ActivityGroupTabs({
+    required this.labels,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final Map<int, String> labels;
+  final int selected;
+  final ValueChanged<int> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final behavior = ScrollConfiguration.of(context);
+    return Material(
+      color: const Color(0xff25213b),
+      borderRadius: BorderRadius.circular(8),
+      clipBehavior: Clip.antiAlias,
+      child: ScrollConfiguration(
+        behavior: behavior.copyWith(
+          dragDevices: {...behavior.dragDevices, PointerDeviceKind.mouse},
+        ),
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              for (final group in labels.entries)
+                Semantics(
+                  selected: group.key == selected,
+                  button: true,
+                  child: InkWell(
+                    onTap: () => onSelected(group.key),
+                    child: Container(
+                      constraints: const BoxConstraints(
+                        minHeight: 48,
+                        minWidth: 52,
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        border: Border(
+                          bottom: BorderSide(
+                            color: group.key == selected
+                                ? const Color(0xffd9c2ff)
+                                : Colors.transparent,
+                            width: 3,
+                          ),
+                        ),
+                      ),
+                      child: Text(
+                        group.value,
+                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                          color: group.key == selected
+                              ? const Color(0xfff9f5ff)
+                              : const Color(0xffd1c9e6),
+                          fontWeight: group.key == selected
+                              ? FontWeight.w700
+                              : FontWeight.w400,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 enum _DownloadPanel {
   catalog('故事', '故事目录'),
   tasks('任务', '下载任务'),
@@ -3683,7 +3758,7 @@ class _DownloadPageState extends State<DownloadPage> {
             final group = groupOf?.call(item);
             if (selectedGroup != 0 && group != selectedGroup) continue;
             if (!label(item).toLowerCase().contains(query)) continue;
-            if (group != null && group != previousGroup) {
+            if (selectedGroup == 0 && group != null && group != previousGroup) {
               rows.add((heading: group, item: null));
               previousGroup = group;
             }
@@ -3710,22 +3785,14 @@ class _DownloadPageState extends State<DownloadPage> {
                   if (groups.isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                      child: DropdownButton<int>(
-                        value: selectedGroup,
-                        isExpanded: true,
-                        items: [
-                          const DropdownMenuItem(
-                            value: 0,
-                            child: Text('全部活动分组'),
-                          ),
-                          for (final group in groups)
-                            DropdownMenuItem(
-                              value: group,
-                              child: Text(range(group)),
-                            ),
-                        ],
-                        onChanged: (value) =>
-                            refresh(() => selectedGroup = value ?? 0),
+                      child: _ActivityGroupTabs(
+                        labels: {
+                          0: '全部',
+                          for (final group in groups) group: range(group),
+                        },
+                        selected: selectedGroup,
+                        onSelected: (group) =>
+                            refresh(() => selectedGroup = group),
                       ),
                     ),
                   Expanded(
