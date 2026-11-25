@@ -3,12 +3,15 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:background_downloader/background_downloader.dart' as bd;
+import 'package:crypto/crypto.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import 'media_cache.dart';
 import 'models.dart';
 
 class PickedTextFile {
@@ -371,26 +374,31 @@ class FileService {
     String url, {
     DownloadCancellationToken? cancellationToken,
     void Function(double? progress)? onProgress,
+    int? maxBytes,
+    Duration timeout = const Duration(seconds: 20),
   }) async {
     final uri = validateUrl(url);
 
-    final client = HttpClient()
-      ..connectionTimeout = const Duration(seconds: 15);
+    final client = HttpClient()..connectionTimeout = timeout;
     try {
       final request = await client.getUrl(uri);
       request.headers.set(HttpHeaders.userAgentHeader, 'SekaiTextFlutter/1.0');
-      final response = await request.close().timeout(
-        const Duration(seconds: 30),
-      );
+      final response = await request.close().timeout(timeout);
       if (response.statusCode < 200 || response.statusCode >= 300) {
         throw HttpException('服务器返回 HTTP ${response.statusCode}');
       }
       final bytes = <int>[];
       final total = response.contentLength;
       onProgress?.call(total > 0 ? 0 : null);
-      await for (final chunk in response) {
+      if (maxBytes != null && total > maxBytes) {
+        throw const FormatException('资源超过大小限制');
+      }
+      await for (final chunk in response.timeout(timeout)) {
         if (cancellationToken?.isCancelled ?? false) {
           throw const DownloadCancelledException();
+        }
+        if (maxBytes != null && bytes.length + chunk.length > maxBytes) {
+          throw const FormatException('资源超过大小限制');
         }
         bytes.addAll(chunk);
         onProgress?.call(
@@ -861,6 +869,7 @@ class DownloadTaskService {
     DownloadTaskRecord task, {
     DownloadCancellationToken? cancellationToken,
     void Function(double? progress)? onProgress,
+    Future<void> Function(DownloadedFile)? validate,
     bool requestNotifications = true,
   }) async {
     task.status = DownloadTaskStatus.downloading;
@@ -887,6 +896,14 @@ class DownloadTaskService {
                 onProgress?.call(progress);
               },
             );
+      if (validate != null) {
+        try {
+          await validate(downloaded);
+        } catch (_) {
+          await FileService.deleteDownload(downloaded);
+          rethrow;
+        }
+      }
       task.status = DownloadTaskStatus.completed;
       task.progress = 1;
       task.updatedAt = DateTime.now();
@@ -1085,61 +1102,530 @@ class DownloadTaskService {
   }
 }
 
-class VoiceAssetService {
-  static const voiceBaseUrl =
-      'https://storage.sekai.best/sekai-jp-assets/sound/scenario/voice';
+class DownloadSourceService {
+  static const _manifest = 'https://v.xbb.moe/files/sekai-tools/source.json';
+  static Future<List<StoryDataSource>>? _discovery;
+  static Future<List<StoryDataSource>>? _ranking;
+  static DateTime? _rankedAt;
+  static List<StoryDataSource>? _known;
+  static List<StoryDataSource> get known => _known ?? StoryDataSource.presets;
 
-  static String urlFor(String voiceId) {
-    final clean = voiceId.trim();
-    if (clean.isEmpty) throw const FormatException('语音 ID 为空');
-    if (clean.startsWith('systemvoice:')) {
-      final parts = clean.split(':');
-      if (parts.length != 4 ||
-          parts[1].isEmpty ||
-          parts[2].isEmpty ||
-          parts[3].isEmpty) {
-        throw const FormatException('系统语音 ID 格式无效');
-      }
-      return StoryDataSource.fromName(
-        parts[1] == StoryDataSource.harukiNeo.cacheKey
-            ? StoryDataSource.harukiNeo.name
-            : StoryDataSource.sekaiBest.name,
-      ).systemVoiceUrl(parts[2], parts[3]);
-    }
-    final assetName = clean.endsWith('.mp3') ? clean : '$clean.mp3';
-    return '$voiceBaseUrl/$assetName';
+  static Future<File> _manifestFile() async {
+    final directory = await getApplicationDocumentsDirectory();
+    return File('${directory.path}/catalog/sources.json');
   }
 
-  static Future<DownloadedFile> download(String voiceId) async {
-    final safeId = voiceId.replaceAll(RegExp(r'[^A-Za-z0-9_.-]'), '_');
-    return FileService.downloadBinary(
-      url: urlFor(voiceId),
-      fileName: 'voice_$safeId${safeId.endsWith('.mp3') ? '' : '.mp3'}',
-      reuseExisting: true,
+  static Future<List<StoryDataSource>> cached() async {
+    if (_known case final sources?) return sources;
+    try {
+      return parseManifest(await (await _manifestFile()).readAsString());
+    } on Exception {
+      return StoryDataSource.presets;
+    }
+  }
+
+  static final setting = ValueNotifier<String>(StoryDataSource.automatic);
+
+  static Future<List<StoryDataSource>> available({bool refresh = false}) {
+    if (refresh) _discovery = null;
+    return _discovery ??= _discover().then((sources) => _known = sources);
+  }
+
+  static Future<List<StoryDataSource>> _discover() async {
+    File? saved;
+    try {
+      saved = await _manifestFile();
+    } on Exception {
+      // Discovery still works when the persistent catalog is unavailable.
+    }
+    try {
+      final bytes = await FileService._fetchBytes(
+        _manifest,
+        maxBytes: 256 * 1024,
+        timeout: const Duration(seconds: 4),
+      );
+      final manifest = utf8.decode(bytes);
+      final sources = parseManifest(manifest);
+      try {
+        await saved?.parent.create(recursive: true);
+        await saved?.writeAsString(manifest, flush: true);
+      } on FileSystemException {
+        // Keep the live sources available for the current session.
+      }
+      return sources;
+    } catch (_) {
+      if (saved != null) {
+        try {
+          return parseManifest(await saved.readAsString());
+        } on Exception {
+          // Start with the built-in sources when no usable copy is available.
+        }
+      }
+      return StoryDataSource.presets;
+    }
+  }
+
+  static List<StoryDataSource> parseManifest(String content) {
+    final decoded = jsonDecode(content.replaceFirst('\uFEFF', ''));
+    final sources = <String, StoryDataSource>{
+      for (final source in StoryDataSource.presets) source.name: source,
+    };
+    if (decoded is! List) return sources.values.toList();
+    for (final data in decoded.whereType<Map>().take(16)) {
+      String read(String key) =>
+          data[key] is String ? (data[key] as String).trim() : '';
+      bool isHttps(String value) {
+        final uri = Uri.tryParse(value);
+        return uri != null &&
+            uri.scheme == 'https' &&
+            uri.host.isNotEmpty &&
+            uri.userInfo.isEmpty;
+      }
+
+      bool path(String value, List<String> placeholders) =>
+          !value.startsWith('/') &&
+          !value.contains('..') &&
+          RegExp(r'^[A-Za-z0-9_./{}-]+$').hasMatch(value) &&
+          placeholders.every(value.contains);
+
+      final name = read('SourceName');
+      final index = read('SourceTemplate');
+      final root = read('StorageBaseUrl');
+      final action = read('ActionSetTemplate');
+      final member = read('MemberStoryTemplate');
+      final event = read('EventStoryTemplate');
+      final special = read('SpecialStoryTemplate');
+      final unit = read('UnitStoryTemplate');
+      final banner = read('EventBannerUrl');
+      if (name.isEmpty ||
+          name.length > 80 ||
+          name == StoryDataSource.automatic ||
+          !isHttps(index.replaceAll('{type}', 'events')) ||
+          !index.contains('{type}') ||
+          !isHttps(root) ||
+          ![
+            action,
+            member,
+            event,
+            special,
+            unit,
+          ].every((value) => path(value, ['{abName}', '{scenarioId}']))) {
+        continue;
+      }
+      final storage = root.endsWith('/') ? root : '$root/';
+      final preset = sources[name];
+      final fingerprint = sha256.convert(
+        utf8.encode('$name\n$index\n$storage'),
+      );
+      sources[name] = StoryDataSource(
+        name: name,
+        cacheKey:
+            preset?.storageBaseUrl == storage && preset?.sourceTemplate == index
+            ? preset!.cacheKey
+            : 'source_${fingerprint.toString().substring(0, 16)}',
+        sourceTemplate: index,
+        storageBaseUrl: storage,
+        actionSetTemplate: action,
+        memberStoryTemplate: member,
+        eventStoryTemplate: event,
+        specialStoryTemplate: special,
+        unitStoryTemplate: unit,
+        systemVoiceTemplate:
+            preset?.systemVoiceTemplate ??
+            '${action.startsWith('startapp/') ? 'startapp/' : ''}sound/systemvoice/{abName}/{voiceId}.mp3',
+        eventBannerTemplate: path(banner, const [])
+            ? banner
+            : preset?.eventBannerTemplate,
+        usageWeight: data['UsageWeight'] is int
+            ? data['UsageWeight'] as int
+            : 1,
+      );
+    }
+    return sources.values.toList();
+  }
+
+  static Future<List<StoryDataSource>> ordered({bool refresh = false}) async {
+    final name =
+        await SettingsService.loadDataSourceName() ?? StoryDataSource.automatic;
+    if (name != StoryDataSource.automatic && !refresh) {
+      final builtIn = StoryDataSource.presets
+          .where((source) => source.name == name)
+          .firstOrNull;
+      if (builtIn != null) return [builtIn];
+    }
+    final sources = await available(refresh: refresh);
+    if (name != StoryDataSource.automatic) {
+      final selected = sources
+          .where((source) => source.name == name)
+          .firstOrNull;
+      if (selected != null) return [selected];
+    }
+    final now = DateTime.now();
+    if (refresh ||
+        _ranking == null ||
+        _rankedAt == null ||
+        now.difference(_rankedAt!) > const Duration(minutes: 10)) {
+      _rankedAt = now;
+      _ranking = rank(sources, probe: _rankProbe);
+    }
+    return _ranking!;
+  }
+
+  static Future<List<StoryDataSource>> rank(
+    List<StoryDataSource> sources, {
+    required Future<({bool reachable, int latency})> Function(StoryDataSource)
+    probe,
+  }) async {
+    final measured = await Future.wait(
+      sources.indexed.map((item) async {
+        final score = await probe(item.$2);
+        return (index: item.$1, source: item.$2, score: score);
+      }),
+    );
+    measured.sort((a, b) {
+      if (a.score.reachable != b.score.reachable) {
+        return a.score.reachable ? -1 : 1;
+      }
+      final weight = b.source.usageWeight.compareTo(a.source.usageWeight);
+      if (weight != 0) return weight;
+      final latency = a.score.latency.compareTo(b.score.latency);
+      return latency == 0 ? a.index.compareTo(b.index) : latency;
+    });
+    return measured.map((item) => item.source).toList();
+  }
+
+  static Future<({bool reachable, int latency})> _rankProbe(
+    StoryDataSource source,
+  ) async {
+    Future<({bool reachable, int latency})> probe(
+      String url, {
+      bool catalog = false,
+    }) async {
+      final timer = Stopwatch()..start();
+      const timeout = Duration(seconds: 2);
+      final client = HttpClient()..connectionTimeout = timeout;
+      try {
+        final request = await client.headUrl(Uri.parse(url)).timeout(timeout);
+        final response = await request.close().timeout(timeout);
+        final code = response.statusCode;
+        final reachable = catalog
+            ? (code >= 200 && code < 300) || code == HttpStatus.methodNotAllowed
+            : code < 500 &&
+                  code != HttpStatus.tooManyRequests &&
+                  code != HttpStatus.requestTimeout;
+        return (reachable: reachable, latency: timer.elapsedMilliseconds);
+      } catch (_) {
+        return (reachable: false, latency: 2000);
+      } finally {
+        client.close(force: true);
+      }
+    }
+
+    final scores = await Future.wait([
+      probe(source.indexUrl('cards'), catalog: true),
+      probe(source.storageBaseUrl),
+    ]);
+    return (
+      reachable: scores.every((score) => score.reachable),
+      latency: scores.fold(0, (sum, score) => sum + score.latency),
     );
   }
 }
 
-class VoicePlaybackService {
-  static final AudioPlayer _player = AudioPlayer();
-  static String? _currentVoiceId;
+class MediaStore {
+  static const mib = 1024 * 1024;
+  static const defaultLimitMiB = 256;
+  static const limitsMiB = [64, 128, 256, 512, 1024];
+  static final cache = MediaCache(
+    directory: () async {
+      final directory = await getApplicationSupportDirectory();
+      return Directory('${directory.path}/media-cache');
+    },
+    limitBytes: () async => (await SettingsService.loadMediaLimitMiB()) * mib,
+  );
 
-  static String? get currentVoiceId => _currentVoiceId;
+  static Future<MediaLease> _load(Uri uri, String extension) => cache.acquire(
+    uri,
+    extension: extension,
+    fetch: () => FileService._fetchBytes(uri.toString(), maxBytes: 24 * mib),
+  );
 
-  static Future<void> toggle(String voiceId) async {
-    if (_currentVoiceId == voiceId && _player.playing) {
-      await _player.pause();
-      return;
+  static Future<Uint8List> image(List<Uri> urls) async {
+    Object? error;
+    for (final url in urls.toSet()) {
+      MediaLease? lease;
+      try {
+        lease = await _load(url, 'img');
+        final bytes = await lease.file.readAsBytes();
+        if (!_isImage(bytes)) throw const FormatException('服务器未返回图片');
+        await lease.close();
+        return bytes;
+      } catch (failure) {
+        error = failure;
+        await lease?.close(discard: true);
+      }
     }
-    final file = await VoiceAssetService.download(voiceId);
-    await _player.setFilePath(file.path);
-    _currentVoiceId = voiceId;
-    await _player.play();
+    throw error ?? const FormatException('没有可用的图片地址');
   }
 
-  static Future<void> stop() async {
-    await _player.stop();
-    _currentVoiceId = null;
+  static bool _isImage(List<int> bytes) =>
+      bytes.length >= 12 &&
+      ((bytes[0] == 0x89 &&
+              bytes[1] == 0x50 &&
+              bytes[2] == 0x4e &&
+              bytes[3] == 0x47) ||
+          (bytes[0] == 0xff && bytes[1] == 0xd8) ||
+          (bytes[0] == 0x52 &&
+              bytes[1] == 0x49 &&
+              bytes[8] == 0x57 &&
+              bytes[9] == 0x45));
+}
+
+class VoiceAssetService {
+  static const voiceBaseUrl =
+      'https://storage.sekai.best/sekai-jp-assets/sound/scenario/voice';
+
+  static String urlFor(
+    String voiceId, {
+    String scenarioId = '',
+    StoryDataSource? source,
+  }) {
+    final clean = voiceId.trim();
+    if (clean.isEmpty) throw const FormatException('语音 ID 为空');
+    if (clean.startsWith('systemvoice:')) {
+      final parts = clean.split(':');
+      if (parts.length != 4 || parts.skip(1).any((part) => part.isEmpty)) {
+        throw const FormatException('系统语音 ID 格式无效');
+      }
+      final origin =
+          source ??
+          StoryDataSource.presets
+              .where((item) => item.cacheKey == parts[1])
+              .firstOrNull ??
+          StoryDataSource.sekaiBest;
+      return origin.systemVoiceUrl(
+        Uri.encodeComponent(parts[2]),
+        Uri.encodeComponent(parts[3]),
+      );
+    }
+    final root = (source ?? StoryDataSource.sekaiBest).storageBaseUrl;
+    final asset = Uri.encodeComponent(
+      clean.endsWith('.mp3') ? clean : '$clean.mp3',
+    );
+    if (clean.startsWith('partvoice_')) {
+      final parts = clean.replaceFirst(RegExp(r'\.mp3$'), '').split('_');
+      final character = switch (parts.elementAtOrNull(2)) {
+        '021' => '21miku',
+        '022' => '22rin',
+        '023' => '23len',
+        '024' => '24luka',
+        '025' => '25meiko',
+        '026' => '26kaito',
+        _ => throw const FormatException('无法识别短语音角色'),
+      };
+      final group = switch (character == '21miku'
+          ? parts.skip(3).join('_')
+          : '') {
+        '' || 'piapro' => 'piapro',
+        'band' || 'light_sound' => 'light_sound',
+        'idol' => 'idol',
+        'street' => 'street',
+        'wonder' || 'theme_park' => 'theme_park',
+        'night' || 'school_refusal' => 'school_refusal',
+        _ => throw const FormatException('无法识别短语音组合'),
+      };
+      return '${root}sound/scenario/part_voice/${character}_$group/$asset';
+    }
+    final scenario = scenarioId.trim();
+    final folder = scenario.isEmpty ? '' : '${Uri.encodeComponent(scenario)}/';
+    return '${root}sound/scenario/voice/$folder$asset';
+  }
+}
+
+enum VoicePreviewPhase { loading, playing, paused, failed }
+
+typedef VoicePreview = ({String id, VoicePreviewPhase phase, String? error});
+
+class VoicePlaybackService {
+  static final state = ValueNotifier<VoicePreview?>(null);
+  static AudioPlayer? _backend;
+  static AudioPlayer get _player {
+    final existing = _backend;
+    if (existing != null) return existing;
+    final audio = AudioPlayer();
+    _backend = audio;
+    audio.playerStateStream.listen((event) {
+      if (event.processingState == ProcessingState.completed &&
+          state.value?.phase == VoicePreviewPhase.playing) {
+        unawaited(stop());
+      }
+    });
+    return audio;
+  }
+
+  static Stream<Duration>? get position => _backend?.positionStream;
+  static Duration? get duration => _backend?.duration;
+  static MediaLease? _lease;
+  static int _revision = 0;
+  static Future<void> _playerQueue = Future.value();
+
+  static Future<void> _withPlayer(Future<void> Function() action) {
+    final operation = _playerQueue.then((_) => action());
+    _playerQueue = operation.then<void>(
+      (_) {},
+      onError: (Object _, StackTrace _) {},
+    );
+    return operation;
+  }
+
+  static void _set(String id, VoicePreviewPhase phase, [String? error]) =>
+      state.value = (id: id, phase: phase, error: error);
+
+  static Future<void> toggle(
+    String voiceId, {
+    required String scenarioId,
+    required String scriptName,
+    double volume = 1,
+  }) async {
+    final id = '$scenarioId\n$voiceId';
+    final current = state.value;
+    if (current?.id == id) {
+      if (current?.phase == VoicePreviewPhase.loading) {
+        await stop();
+        return;
+      }
+      if (current?.phase == VoicePreviewPhase.playing ||
+          current?.phase == VoicePreviewPhase.paused) {
+        await toggleCurrent();
+        return;
+      }
+    }
+
+    final revision = ++_revision;
+    _set(id, VoicePreviewPhase.loading);
+    try {
+      await _withPlayer(_releasePlayer);
+      Object? lastError;
+      await for (final url in _voiceUrls(voiceId, scenarioId, scriptName)) {
+        if (_revision != revision) return;
+        MediaLease? lease;
+        try {
+          lease = await MediaStore._load(url, 'mp3');
+          final loaded = lease;
+          await _withPlayer(() async {
+            if (revision != _revision) {
+              await loaded.close();
+              return;
+            }
+            await _player.setFilePath(loaded.file.path);
+            await _player.setVolume(volume);
+            if (revision != _revision) {
+              await _backend?.stop();
+              await loaded.close();
+              return;
+            }
+            _lease = loaded;
+            _set(id, VoicePreviewPhase.playing);
+            _play(id, revision);
+          });
+          return;
+        } catch (error) {
+          lastError = error;
+          await lease?.close(discard: true);
+        }
+      }
+      if (lastError != null) throw lastError;
+    } catch (error) {
+      if (revision == _revision) _set(id, VoicePreviewPhase.failed, '$error');
+    }
+  }
+
+  static Stream<Uri> _voiceUrls(
+    String voiceId,
+    String scenarioId,
+    String scriptName,
+  ) async* {
+    final systemKey = voiceId.startsWith('systemvoice:')
+        ? voiceId.split(':').elementAtOrNull(1)
+        : null;
+    final selected =
+        await SettingsService.loadDataSourceName() ?? StoryDataSource.automatic;
+    final automatic = selected == StoryDataSource.automatic;
+    final cached = await DownloadSourceService.cached();
+    final known = automatic || systemKey != null
+        ? cached
+        : cached.where((source) => source.name == selected);
+    bool matchesOrigin(StoryDataSource source) =>
+        source.cacheKey == systemKey ||
+        scriptName.contains('_${source.cacheKey}_');
+    Uri uri(StoryDataSource source) => Uri.parse(
+      VoiceAssetService.urlFor(voiceId, scenarioId: scenarioId, source: source),
+    );
+
+    final yielded = <Uri>{};
+    final quick = [...known.where(matchesOrigin), ...known].map(uri).toSet();
+    for (final url in quick) {
+      if (await MediaStore.cache.contains(url, extension: 'mp3') &&
+          yielded.add(url)) {
+        yield url;
+      }
+    }
+
+    final sources = systemKey == null
+        ? await DownloadSourceService.ordered()
+        : await DownloadSourceService.available();
+    for (final source in [...sources.where(matchesOrigin), ...sources]) {
+      final url = uri(source);
+      if (yielded.add(url)) yield url;
+    }
+  }
+
+  static Future<void> toggleCurrent() async {
+    final current = state.value;
+    if (current == null) return;
+    final revision = _revision;
+    try {
+      await _withPlayer(() async {
+        if (revision != _revision) return;
+        if (state.value?.phase == VoicePreviewPhase.playing) {
+          await _player.pause();
+          if (revision == _revision) _set(current.id, VoicePreviewPhase.paused);
+        } else if (state.value?.phase == VoicePreviewPhase.paused) {
+          _set(current.id, VoicePreviewPhase.playing);
+          _play(current.id, revision);
+        }
+      });
+    } catch (error) {
+      if (revision == _revision) {
+        _set(current.id, VoicePreviewPhase.failed, '$error');
+      }
+    }
+  }
+
+  static void _play(String id, int revision) {
+    unawaited(
+      _player.play().catchError((Object error) async {
+        if (revision != _revision) return;
+        _set(id, VoicePreviewPhase.failed, '$error');
+        await _withPlayer(() => _releasePlayer(discard: true));
+      }),
+    );
+  }
+
+  static Future<void> _releasePlayer({bool discard = false}) async {
+    final lease = _lease;
+    _lease = null;
+    try {
+      await _backend?.stop();
+    } finally {
+      await lease?.close(discard: discard);
+    }
+  }
+
+  static Future<void> stop() {
+    ++_revision;
+    state.value = null;
+    return _withPlayer(_releasePlayer);
   }
 }
 
@@ -1162,7 +1648,23 @@ class CatalogService {
     bool refresh = false,
     StoryDataSource? source,
   }) async {
-    final selectedSource = source ?? await _configuredSource();
+    if (source != null) return _loadCatalog(source, refresh: refresh);
+    final candidates = await DownloadSourceService.ordered(refresh: refresh);
+    Object? lastError;
+    for (final candidate in candidates) {
+      try {
+        return await _loadCatalog(candidate, refresh: refresh);
+      } catch (error) {
+        lastError = error;
+      }
+    }
+    throw lastError ?? const FormatException('没有可用的故事数据源');
+  }
+
+  static Future<StoryCatalog> _loadCatalog(
+    StoryDataSource selectedSource, {
+    required bool refresh,
+  }) async {
     final loaded = await Future.wait(
       _sourceTypes.map((type) async {
         final name = '$type.json';
@@ -1262,17 +1764,25 @@ class CatalogService {
     }
     return null;
   }
-
-  static Future<StoryDataSource> _configuredSource() async {
-    return StoryDataSource.fromName(await SettingsService.loadDataSourceName());
-  }
 }
 
 class CharacterDirectoryService {
   static Future<CharacterDirectory> load({bool refresh = false}) async {
-    final source = StoryDataSource.fromName(
-      await SettingsService.loadDataSourceName(),
-    );
+    Object? lastError;
+    for (final source in await DownloadSourceService.ordered()) {
+      try {
+        return await _load(source, refresh: refresh);
+      } catch (error) {
+        lastError = error;
+      }
+    }
+    throw lastError ?? const FormatException('没有可用的角色数据源');
+  }
+
+  static Future<CharacterDirectory> _load(
+    StoryDataSource source, {
+    required bool refresh,
+  }) async {
     final gameCharacters = await CatalogService.loadRaw(
       name: 'gameCharacters.json',
       url: source.indexUrl('gameCharacters'),
@@ -1371,6 +1881,35 @@ class ProjectSaveQueue {
 }
 
 class SettingsService {
+  static Future<void> _settingsQueue = Future.value();
+
+  static Future<void> _update(String key, Object value) {
+    final result = _settingsQueue.then((_) async {
+      final settings = await _read();
+      settings[key] = value;
+      await _write(settings);
+    });
+    _settingsQueue = result.then<void>(
+      (_) {},
+      onError: (Object _, StackTrace _) {},
+    );
+    return result;
+  }
+
+  static Future<int> loadMediaLimitMiB() async {
+    final settings = await _read();
+    final value = settings['mediaLimitMiB'];
+    return value is int && MediaStore.limitsMiB.contains(value)
+        ? value
+        : MediaStore.defaultLimitMiB;
+  }
+
+  static Future<void> saveMediaLimitMiB(int value) async {
+    if (!MediaStore.limitsMiB.contains(value)) throw ArgumentError.value(value);
+    await _update('mediaLimitMiB', value);
+    await MediaStore.cache.trim();
+  }
+
   static Future<String?> loadDataSourceName() async {
     final settings = await _read();
     return settings['dataSource'] is String
@@ -1379,9 +1918,8 @@ class SettingsService {
   }
 
   static Future<void> saveDataSourceName(String name) async {
-    final settings = await _read();
-    settings['dataSource'] = name;
-    await _write(settings);
+    await _update('dataSource', name);
+    DownloadSourceService.setting.value = name;
   }
 
   static Future<String?> loadThemeMode() async {
@@ -1392,9 +1930,7 @@ class SettingsService {
   }
 
   static Future<void> saveThemeMode(String mode) async {
-    final settings = await _read();
-    settings['themeMode'] = mode;
-    await _write(settings);
+    await _update('themeMode', mode);
   }
 
   static Future<double?> loadTextScale() async {
@@ -1406,9 +1942,7 @@ class SettingsService {
   }
 
   static Future<void> saveTextScale(double scale) async {
-    final settings = await _read();
-    settings['textScale'] = scale.clamp(0.8, 1.5).toDouble();
-    await _write(settings);
+    await _update('textScale', scale.clamp(0.8, 1.5).toDouble());
   }
 
   static Future<Map<String, dynamic>> _read() async {

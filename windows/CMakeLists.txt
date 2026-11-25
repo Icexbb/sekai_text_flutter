@@ -66,6 +66,15 @@ if(JAVA_JVM_LIBRARY AND NOT EXISTS "${JAVA_JVM_LIBRARY}")
 endif()
 include(flutter/generated_plugins.cmake)
 
+if(TARGET just_audio_windows_plugin)
+  # Use the standard coroutine header with recent MSVC and C++/WinRT.
+  set_property(TARGET just_audio_windows_plugin PROPERTY CXX_STANDARD 20)
+  if(MSVC)
+    # The plugin still qualifies member declarations inside its class.
+    target_compile_options(just_audio_windows_plugin PRIVATE /wd4596)
+  endif()
+endif()
+
 
 # === Installation ===
 # Support files are copied into place next to the executable, so that it can

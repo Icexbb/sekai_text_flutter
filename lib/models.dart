@@ -9,6 +9,7 @@ class StoryLine {
     required this.speaker,
     required this.sourceText,
     List<String>? voiceIds,
+    this.voiceVolume = 1,
     this.windowDisplayName = '',
     this.characterId = 0,
     this.character2dId = 0,
@@ -33,6 +34,7 @@ class StoryLine {
   final String speaker;
   String sourceText;
   final List<String> voiceIds;
+  double voiceVolume;
   final String windowDisplayName;
   final int characterId;
   final int character2dId;
@@ -111,6 +113,7 @@ class StoryLine {
     'speaker': speaker,
     'sourceText': sourceText,
     'voiceIds': voiceIds,
+    'voiceVolume': voiceVolume,
     'windowDisplayName': windowDisplayName,
     'characterId': characterId,
     'character2dId': character2dId,
@@ -140,6 +143,7 @@ class StoryLine {
     voiceIds: json['voiceIds'] is List
         ? (json['voiceIds'] as List).map((item) => '$item').toList()
         : const [],
+    voiceVolume: _validVoiceVolume(json['voiceVolume']),
     windowDisplayName: '${json['windowDisplayName'] ?? ''}',
     characterId: _intValue(json['characterId']),
     character2dId: _intValue(json['character2dId']),
@@ -164,6 +168,13 @@ class StoryLine {
   static int _intValue(dynamic value) {
     if (value is int) return value;
     return int.tryParse('$value') ?? 0;
+  }
+
+  static double _validVoiceVolume(dynamic value) {
+    final volume = double.tryParse('$value');
+    return volume == null || !volume.isFinite
+        ? 1
+        : volume.clamp(0, 1).toDouble();
   }
 }
 
@@ -533,6 +544,13 @@ class ScriptDocument {
             speaker: speaker.isEmpty ? '未知角色' : speaker,
             sourceText: '${talk['Body'] ?? ''}'.trimRight(),
             voiceIds: _voiceIds(talk['Voices']),
+            voiceVolume: StoryLine._validVoiceVolume(
+              _mapList(talk['Voices'])
+                  .where(
+                    (voice) => '${voice['VoiceId'] ?? ''}'.trim().isNotEmpty,
+                  )
+                  .firstOrNull?['Volume'],
+            ),
             windowDisplayName: displayName,
             characterId: _intValue(talk['CharacterId'] ?? talk['CharacterID']),
             character2dId: _talkCharacter2dId(talk),
@@ -667,6 +685,7 @@ class ScriptDocument {
     if (current.referenceSpeaker.trim().isEmpty) {
       current.referenceSpeaker = next.referenceSpeaker;
     }
+    if (current.voiceIds.isEmpty) current.voiceVolume = next.voiceVolume;
     final voices = {...current.voiceIds, ...next.voiceIds};
     current.voiceIds
       ..clear()
@@ -777,6 +796,8 @@ class StoryDataSource {
     required this.specialStoryTemplate,
     required this.unitStoryTemplate,
     required this.systemVoiceTemplate,
+    this.eventBannerTemplate,
+    this.usageWeight = 1,
   });
 
   final String name;
@@ -789,6 +810,9 @@ class StoryDataSource {
   final String specialStoryTemplate;
   final String unitStoryTemplate;
   final String systemVoiceTemplate;
+  final String? eventBannerTemplate;
+  final int usageWeight;
+  static const automatic = '自动';
 
   static const sekaiBest = StoryDataSource(
     name: 'Sekai Best',
@@ -802,6 +826,7 @@ class StoryDataSource {
     specialStoryTemplate: 'scenario/special/{abName}/{scenarioId}.asset',
     unitStoryTemplate: 'scenario/unitstory/{abName}/{scenarioId}.asset',
     systemVoiceTemplate: 'sound/systemvoice/{abName}/{voiceId}.mp3',
+    eventBannerTemplate: 'home/banner/{assetbundleName}/{assetbundleName}.png',
   );
 
   static const harukiNeo = StoryDataSource(
@@ -841,6 +866,34 @@ class StoryDataSource {
 
   String systemVoiceUrl(String assetName, String voiceId) =>
       '$storageBaseUrl${systemVoiceTemplate.replaceAll('{abName}', assetName).replaceAll('{voiceId}', voiceId)}';
+
+  Uri? artworkUri(StoryCollection story, {bool trained = false}) {
+    final bundle = story.artworkBundle;
+    if (bundle.isEmpty || !RegExp(r'^[A-Za-z0-9_-]+$').hasMatch(bundle)) {
+      return null;
+    }
+    if (story.category == StoryCategory.event && !trained) {
+      final template = eventBannerTemplate;
+      final storyBundle = story.chapters.firstOrNull?.assetName ?? '';
+      if (template == null ||
+          (template.contains('{abName}') && storyBundle.isEmpty)) {
+        return null;
+      }
+      return Uri.parse(
+        '$storageBaseUrl${template.replaceAll('{assetbundleName}', bundle).replaceAll('{abName}', Uri.encodeComponent(storyBundle))}',
+      );
+    }
+    if (story.category != StoryCategory.character ||
+        (trained && !story.hasTrainedArtwork)) {
+      return null;
+    }
+    final folder = memberStoryTemplate
+        .substring(0, memberStoryTemplate.lastIndexOf('/') + 1)
+        .replaceAll('{abName}', bundle);
+    return Uri.parse(
+      '$storageBaseUrl$folder${trained ? 'card_after_training.png' : 'card_normal.png'}',
+    );
+  }
 
   static StoryDataSource fromName(String? name) => presets.firstWhere(
     (source) => source.name == name,
@@ -901,6 +954,8 @@ class StoryCollection {
     required this.chapters,
     this.characterIds = const [],
     this.eventType = '',
+    this.artworkBundle = '',
+    this.hasTrainedArtwork = false,
   });
 
   final String id;
@@ -909,6 +964,8 @@ class StoryCollection {
   final List<StoryChapter> chapters;
   final List<int> characterIds;
   final String eventType;
+  final String artworkBundle;
+  final bool hasTrainedArtwork;
 }
 
 class _GreetBucket {
@@ -1085,6 +1142,8 @@ class StoryCatalog {
             chapters: chapters,
             characterIds: eventCharacterIds,
             eventType: eventType,
+            artworkBundle:
+                '${metadata['assetbundleName'] ?? metadata['assetBundleName'] ?? ''}',
           ),
         );
       }
@@ -1109,6 +1168,7 @@ class StoryCatalog {
         chapters: collection.chapters,
         characterIds: collection.characterIds,
         eventType: collection.eventType,
+        artworkBundle: collection.artworkBundle,
       );
     }
     activity.sort((a, b) => activitySortKey(b).compareTo(activitySortKey(a)));
@@ -1181,6 +1241,12 @@ class StoryCatalog {
             category: StoryCategory.character,
             characterIds: [characterId],
             chapters: chapters,
+            artworkBundle:
+                '${card['assetbundleName'] ?? card['assetBundleName'] ?? ''}',
+            hasTrainedArtwork: const [
+              'rarity_3',
+              'rarity_4',
+            ].contains(card['cardRarityType']),
           ),
         );
       }
