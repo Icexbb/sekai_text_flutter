@@ -16,8 +16,10 @@ class StoryLine {
     this.shake = false,
     this.effectType = 0,
     this.inserted = false,
+    this.originalNumber,
     this.translation = '',
-    this.speakerTranslation = '',
+    this._speakerTranslation = '',
+    this.explicitEmptySpeaker = false,
     this.reference = '',
     this.referenceSpeaker = '',
     this.mismatch = false,
@@ -38,8 +40,28 @@ class StoryLine {
   final bool shake;
   final int effectType;
   final bool inserted;
+  final int? originalNumber;
+
+  String? get translationKey {
+    final number = originalNumber;
+    if (number == null || number <= 0) return null;
+    final type = isDialogue
+        ? 'dialog'
+        : effectType == 8
+        ? 'banner'
+        : 'marker';
+    return '$type:$number';
+  }
+
   String translation;
-  String speakerTranslation;
+  String _speakerTranslation;
+  bool explicitEmptySpeaker;
+  String get speakerTranslation => _speakerTranslation;
+  set speakerTranslation(String value) {
+    _speakerTranslation = value;
+    explicitEmptySpeaker = false;
+  }
+
   String reference;
   String referenceSpeaker;
   bool mismatch;
@@ -96,8 +118,10 @@ class StoryLine {
     'shake': shake,
     'effectType': effectType,
     'inserted': inserted,
+    'originalNumber': originalNumber,
     'translation': translation,
     'speakerTranslation': speakerTranslation,
+    'explicitEmptySpeaker': explicitEmptySpeaker,
     'reference': reference,
     'referenceSpeaker': referenceSpeaker,
     'mismatch': mismatch,
@@ -123,8 +147,10 @@ class StoryLine {
     shake: json['shake'] == true,
     effectType: _intValue(json['effectType']),
     inserted: json['inserted'] == true,
+    originalNumber: json['originalNumber'] as int?,
     translation: '${json['translation'] ?? ''}',
     speakerTranslation: '${json['speakerTranslation'] ?? ''}',
+    explicitEmptySpeaker: json['explicitEmptySpeaker'] == true,
     reference: '${json['reference'] ?? ''}',
     referenceSpeaker: '${json['referenceSpeaker'] ?? ''}',
     mismatch: json['mismatch'] == true,
@@ -270,6 +296,7 @@ class ScriptDocument {
     required this.name,
     required this.lines,
     this.sourceJson,
+    this.scenarioId = '',
     List<String>? referenceExtras,
     List<String>? translationExtras,
   }) : referenceExtras = referenceExtras ?? [],
@@ -278,6 +305,29 @@ class ScriptDocument {
   final String name;
   final List<StoryLine> lines;
   final String? sourceJson;
+  final String scenarioId;
+
+  late final Set<String?> _originalTranslationKeys = sourceJson == null
+      ? const {}
+      : ScriptDocument.fromJsonText(
+          name,
+          sourceJson!,
+        ).lines.map((line) => line.translationKey).toSet();
+
+  String? get translationV2UnavailableReason {
+    if (scenarioId.trim().isEmpty || scenarioId.contains(RegExp(r'[\r\n]'))) {
+      return '剧本缺少有效的 ScenarioId';
+    }
+    final keys = lines.map((line) => line.translationKey).toSet();
+    if (keys.contains(null) ||
+        keys.length != lines.length ||
+        keys.length != _originalTranslationKeys.length ||
+        !keys.containsAll(_originalTranslationKeys)) {
+      return '当前事件与原剧本不一致，请恢复原剧本事件或使用旧 TXT';
+    }
+    return null;
+  }
+
   final List<String> referenceExtras;
   final List<String> translationExtras;
 
@@ -285,6 +335,7 @@ class ScriptDocument {
     name: name,
     lines: lines.map((line) => StoryLine.fromJson(line.toJson())).toList(),
     sourceJson: sourceJson,
+    scenarioId: scenarioId,
     referenceExtras: List<String>.from(referenceExtras),
     translationExtras: List<String>.from(translationExtras),
   );
@@ -320,6 +371,7 @@ class ScriptDocument {
     for (final line in lines) {
       if (line.translation.isNotEmpty ||
           line.speakerTranslation.isNotEmpty ||
+          line.explicitEmptySpeaker ||
           line.translationMismatch) {
         line.translation = '';
         line.speakerTranslation = '';
@@ -402,7 +454,10 @@ class ScriptDocument {
     var count = 0;
     for (final line in lines) {
       if (!line.isDialogue || line.speaker != normalizedSpeaker) continue;
-      if (line.speakerTranslation == normalizedValue) continue;
+      if (line.speakerTranslation == normalizedValue &&
+          !line.explicitEmptySpeaker) {
+        continue;
+      }
       line.speakerTranslation = normalizedValue;
       line.proofread = false;
       count++;
@@ -474,6 +529,7 @@ class ScriptDocument {
           StoryLine(
             sourceIndex: sourceIndex++,
             kind: StoryLineKind.dialogue,
+            originalNumber: currentTalkIndex + 1,
             speaker: speaker.isEmpty ? '未知角色' : speaker,
             sourceText: '${talk['Body'] ?? ''}'.trimRight(),
             voiceIds: _voiceIds(talk['Voices']),
@@ -498,6 +554,7 @@ class ScriptDocument {
             StoryLine(
               sourceIndex: sourceIndex++,
               kind: StoryLineKind.scene,
+              originalNumber: effectIndex,
               speaker: '场景',
               sourceText: '${effect['StringVal'] ?? ''}'.trim(),
               effectType: effectType,
@@ -507,7 +564,14 @@ class ScriptDocument {
       }
     }
 
-    return ScriptDocument(name: name, lines: lines, sourceJson: content);
+    return ScriptDocument(
+      name: name,
+      lines: lines,
+      sourceJson: content,
+      scenarioId: decoded['ScenarioId'] is String
+          ? decoded['ScenarioId'] as String
+          : '',
+    );
   }
 
   static List<Map<String, dynamic>> _mapList(dynamic value) {
@@ -1672,6 +1736,16 @@ class ProjectSnapshot {
 
   factory ProjectSnapshot.fromJson(Map<String, dynamic> json) {
     final rawLines = json['lines'];
+    final name = '${json['name'] ?? '未命名项目'}';
+    final sourceJson = json['sourceJson'];
+    ScriptDocument? original;
+    if (sourceJson is String && sourceJson.isNotEmpty) {
+      try {
+        original = ScriptDocument.fromJsonText(name, sourceJson);
+      } on FormatException {
+        // Saved lines remain usable as a legacy project.
+      }
+    }
     final savedLines = rawLines is List
         ? rawLines
               .whereType<Map>()
@@ -1680,8 +1754,28 @@ class ProjectSnapshot {
               )
               .toList()
         : <StoryLine>[];
-    final name = '${json['name'] ?? '未命名项目'}';
-    final sourceJson = json['sourceJson'];
+    // Older snapshots have no stable IDs. Recover them only when the saved
+    // event sequence still matches the original, including voice identifiers.
+    if (original != null &&
+        savedLines.length == original.lines.length &&
+        Iterable<int>.generate(savedLines.length).every((i) {
+          final saved = savedLines[i];
+          final source = original!.lines[i];
+          return !saved.inserted &&
+              saved.kind == source.kind &&
+              saved.effectType == source.effectType &&
+              saved.speaker == source.speaker &&
+              saved.sourceText == source.sourceText &&
+              saved.voiceIds.join('\u0000') == source.voiceIds.join('\u0000');
+        })) {
+      for (var i = 0; i < savedLines.length; i++) {
+        if (savedLines[i].originalNumber != null) continue;
+        savedLines[i] = StoryLine.fromJson({
+          ...savedLines[i].toJson(),
+          'originalNumber': original.lines[i].originalNumber,
+        });
+      }
+    }
     final referenceExtras = json['referenceExtras'] is List
         ? List<String>.from(json['referenceExtras'])
         : <String>[];
@@ -1691,12 +1785,13 @@ class ProjectSnapshot {
     var script = ScriptDocument(
       name: name,
       lines: savedLines,
-      sourceJson: sourceJson is String ? sourceJson : null,
+      sourceJson: original?.sourceJson,
+      scenarioId: original?.scenarioId ?? '',
       referenceExtras: referenceExtras,
       translationExtras: translationExtras,
     );
-    if (savedLines.isEmpty && sourceJson is String && sourceJson.isNotEmpty) {
-      script = ScriptDocument.fromJsonText(name, sourceJson);
+    if (rawLines is! List && original != null) {
+      script = original;
     }
     return ProjectSnapshot(
       id: '${json['id'] ?? ''}',
@@ -1760,6 +1855,177 @@ class TranslationImportReport {
 }
 
 class TranslationDocument {
+  static List<String> _splitLines(String content) =>
+      const LineSplitter().convert(content);
+
+  static String _withoutBom(String content) =>
+      content.startsWith('\uFEFF') ? content.substring(1) : content;
+
+  static final _v2Tag = RegExp(
+    r'^[ \t]*@(?:version\b|scenario:|dialog:|banner:|marker:)',
+    multiLine: true,
+  );
+
+  static bool _looksLikeV2(String content) =>
+      _v2Tag.hasMatch(_withoutBom(content));
+
+  static final _entryTag = RegExp(
+    r'^@(dialog|banner|marker):([0-9]+)(?:\[(.*)\])?$',
+  );
+  static final _protectedPrefix = RegExp(r'^[@#\\]');
+
+  static String _normalizeBody(Iterable<String> rawLines) {
+    final lines = rawLines.map((line) => line.trim()).toList();
+    final start = lines.indexWhere((line) => line.isNotEmpty);
+    if (start < 0) return '';
+    final end = lines.lastIndexWhere((line) => line.isNotEmpty);
+    return lines.sublist(start, end + 1).join('\n');
+  }
+
+  static TranslationImportReport _applyV2(
+    ScriptDocument script,
+    String content,
+    bool asReference,
+    void Function()? beforeApply,
+  ) {
+    final unavailable = script.translationV2UnavailableReason;
+    if (unavailable != null) throw FormatException(unavailable);
+
+    final source = {
+      for (final line in script.lines) line.translationKey!: line,
+    };
+    final entries = <String, ImportedTranslation>{};
+    final body = <String>[];
+    var version = false;
+    var scenario = false;
+    String? key;
+    var speaker = '';
+
+    void finishEntry() {
+      final current = key;
+      if (current == null) return;
+      entries[current] = ImportedTranslation(
+        speaker: speaker,
+        text: _normalizeBody(body),
+      );
+      body.clear();
+    }
+
+    final lines = _splitLines(_withoutBom(content));
+    for (var i = 0; i < lines.length; i++) {
+      final raw = lines[i];
+      Never fail(String message) =>
+          throw FormatException('TXT v2 第 ${i + 1} 行：$message');
+
+      if (raw.startsWith('#')) continue;
+      if (!raw.startsWith('@')) {
+        if (key == null) {
+          if (raw.trim().isNotEmpty) fail('正文前缺少条目标记');
+        } else {
+          final line = raw.trim();
+          body.add(
+            line.startsWith(r'\') &&
+                    _protectedPrefix.hasMatch(line.substring(1))
+                ? line.substring(1)
+                : line,
+          );
+        }
+        continue;
+      }
+      final tag = raw.replaceFirst(RegExp(r'[ \t]+$'), '');
+      if (!version) {
+        if (tag != '@version:2') fail('第一条有效行必须是 @version:2');
+        version = true;
+        continue;
+      }
+      if (tag.startsWith('@scenario:')) {
+        if (scenario) fail('@scenario 重复或位置不合法');
+        if (tag.substring(10) != script.scenarioId) {
+          fail('剧本标识不匹配，当前剧本为 ${script.scenarioId}');
+        }
+        scenario = true;
+        continue;
+      }
+      if (!scenario) fail('缺少 @scenario');
+      final match = _entryTag.firstMatch(tag);
+      if (match == null) fail('未知标签或条目标记格式错误');
+      final type = match.group(1)!;
+      final number = int.tryParse(match.group(2)!);
+      final name = match.group(3);
+      if (number == null ||
+          number <= 0 ||
+          (type == 'dialog') != (name != null)) {
+        fail('条目编号或说话人格式错误');
+      }
+      finishEntry();
+      key = '$type:$number';
+      if (entries.containsKey(key)) fail('重复条目 @$key');
+      if (!source.containsKey(key)) fail('条目 @$key 的类型或编号与原剧本不匹配');
+      speaker = name ?? '';
+    }
+    finishEntry();
+    if (!scenario) throw const FormatException('TXT v2 缺少版本或剧本标识');
+    final missing = source.keys
+        .where((key) => !entries.containsKey(key))
+        .firstOrNull;
+    if (missing != null) throw FormatException('TXT v2 缺少条目 @$missing');
+
+    beforeApply?.call();
+    for (final item in entries.entries) {
+      final line = source[item.key]!;
+      final value = item.value;
+      if (asReference) {
+        line.reference = value.text;
+        line.referenceSpeaker = value.speaker;
+        line.referenceMismatch = false;
+      } else {
+        line.translation = value.text;
+        line.speakerTranslation = value.speaker;
+        line.explicitEmptySpeaker = line.isDialogue && value.speaker.isEmpty;
+        line.translationMismatch = false;
+      }
+      line.mismatch = line.translationMismatch || line.referenceMismatch;
+      line.proofread =
+          !line.mismatch &&
+          line.reference.isNotEmpty &&
+          line.reference == line.translation &&
+          !line.hasReferenceSpeakerDifference;
+    }
+    (asReference ? script.referenceExtras : script.translationExtras).clear();
+    return TranslationImportReport(
+      asReference: asReference,
+      sourceCount: source.length,
+      importedCount: entries.length,
+      matchedCount: entries.length,
+      typeMismatchCount: 0,
+      missingCount: 0,
+      extraCount: 0,
+    );
+  }
+
+  static String exportV2(ScriptDocument script) {
+    final unavailable = script.translationV2UnavailableReason;
+    if (unavailable != null) throw FormatException(unavailable);
+    final output = StringBuffer('@version:2\n@scenario:${script.scenarioId}\n');
+    for (final line in script.lines) {
+      final key = line.translationKey!.split(':');
+      final number = key.last.padLeft(3, '0');
+      final name = line.explicitEmptySpeaker ? '' : line.effectiveSpeaker;
+      if (line.isDialogue && name.contains(RegExp(r'[\r\n]'))) {
+        throw FormatException('对话 $number 的说话人包含换行');
+      }
+      final speaker = line.isDialogue ? '[$name]' : '';
+      output.write('\n@${key.first}:$number$speaker\n');
+      final text = _normalizeBody(_splitLines(line.translation));
+      if (text.isEmpty) continue;
+      for (final part in text.split('\n')) {
+        if (_protectedPrefix.hasMatch(part)) output.write(r'\');
+        output.writeln(part);
+      }
+    }
+    return output.toString();
+  }
+
   static List<ImportedTranslation> parse(String content) {
     final result = <ImportedTranslation>[];
     final normalizedContent = content.replaceFirst('\uFEFF', '');
@@ -1792,8 +2058,13 @@ class TranslationDocument {
     ScriptDocument script,
     String content, {
     bool asReference = false,
+    void Function()? beforeApply,
   }) {
+    if (_looksLikeV2(content)) {
+      return _applyV2(script, content, asReference, beforeApply);
+    }
     final imported = parse(content);
+    beforeApply?.call();
     var cursor = 0;
     var matchedCount = 0;
     var typeMismatchCount = 0;
