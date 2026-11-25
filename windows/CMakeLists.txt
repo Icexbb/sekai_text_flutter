@@ -32,6 +32,11 @@ set(CMAKE_CXX_FLAGS_PROFILE "${CMAKE_CXX_FLAGS_RELEASE}")
 # Use Unicode for all projects.
 add_definitions(-DUNICODE -D_UNICODE)
 
+if(MSVC)
+  # Plugin sources are UTF-8 even on machines using a legacy Windows code page.
+  add_compile_options(/utf-8)
+endif()
+
 # Compilation settings that should be applied to most targets.
 #
 # Be cautious about adding new options here, as plugins use this function by
@@ -55,6 +60,10 @@ add_subdirectory("runner")
 
 # Generated plugin build rules, which manage building the plugins and adding
 # them to the application.
+# FindJNI otherwise keeps using the cached library after a JDK update.
+if(JAVA_JVM_LIBRARY AND NOT EXISTS "${JAVA_JVM_LIBRARY}")
+  unset(JAVA_JVM_LIBRARY CACHE)
+endif()
 include(flutter/generated_plugins.cmake)
 
 
