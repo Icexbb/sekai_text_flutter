@@ -949,6 +949,7 @@ class StoryCollection {
     required this.chapters,
     this.characterIds = const [],
     this.eventType = '',
+    this.eventNumber,
     this.artworkBundle = '',
     this.hasTrainedArtwork = false,
   });
@@ -959,6 +960,16 @@ class StoryCollection {
   final List<StoryChapter> chapters;
   final List<int> characterIds;
   final String eventType;
+  final int? eventNumber;
+  static const eventGroupSize = 50;
+
+  int? get eventGroupStart {
+    final number = eventNumber;
+    return number == null
+        ? null
+        : ((number - 1) ~/ eventGroupSize) * eventGroupSize + 1;
+  }
+
   final String artworkBundle;
   final bool hasTrainedArtwork;
 }
@@ -1163,6 +1174,7 @@ class StoryCatalog {
         chapters: collection.chapters,
         characterIds: collection.characterIds,
         eventType: collection.eventType,
+        eventNumber: index + 1,
         artworkBundle: collection.artworkBundle,
       );
     }

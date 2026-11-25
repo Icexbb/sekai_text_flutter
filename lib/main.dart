@@ -3654,23 +3654,41 @@ class _DownloadPageState extends State<DownloadPage> {
     );
   }
 
-  Future<T?> _pickCatalogItem<T>(
+  Future<T?> _pickCatalogItem<T extends Object>(
     String title,
     List<T> items,
     String Function(T) label,
-    T? selected,
-  ) => showModalBottomSheet<T>(
+    T? selected, {
+    int? Function(T)? groupOf,
+    Widget? Function(T)? leading,
+  }) => showModalBottomSheet<T>(
     context: context,
     useSafeArea: true,
     isScrollControlled: true,
     showDragHandle: true,
     builder: (context) {
       var query = '';
+      var selectedGroup = 0;
+      final groups = <int>{
+        if (groupOf != null)
+          for (final item in items) ?groupOf(item),
+      };
+      String range(int first) =>
+          '#$first–#${first + StoryCollection.eventGroupSize - 1}';
       return StatefulBuilder(
         builder: (context, refresh) {
-          final visible = items
-              .where((item) => label(item).toLowerCase().contains(query))
-              .toList();
+          final rows = <({int? heading, T? item})>[];
+          int? previousGroup;
+          for (final item in items) {
+            final group = groupOf?.call(item);
+            if (selectedGroup != 0 && group != selectedGroup) continue;
+            if (!label(item).toLowerCase().contains(query)) continue;
+            if (group != null && group != previousGroup) {
+              rows.add((heading: group, item: null));
+              previousGroup = group;
+            }
+            rows.add((heading: null, item: item));
+          }
           final media = MediaQuery.of(context);
           return Padding(
             padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
@@ -3689,16 +3707,59 @@ class _DownloadPageState extends State<DownloadPage> {
                           refresh(() => query = value.trim().toLowerCase()),
                     ),
                   ),
+                  if (groups.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                      child: DropdownButton<int>(
+                        value: selectedGroup,
+                        isExpanded: true,
+                        items: [
+                          const DropdownMenuItem(
+                            value: 0,
+                            child: Text('全部活动分组'),
+                          ),
+                          for (final group in groups)
+                            DropdownMenuItem(
+                              value: group,
+                              child: Text(range(group)),
+                            ),
+                        ],
+                        onChanged: (value) =>
+                            refresh(() => selectedGroup = value ?? 0),
+                      ),
+                    ),
                   Expanded(
-                    child: visible.isEmpty
+                    child: rows.isEmpty
                         ? const Center(child: Text('没有匹配的项目'))
                         : ListView.builder(
                             keyboardDismissBehavior:
                                 ScrollViewKeyboardDismissBehavior.onDrag,
-                            itemCount: visible.length,
+                            key: ValueKey((query, selectedGroup)),
+                            itemCount: rows.length,
                             itemBuilder: (context, index) {
-                              final item = visible[index];
+                              final row = rows[index];
+                              if (row.heading case final heading?) {
+                                return Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    16,
+                                    12,
+                                    16,
+                                    4,
+                                  ),
+                                  child: Semantics(
+                                    header: true,
+                                    child: Text(
+                                      range(heading),
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleSmall,
+                                    ),
+                                  ),
+                                );
+                              }
+                              final item = row.item!;
                               return ListTile(
+                                leading: leading?.call(item),
                                 title: Text(label(item)),
                                 selected: identical(item, selected),
                                 trailing: identical(item, selected)
@@ -3716,6 +3777,17 @@ class _DownloadPageState extends State<DownloadPage> {
         },
       );
     },
+  );
+
+  Widget _eventBanner(List<Uri> urls) => SizedBox(
+    width: 104,
+    height: 48,
+    child: _CachedArtwork(
+      urls: urls,
+      fit: BoxFit.contain,
+      cacheWidth: 320,
+      fallback: const Center(child: Icon(Icons.image_outlined, size: 20)),
+    ),
   );
 
   Widget _buildCatalogCard(BuildContext context) {
@@ -3861,7 +3933,9 @@ class _DownloadPageState extends State<DownloadPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (story != null && artwork.isNotEmpty)
+                  if (story != null &&
+                      story.category != StoryCategory.event &&
+                      artwork.isNotEmpty)
                     InkWell(
                       onTap: () => _showArtwork(story),
                       child: Semantics(
@@ -3890,10 +3964,16 @@ class _DownloadPageState extends State<DownloadPage> {
                     child: InkWell(
                       onTap: () async {
                         final chosen = await _pickCatalogItem<StoryCollection>(
-                          '搜索故事',
+                          _category == StoryCategory.event ? '搜索活动' : '搜索故事',
                           collections,
                           (item) => item.title,
                           story,
+                          groupOf: _category == StoryCategory.event
+                              ? (event) => event.eventGroupStart
+                              : null,
+                          leading: _category == StoryCategory.event
+                              ? (event) => _eventBanner(_artworkUrls(event))
+                              : null,
                         );
                         if (!mounted || chosen == null || _catalog != catalog) {
                           return;
@@ -3907,6 +3987,19 @@ class _DownloadPageState extends State<DownloadPage> {
                         padding: const EdgeInsets.fromLTRB(16, 16, 12, 14),
                         child: Row(
                           children: [
+                            if (story != null &&
+                                story.category == StoryCategory.event &&
+                                artwork.isNotEmpty) ...[
+                              InkWell(
+                                onTap: () => _showArtwork(story),
+                                child: Semantics(
+                                  button: true,
+                                  label: '放大活动横幅',
+                                  child: _eventBanner(artwork),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                            ],
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,

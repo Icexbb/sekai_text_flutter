@@ -502,6 +502,20 @@ void main() {
     expect(collection.chapters.single.characterIds, [21]);
   });
 
+  test('groups activities by their catalog number in ranges of fifty', () {
+    const groupStarts = {1: 1, 50: 1, 51: 51, 100: 51, 101: 101, 224: 201};
+    for (final entry in groupStarts.entries) {
+      final activity = StoryCollection(
+        id: 'event:${entry.key + 3}',
+        title: '测试活动',
+        category: StoryCategory.event,
+        chapters: const [],
+        eventNumber: entry.key,
+      );
+      expect(activity.eventGroupStart, entry.value);
+    }
+  });
+
   test('uses SekaiTools story directory categories', () {
     expect(storyDirectoryCategories.map((category) => category.label), [
       '主线剧情',
