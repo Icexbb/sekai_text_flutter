@@ -2777,9 +2777,11 @@ class _ActivityGroupTabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final behavior = ScrollConfiguration.of(context);
     return Material(
-      color: const Color(0xff25213b),
+      color: colors.surfaceContainerLow,
       borderRadius: BorderRadius.circular(8),
       clipBehavior: Clip.antiAlias,
       child: ScrollConfiguration(
@@ -2810,7 +2812,7 @@ class _ActivityGroupTabs extends StatelessWidget {
                         border: Border(
                           bottom: BorderSide(
                             color: group.key == selected
-                                ? const Color(0xffd9c2ff)
+                                ? colors.primary
                                 : Colors.transparent,
                             width: 3,
                           ),
@@ -2818,10 +2820,10 @@ class _ActivityGroupTabs extends StatelessWidget {
                       ),
                       child: Text(
                         group.value,
-                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        style: theme.textTheme.labelLarge?.copyWith(
                           color: group.key == selected
-                              ? const Color(0xfff9f5ff)
-                              : const Color(0xffd1c9e6),
+                              ? colors.primary
+                              : colors.onSurfaceVariant,
                           fontWeight: group.key == selected
                               ? FontWeight.w700
                               : FontWeight.w400,
