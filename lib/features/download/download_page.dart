@@ -1,0 +1,268 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+
+import '../../models.dart';
+import '../../services.dart';
+import '../../shared/widgets/cached_artwork.dart';
+import '../../shared/widgets/workspace_sheet.dart';
+import 'widgets/catalog_tabs.dart';
+
+part 'catalog_filters.dart';
+part 'catalog_previews.dart';
+part 'catalog_selection.dart';
+part 'catalog_view.dart';
+part 'download_execution.dart';
+part 'download_file_actions.dart';
+part 'download_lists.dart';
+part 'download_refresh.dart';
+
+enum _DownloadPanel {
+  catalog('故事', '故事目录'),
+  tasks('任务', '下载任务'),
+  files('文件', '已下载文件');
+
+  const _DownloadPanel(this.label, this.description);
+  final String label;
+  final String description;
+}
+
+class DownloadPage extends StatefulWidget {
+  const DownloadPage({
+    required this.onScriptDownloaded,
+    required this.onDownloadedTranslation,
+    this.keyboardOpen = false,
+    this.active = true,
+    super.key,
+  });
+
+  final Future<void> Function(ScriptDocument) onScriptDownloaded;
+  final Future<void> Function(DownloadedFile file, bool reference)
+  onDownloadedTranslation;
+  final bool keyboardOpen;
+  final bool active;
+
+  @override
+  State<DownloadPage> createState() => _DownloadPageState();
+}
+
+class _DownloadPageState extends State<DownloadPage> {
+  _DownloadPanel _panel = _DownloadPanel.catalog;
+  bool _filtersExpanded = false;
+  final _catalogSearchController = TextEditingController();
+  List<DownloadedFile> _files = const [];
+  List<DownloadTaskRecord> _tasks = const [];
+  String? _message;
+  bool _downloading = false;
+  bool _catalogLoading = false;
+  StoryCatalog? _catalog;
+  StoryCategory _category = StoryCategory.main;
+  int _catalogCharacterFilter = 0;
+  String _catalogEventTypeFilter = '';
+  int _catalogAreaFilter = 0;
+  String _catalogRarityFilter = '';
+  String _catalogActionFilter = '';
+  bool _catalogGreetByTime = false;
+  String _catalogSearch = '';
+  String? _collectionId;
+  String? _chapterId;
+  DownloadCancellationToken? _downloadToken;
+  DownloadTaskRecord? _activeTask;
+  double? _downloadProgress;
+  Timer? _taskPollTimer;
+  int _catalogRevision = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _refreshFiles();
+    _refreshTasks();
+    DownloadSourceService.setting.addListener(_sourceChanged);
+    unawaited(_loadCatalog());
+  }
+
+  @override
+  void didUpdateWidget(covariant DownloadPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.active && !oldWidget.active) {
+      unawaited(_refreshFiles());
+      unawaited(_refreshTasks());
+    }
+  }
+
+  @override
+  void dispose() {
+    DownloadSourceService.setting.removeListener(_sourceChanged);
+    _catalogSearchController.dispose();
+    _taskPollTimer?.cancel();
+    super.dispose();
+  }
+
+  void _update(VoidCallback change) => setState(change);
+
+  Widget _buildDownloadHeader(BuildContext context, int activeCount) {
+    final theme = Theme.of(context);
+    const header = Color(0xff25213b);
+    const headerText = Color(0xfff9f5ff);
+    const secondaryText = Color(0xffd1c9e6);
+    const indicator = Color(0xffd9c2ff);
+    final source = _catalog?.source.name;
+    return Material(
+      color: header,
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 14, 10, 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '下载',
+                        style: theme.textTheme.headlineSmall?.copyWith(
+                          color: headerText,
+                        ),
+                      ),
+                      if (_panel == _DownloadPanel.catalog && source != null)
+                        Text(
+                          source,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: secondaryText,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                if (_panel == _DownloadPanel.catalog)
+                  IconButton(
+                    tooltip: '刷新目录',
+                    onPressed: _catalogLoading
+                        ? null
+                        : () => _loadCatalog(refresh: true),
+                    color: headerText,
+                    disabledColor: secondaryText,
+                    icon: const Icon(Icons.refresh_rounded),
+                  ),
+              ],
+            ),
+          ),
+          Row(
+            children: [
+              for (final panel in _DownloadPanel.values)
+                Expanded(
+                  child: Semantics(
+                    selected: _panel == panel,
+                    child: InkWell(
+                      onTap: () => setState(() => _panel = panel),
+                      child: Container(
+                        constraints: const BoxConstraints(minHeight: 48),
+                        alignment: Alignment.center,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 4,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          border: Border(
+                            bottom: BorderSide(
+                              color: _panel == panel
+                                  ? indicator
+                                  : Colors.transparent,
+                              width: _panel == panel ? 2 : 1,
+                            ),
+                          ),
+                        ),
+                        child: Tooltip(
+                          message: panel.description,
+                          child: Text(
+                            panel == _DownloadPanel.tasks && activeCount > 0
+                                ? '${panel.label} ($activeCount)'
+                                : panel.label,
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              color: _panel == panel
+                                  ? headerText
+                                  : secondaryText,
+                              fontWeight: _panel == panel
+                                  ? FontWeight.w700
+                                  : FontWeight.w400,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final keyboardOpen = widget.keyboardOpen;
+    final activeCount = _tasks
+        .where(
+          (task) =>
+              task.status == DownloadTaskStatus.queued ||
+              task.status == DownloadTaskStatus.downloading,
+        )
+        .length;
+    return Column(
+      children: [
+        if (!keyboardOpen) _buildDownloadHeader(context, activeCount),
+        if (_downloading ||
+            (_panel == _DownloadPanel.catalog && _catalogLoading))
+          LinearProgressIndicator(
+            value: _downloading ? _downloadProgress : null,
+          ),
+        if (_message != null && !keyboardOpen)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Semantics(
+              liveRegion: true,
+              child: Text(
+                _message!,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ),
+        Expanded(
+          child: ListView(
+            key: PageStorageKey(_panel),
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 16),
+            children: switch (_panel) {
+              _DownloadPanel.catalog => [_buildCatalogCard(context)],
+              _DownloadPanel.tasks => _buildDownloadTasks(),
+              _DownloadPanel.files => _buildDownloadedFiles(),
+            },
+          ),
+        ),
+        if (!keyboardOpen &&
+            (_downloading ||
+                (_panel == _DownloadPanel.catalog && _selectedChapter != null)))
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+            child: SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: _downloading
+                    ? (_downloadToken == null ? null : _cancelDownload)
+                    : _downloadChapter,
+                icon: Icon(
+                  _downloading ? Icons.pause : Icons.download_outlined,
+                ),
+                label: Text(_downloading ? '暂停下载' : '下载并打开章节'),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}

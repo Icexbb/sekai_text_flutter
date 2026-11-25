@@ -1,0 +1,94 @@
+part of 'download_page.dart';
+
+extension _DownloadLists on _DownloadPageState {
+  List<Widget> _buildDownloadTasks() => [
+    if (_tasks.isEmpty)
+      const ListTile(
+        leading: Icon(Icons.downloading_outlined),
+        title: Text('暂无下载任务'),
+        subtitle: Text('在故事目录选择要下载的章节'),
+      )
+    else ...[
+      Row(
+        children: [
+          Expanded(
+            child: Text('下载任务', style: Theme.of(context).textTheme.titleMedium),
+          ),
+          if (_tasks.any((task) => task.status == DownloadTaskStatus.completed))
+            TextButton(
+              onPressed: _clearCompletedTasks,
+              child: const Text('清理已完成'),
+            ),
+        ],
+      ),
+      const SizedBox(height: 8),
+      ..._tasks.map(
+        (task) => Card(
+          child: ListTile(
+            leading: Icon(
+              task.status == DownloadTaskStatus.completed
+                  ? Icons.check_circle_outline
+                  : Icons.downloading_outlined,
+            ),
+            title: Text(task.title.isEmpty ? task.fileName : task.title),
+            subtitle: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${_taskStatusLabel(task.status)}${task.error == null ? '' : '：${task.error}'}',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                if (task.progress != null &&
+                    task.status != DownloadTaskStatus.completed) ...[
+                  const SizedBox(height: 4),
+                  LinearProgressIndicator(value: task.progress),
+                  const SizedBox(height: 2),
+                  Text('${(task.progress! * 100).round()}%'),
+                ],
+              ],
+            ),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (task.status != DownloadTaskStatus.completed &&
+                    _activeTask?.id != task.id)
+                  IconButton(
+                    tooltip: '继续下载',
+                    onPressed: _downloading ? null : () => _resumeTask(task),
+                    icon: const Icon(Icons.play_arrow_outlined),
+                  ),
+                if (_activeTask?.id != task.id)
+                  IconButton(
+                    tooltip: '移除任务记录',
+                    onPressed: _downloading ? null : () => _removeTask(task),
+                    icon: const Icon(Icons.delete_outline),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ],
+  ];
+
+  List<Widget> _buildDownloadedFiles() => [
+    if (_files.isEmpty)
+      const ListTile(leading: Icon(Icons.folder_open), title: Text('暂无已下载文件')),
+    for (final file in _files)
+      Card(
+        child: ListTile(
+          leading: const Icon(Icons.insert_drive_file_outlined),
+          title: Text(file.name, maxLines: 2, overflow: TextOverflow.ellipsis),
+          trailing: IconButton(
+            tooltip: '文件操作',
+            icon: const Icon(Icons.more_horiz),
+            onPressed: () => _showDownloadedFileActions(file),
+          ),
+          onTap: file.name.toLowerCase().endsWith('.json')
+              ? () => _openDownloaded(file)
+              : () => _showDownloadedFileActions(file),
+        ),
+      ),
+  ];
+}

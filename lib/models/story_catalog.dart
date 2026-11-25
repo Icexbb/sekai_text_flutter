@@ -1,0 +1,841 @@
+part of '../models.dart';
+
+class StoryChapter {
+  const StoryChapter({
+    required this.id,
+    required this.title,
+    required this.assetName,
+    required this.url,
+    required this.fileName,
+    this.scenarioId = '',
+    this.characterIds = const [],
+    this.areaId = 0,
+    this.areaName = '',
+    this.rarity = '',
+    this.scriptId = '',
+    this.actionSetType = '',
+    this.isNextGrade = false,
+    this.isBaseArea = false,
+    this.archivePublishedAt = 0,
+    this.releaseConditionId = 0,
+    this.generatedContent,
+    this.voiceId = '',
+  });
+
+  final String id;
+  final String title;
+  final String assetName;
+  final String url;
+  final String fileName;
+  final String scenarioId;
+  final List<int> characterIds;
+  final int areaId;
+  final String areaName;
+  final String rarity;
+  final String scriptId;
+  final String actionSetType;
+  final bool isNextGrade;
+  final bool isBaseArea;
+  final int archivePublishedAt;
+  final int releaseConditionId;
+  final String? generatedContent;
+  final String voiceId;
+}
+
+class StoryCollection {
+  const StoryCollection({
+    required this.id,
+    required this.title,
+    required this.category,
+    required this.chapters,
+    this.characterIds = const [],
+    this.eventType = '',
+    this.eventNumber,
+    this.artworkBundle = '',
+    this.hasTrainedArtwork = false,
+  });
+
+  final String id;
+  final String title;
+  final StoryCategory category;
+  final List<StoryChapter> chapters;
+  final List<int> characterIds;
+  final String eventType;
+  final int? eventNumber;
+  static const eventGroupSize = 50;
+
+  int? get eventGroupStart {
+    final number = eventNumber;
+    return number == null
+        ? null
+        : ((number - 1) ~/ eventGroupSize) * eventGroupSize + 1;
+  }
+
+  final String artworkBundle;
+  final bool hasTrainedArtwork;
+}
+
+class _GreetBucket {
+  _GreetBucket({required this.key, required this.title, required this.sortKey});
+
+  final String key;
+  final String title;
+  int sortKey;
+  final List<StoryChapter> chapters = [];
+}
+
+class _GreetGroupInfo {
+  const _GreetGroupInfo({required this.key, required this.title});
+
+  final String key;
+  final String title;
+}
+
+class StoryCatalog {
+  const StoryCatalog({
+    required this.mainStories,
+    required this.eventStories,
+    required this.specialStories,
+    this.characterStories = const [],
+    this.areaStories = const [],
+    this.greetStories = const [],
+    this.greetTimeStories = const [],
+    this.source = StoryDataSource.sekaiBest,
+    required this.updatedAt,
+  });
+
+  final List<StoryCollection> mainStories;
+  final List<StoryCollection> eventStories;
+  final List<StoryCollection> specialStories;
+  final List<StoryCollection> characterStories;
+  final List<StoryCollection> areaStories;
+  final List<StoryCollection> greetStories;
+  final List<StoryCollection> greetTimeStories;
+  final StoryDataSource source;
+  final DateTime updatedAt;
+
+  List<StoryCollection> forCategory(StoryCategory category) =>
+      switch (category) {
+        StoryCategory.main => mainStories,
+        StoryCategory.event => eventStories,
+        StoryCategory.special => specialStories,
+        StoryCategory.character => characterStories,
+        StoryCategory.area => areaStories,
+        StoryCategory.greet => greetStories,
+      };
+
+  List<StoryCollection> forGreetSort({bool byTime = false}) =>
+      byTime ? greetTimeStories : greetStories;
+
+  factory StoryCatalog.fromJson({
+    required List<dynamic> events,
+    required List<dynamic> eventStories,
+    required List<dynamic> unitStories,
+    required List<dynamic> specialStories,
+    List<dynamic> cards = const [],
+    List<dynamic> actionSets = const [],
+    List<dynamic> areas = const [],
+    List<dynamic> character2ds = const [],
+    List<dynamic> cardEpisodes = const [],
+    List<dynamic> worldBlooms = const [],
+    List<dynamic> systemLive2ds = const [],
+    StoryDataSource source = StoryDataSource.sekaiBest,
+  }) {
+    final main = <StoryCollection>[];
+    final sortedUnits = _mapList(unitStories)
+      ..sort((a, b) => _intValue(a['seq']).compareTo(_intValue(b['seq'])));
+    for (final unit in sortedUnits) {
+      final unitName =
+          _unitNames['${unit['unit']}'] ?? '${unit['unit'] ?? '未知组合'}';
+      final assetName = '${unit['assetbundleName'] ?? unit['unit'] ?? ''}';
+      final chapters = <StoryChapter>[];
+      final chapterGroups = _mapList(unit['chapters']);
+      for (final group in chapterGroups) {
+        final chapterAssetName = '${group['assetbundleName'] ?? assetName}'
+            .trim();
+        for (final episode in _mapList(group['episodes'])) {
+          final scenarioId = '${episode['scenarioId'] ?? ''}';
+          if (scenarioId.isEmpty) continue;
+          chapters.add(
+            _chapter(
+              id: 'main:$assetName:$scenarioId',
+              title: '${episode['title'] ?? scenarioId}',
+              assetName: chapterAssetName,
+              scenarioId: scenarioId,
+              url: source.unitStoryUrl(chapterAssetName, scenarioId),
+              prefix: 'mainStory',
+              source: source,
+            ),
+          );
+        }
+      }
+      if (chapters.isNotEmpty) {
+        main.add(
+          StoryCollection(
+            id: 'main:$assetName',
+            title: unitName,
+            category: StoryCategory.main,
+            chapters: chapters,
+          ),
+        );
+      }
+    }
+
+    final eventMetadata = <String, Map<String, dynamic>>{
+      for (final event in _mapList(events)) '${event['id']}': event,
+    };
+    final eventStoriesByEventId = <String, Map<String, dynamic>>{
+      for (final story in _mapList(eventStories))
+        '${story['eventId'] ?? story['id']}': story,
+    };
+    final eventStoryIdsByEventId = <String, int>{
+      for (final story in _mapList(eventStories))
+        '${story['eventId'] ?? story['id']}': _intValue(story['id']),
+    };
+    final worldBloomCharactersByEvent = <String, List<int>>{};
+    for (final chapter in _mapList(worldBlooms)) {
+      if ('${chapter['worldBloomChapterType'] ?? ''}' != 'game_character') {
+        continue;
+      }
+      final eventId = '${chapter['eventId'] ?? ''}';
+      final characterId = _canonicalCharacterId(
+        _intValue(chapter['gameCharacterId']),
+      );
+      if (eventId.isEmpty || characterId <= 0) continue;
+      final characters = worldBloomCharactersByEvent.putIfAbsent(
+        eventId,
+        () => [],
+      );
+      if (!characters.contains(characterId)) characters.add(characterId);
+    }
+    final activity = <StoryCollection>[];
+    for (final entry in eventMetadata.entries) {
+      final metadata = entry.value;
+      final story = eventStoriesByEventId[entry.key];
+      final assetName =
+          '${story?['assetbundleName'] ?? story?['assetBundleName'] ?? metadata['assetbundleName'] ?? metadata['assetBundleName'] ?? ''}';
+      final eventType = '${metadata['eventType'] ?? ''}'.trim();
+      final bannerCharacterId = _canonicalCharacterId(
+        _intValue(story?['bannerGameCharacterUnitId']),
+      );
+      final eventCharacterIds = eventType == 'world_bloom'
+          ? worldBloomCharactersByEvent[entry.key] ?? const <int>[]
+          : bannerCharacterId > 0
+          ? [bannerCharacterId]
+          : const <int>[];
+      final chapters = <StoryChapter>[];
+      for (final episode in _mapList(story?['eventStoryEpisodes'])) {
+        final scenarioId = '${episode['scenarioId'] ?? ''}';
+        if (scenarioId.isEmpty || assetName.isEmpty) continue;
+        chapters.add(
+          _chapter(
+            id: 'event:$assetName:$scenarioId',
+            title: _episodeTitle(episode, scenarioId),
+            assetName: assetName,
+            scenarioId: scenarioId,
+            url: source.eventStoryUrl(assetName, scenarioId),
+            prefix: 'eventStory',
+            source: source,
+            characterIds: eventCharacterIds,
+          ),
+        );
+      }
+      if (chapters.isNotEmpty) {
+        activity.add(
+          StoryCollection(
+            id: 'event:${entry.key}',
+            title: '${metadata['name'] ?? '活动 ${entry.key}'}',
+            category: StoryCategory.event,
+            chapters: chapters,
+            characterIds: eventCharacterIds,
+            eventType: eventType,
+            artworkBundle:
+                '${metadata['assetbundleName'] ?? metadata['assetBundleName'] ?? ''}',
+          ),
+        );
+      }
+    }
+    int activitySortKey(StoryCollection collection) {
+      final eventId = _numericId(collection.id);
+      return eventStoryIdsByEventId['$eventId'] ?? eventId;
+    }
+
+    activity.sort((a, b) => activitySortKey(a).compareTo(activitySortKey(b)));
+    for (var index = 0; index < activity.length; index++) {
+      final collection = activity[index];
+      final eventId = _numericId(collection.id);
+      final indexLabel = '# ${index + 1}';
+      final eventIdLabel = eventId > 0 && eventId != index + 1
+          ? ' · 活动 ID $eventId'
+          : '';
+      activity[index] = StoryCollection(
+        id: collection.id,
+        title: '$indexLabel$eventIdLabel · ${collection.title}',
+        category: collection.category,
+        chapters: collection.chapters,
+        characterIds: collection.characterIds,
+        eventType: collection.eventType,
+        eventNumber: index + 1,
+        artworkBundle: collection.artworkBundle,
+      );
+    }
+    activity.sort((a, b) => activitySortKey(b).compareTo(activitySortKey(a)));
+
+    final specialCollections = <StoryCollection>[];
+    for (final story in _mapList(specialStories)) {
+      final parentAssetName = '${story['assetbundleName'] ?? ''}';
+      final title = '${story['title'] ?? parentAssetName}'.trim();
+      final chapters = <StoryChapter>[];
+      for (final episode in _mapList(story['episodes'])) {
+        final scenarioId = '${episode['scenarioId'] ?? ''}';
+        final episodeAssetName = '${episode['assetbundleName'] ?? ''}'.trim();
+        final assetName = source.name == StoryDataSource.sekaiBest.name
+            ? parentAssetName
+            : (episodeAssetName.isEmpty ? parentAssetName : episodeAssetName);
+        if (scenarioId.isEmpty || assetName.isEmpty) continue;
+        chapters.add(
+          _chapter(
+            id: 'special:$assetName:$scenarioId',
+            title: '${episode['title'] ?? scenarioId}',
+            assetName: assetName,
+            scenarioId: scenarioId,
+            url: source.specialStoryUrl(assetName, scenarioId),
+            prefix: 'specialStory',
+            source: source,
+          ),
+        );
+      }
+      if (chapters.isNotEmpty) {
+        final storyId = '${story['id'] ?? parentAssetName}'.trim();
+        specialCollections.add(
+          StoryCollection(
+            id: 'special:$storyId',
+            title: title.isEmpty ? storyId : title,
+            category: StoryCategory.special,
+            chapters: chapters,
+          ),
+        );
+      }
+    }
+    specialCollections.sort(
+      (a, b) => _numericId(a.id).compareTo(_numericId(b.id)),
+    );
+
+    final episodesByCardId = <String, List<Map<String, dynamic>>>{};
+    for (final episode in _mapList(cardEpisodes)) {
+      final cardId = '${episode['cardId'] ?? ''}';
+      if (cardId.isNotEmpty) {
+        episodesByCardId.putIfAbsent(cardId, () => []).add(episode);
+      }
+    }
+    final cardRows = _mapList(cards);
+    cardRows.sort((a, b) => _intValue(a['id']).compareTo(_intValue(b['id'])));
+    final characterStories = <StoryCollection>[];
+    for (final card in cardRows) {
+      if ('${card['assetbundleName'] ?? ''}'.isEmpty) continue;
+      final characterId = _canonicalCharacterId(_intValue(card['characterId']));
+      final chapters = _cardChapters(
+        card: card,
+        prefix: 'card',
+        episodes: episodesByCardId['${card['id']}'],
+        source: source,
+      );
+      if (characterId > 0 && chapters.isNotEmpty) {
+        final cardId = '${card['id'] ?? ''}'.trim();
+        characterStories.add(
+          StoryCollection(
+            id: 'character:$cardId',
+            title: _cardStoryTitle(card, characterId),
+            category: StoryCategory.character,
+            characterIds: [characterId],
+            chapters: chapters,
+            artworkBundle:
+                '${card['assetbundleName'] ?? card['assetBundleName'] ?? ''}',
+            hasTrainedArtwork: const [
+              'rarity_3',
+              'rarity_4',
+            ].contains(card['cardRarityType']),
+          ),
+        );
+      }
+    }
+
+    final areaNames = <int, String>{};
+    final baseAreaIds = <int>{};
+    for (final area in _mapList(areas)) {
+      final id = _intValue(area['id']);
+      final name = '${area['name'] ?? ''}'.trim();
+      final subName = '${area['subName'] ?? ''}'.trim();
+      if (id > 0 && name.isNotEmpty) {
+        areaNames[id] = subName.isEmpty ? name : '$name $subName';
+      }
+      if (id > 0 && _boolValue(area['isBaseArea'])) {
+        baseAreaIds.add(id);
+      }
+    }
+    final character2dToCharacter = <int, int>{
+      for (final character2d in _mapList(character2ds))
+        if (_intValue(character2d['id']) > 0 &&
+            _intValue(character2d['characterId']) > 0)
+          _intValue(character2d['id']): _intValue(character2d['characterId']),
+    };
+    final areaChapters = <StoryChapter>[];
+    for (final action in _mapList(actionSets)) {
+      final scenarioId = '${action['scenarioId'] ?? ''}';
+      final actionId = _intValue(action['id']);
+      if (scenarioId.isEmpty || actionId <= 0) continue;
+      final areaId = _intValue(action['areaId']);
+      if (areas.isNotEmpty && !areaNames.containsKey(areaId)) continue;
+      final group = actionId ~/ 100;
+      final characters = action['characterIds'] is List
+          ? (action['characterIds'] as List)
+                .map(_intValue)
+                .map((id) => character2dToCharacter[id] ?? id)
+                .map(_canonicalCharacterId)
+                .toSet()
+                .map((id) => _characterNames[id] ?? '角色$id')
+                .join('·')
+          : '';
+      final characterIds = action['characterIds'] is List
+          ? (action['characterIds'] as List)
+                .map(_intValue)
+                .map((id) => character2dToCharacter[id] ?? id)
+                .map(_canonicalCharacterId)
+                .where((id) => id > 0)
+                .toSet()
+                .toList()
+          : const <int>[];
+      final areaLabel = areaNames[areaId] ?? '地图 $areaId';
+      areaChapters.add(
+        StoryChapter(
+          id: 'area:$actionId:$scenarioId',
+          title: '$areaLabel · $characters',
+          assetName: 'group$group',
+          url: source.actionSetUrl('group$group', scenarioId),
+          fileName: _storyFileName(
+            prefix: 'area_$actionId',
+            source: source,
+            assetName: 'group$group',
+            scenarioId: scenarioId,
+          ),
+          scenarioId: scenarioId,
+          characterIds: characterIds,
+          areaId: areaId,
+          areaName: areaLabel,
+          scriptId: '${action['scriptId'] ?? ''}'.trim(),
+          actionSetType: '${action['actionSetType'] ?? ''}'.trim(),
+          isNextGrade: _boolValue(action['isNextGrade']),
+          isBaseArea: baseAreaIds.contains(areaId),
+          archivePublishedAt: _intValue(action['archivePublishedAt']),
+          releaseConditionId: _intValue(action['releaseConditionId']),
+        ),
+      );
+    }
+    areaChapters.sort((a, b) => _numericId(a.id).compareTo(_numericId(b.id)));
+
+    final greetingsByCharacter = <int, List<StoryChapter>>{};
+    final greetingsByTime = <String, _GreetBucket>{};
+    for (var index = 0; index < systemLive2ds.length; index++) {
+      final item = systemLive2ds[index];
+      if (item is! Map) continue;
+      final row = Map<String, dynamic>.from(item);
+      final characterId = _canonicalCharacterId(_intValue(row['characterId']));
+      final serif = '${row['serif'] ?? ''}'.trim();
+      final voice = '${row['voice'] ?? ''}'.trim();
+      final assetName = '${row['assetbundleName'] ?? ''}'.trim();
+      if (characterId <= 0 || serif.isEmpty || voice.isEmpty) continue;
+      final rowId = _intValue(row['id']) > 0 ? _intValue(row['id']) : index + 1;
+      final encodedVoiceId = 'systemvoice:${source.cacheKey}:$assetName:$voice';
+      final content = jsonEncode({
+        'Snippets': [
+          {'Action': 1, 'ReferenceIndex': 0},
+        ],
+        'TalkData': [
+          {
+            'WindowDisplayName': characterLabel(characterId),
+            'Body': serif,
+            'Voices': [
+              {'VoiceId': encodedVoiceId},
+            ],
+            'WhenFinishCloseWindow': 0,
+          },
+        ],
+      });
+      final preview = serif.replaceAll(RegExp(r'\s+'), ' ');
+      final shortPreview = preview.length > 32
+          ? '${preview.substring(0, 32)}…'
+          : preview;
+      final publishedAt = _intValue(row['publishedAt']);
+      final chapter = StoryChapter(
+        id: 'greet:$characterId:$rowId',
+        title: '$voice · $shortPreview',
+        assetName: assetName,
+        scenarioId: voice,
+        url: '',
+        fileName: _storyFileName(
+          prefix: 'greet',
+          source: source,
+          assetName: '$characterId-$assetName',
+          scenarioId: '$rowId-$voice',
+        ),
+        characterIds: [characterId],
+        archivePublishedAt: publishedAt,
+        generatedContent: content,
+        voiceId: voice,
+      );
+      greetingsByCharacter.putIfAbsent(characterId, () => []).add(chapter);
+      final group = _greetGroupInfo(
+        characterId: characterId,
+        voice: voice,
+        year: _greetYear(row, voice),
+      );
+      final bucket = greetingsByTime.putIfAbsent(
+        group.key,
+        () => _GreetBucket(
+          key: group.key,
+          title: group.title,
+          sortKey: publishedAt > 0 ? publishedAt : index,
+        ),
+      );
+      final sortKey = publishedAt > 0 ? publishedAt : index;
+      if (sortKey > bucket.sortKey) bucket.sortKey = sortKey;
+      bucket.chapters.add(chapter);
+    }
+    final greetStories = [
+      for (final entry in greetingsByCharacter.entries)
+        StoryCollection(
+          id: 'greet:${entry.key}',
+          title: characterLabel(entry.key),
+          category: StoryCategory.greet,
+          characterIds: [entry.key],
+          chapters: entry.value
+            ..sort(
+              (a, b) => b.archivePublishedAt.compareTo(a.archivePublishedAt),
+            ),
+        ),
+    ]..sort((a, b) => _numericId(a.id).compareTo(_numericId(b.id)));
+    final greetTimeStories = greetingsByTime.values.toList()
+      ..sort((a, b) => b.sortKey.compareTo(a.sortKey));
+    final greetTimeCollections = [
+      for (final bucket in greetTimeStories)
+        StoryCollection(
+          id: 'greet:time:${bucket.key}',
+          title: bucket.title,
+          category: StoryCategory.greet,
+          chapters: bucket.chapters
+            ..sort(
+              (a, b) => b.archivePublishedAt.compareTo(a.archivePublishedAt),
+            ),
+        ),
+    ];
+
+    return StoryCatalog(
+      mainStories: main,
+      eventStories: activity,
+      characterStories: characterStories,
+      areaStories: areaChapters.isEmpty
+          ? const []
+          : [
+              StoryCollection(
+                id: 'area:all',
+                title: '地图对话',
+                category: StoryCategory.area,
+                chapters: areaChapters,
+              ),
+            ],
+      greetStories: greetStories,
+      greetTimeStories: greetTimeCollections,
+      specialStories: specialCollections,
+      source: source,
+      updatedAt: DateTime.now(),
+    );
+  }
+
+  static StoryChapter _chapter({
+    required String id,
+    required String title,
+    required String assetName,
+    required String scenarioId,
+    required String url,
+    required String prefix,
+    required StoryDataSource source,
+    List<int> characterIds = const [],
+  }) {
+    final fileName = _storyFileName(
+      prefix: prefix,
+      source: source,
+      assetName: assetName,
+      scenarioId: scenarioId,
+    );
+    return StoryChapter(
+      id: id,
+      title: title,
+      assetName: assetName,
+      url: url,
+      fileName: fileName,
+      scenarioId: scenarioId,
+      characterIds: characterIds,
+    );
+  }
+
+  static int _greetYear(Map<String, dynamic> row, String voice) {
+    final raw = row['publishedAt'];
+    var value = _intValue(raw);
+    if (value >= 100000000000) {
+      value = DateTime.fromMillisecondsSinceEpoch(
+        value,
+        isUtc: true,
+      ).add(const Duration(hours: 9)).year;
+    } else if (value >= 1000000000) {
+      value = DateTime.fromMillisecondsSinceEpoch(
+        value * 1000,
+        isUtc: true,
+      ).add(const Duration(hours: 9)).year;
+    } else if (value < 1900 || value > 2100) {
+      value = 0;
+    }
+    if (value > 0) return value;
+    final parsed = DateTime.tryParse('${raw ?? ''}');
+    if (parsed != null) {
+      return parsed.toUtc().add(const Duration(hours: 9)).year;
+    }
+    final match = RegExp(r'(?:19|20)\d{2}').firstMatch(voice);
+    return match == null ? 0 : int.tryParse(match.group(0)!) ?? 0;
+  }
+
+  static _GreetGroupInfo _greetGroupInfo({
+    required int characterId,
+    required String voice,
+    required int year,
+  }) {
+    final lower = voice.toLowerCase();
+    final suffix = year > 0 ? ' $year' : '';
+    const seasons = {
+      'spring': '春季语音',
+      'summer': '夏季语音',
+      'autumn': '秋季语音',
+      'winter': '冬季语音',
+    };
+    for (final entry in seasons.entries) {
+      if (lower.contains(entry.key)) {
+        return _GreetGroupInfo(
+          key: 'season:${entry.key}:$year',
+          title: '${entry.value}$suffix',
+        );
+      }
+    }
+    const holidays = {
+      'newyear': '新年语音',
+      'setsubun': '节分语音',
+      'valentine': '情人节语音',
+      'hinamatsuri': '女儿节语音',
+      'whiteday': '白情语音',
+      'aprilfool': '愚人节语音',
+      'tanabata': '七夕语音',
+      'halloween': '万圣节语音',
+      'christmas': '圣诞节语音',
+      'endofyear': '年末语音',
+    };
+    for (final entry in holidays.entries) {
+      if (lower.contains(entry.key)) {
+        return _GreetGroupInfo(
+          key: 'holiday:${entry.key}:$year',
+          title: '${entry.value}$suffix',
+        );
+      }
+    }
+    if (lower.contains('birthday') || lower.contains('anniversary')) {
+      final type = lower.contains('birthday') ? 'birthday' : 'anniversary';
+      final title = lower.contains('birthday') ? '生日语音' : '纪念日语音';
+      return _GreetGroupInfo(
+        key: 'celebrate:$type:$characterId:$year',
+        title: '${characterLabel(characterId)}·$title$suffix',
+      );
+    }
+    final token = lower
+        .split(RegExp(r'[_\-\s]+'))
+        .firstWhere((item) => item.isNotEmpty, orElse: () => 'system');
+    return _GreetGroupInfo(
+      key: 'other:$token:$year',
+      title: year > 0 ? '系统语音$suffix' : '系统语音',
+    );
+  }
+
+  static String _cardStoryTitle(Map<String, dynamic> card, int characterId) {
+    final cardId = '${card['id'] ?? ''}'.trim();
+    final rarity = switch ('${card['cardRarityType'] ?? ''}') {
+      'rarity_1' => '★ 1',
+      'rarity_2' => '★ 2',
+      'rarity_3' => '★ 3',
+      'rarity_4' => '★ 4',
+      'rarity_birthday' => '生日卡',
+      final value => value.replaceFirst('rarity_', ''),
+    };
+    final prefix = '${card['prefix'] ?? ''}'.trim();
+    return [
+      characterLabel(characterId),
+      if (cardId.isNotEmpty) '# $cardId',
+      if (rarity.isNotEmpty && prefix.isNotEmpty) '$rarity - $prefix',
+      if (rarity.isNotEmpty && prefix.isEmpty) rarity,
+      if (rarity.isEmpty && prefix.isNotEmpty) prefix,
+    ].join(' · ');
+  }
+
+  static String _episodeTitle(Map<String, dynamic> episode, String fallback) {
+    final title = '${episode['title'] ?? fallback}'.trim();
+    final episodeNo = _intValue(episode['episodeNo']);
+    return episodeNo > 0 ? '第 $episodeNo 话 · $title' : title;
+  }
+
+  static List<StoryChapter> _cardChapters({
+    required Map<String, dynamic> card,
+    required String prefix,
+    required StoryDataSource source,
+    List<Map<String, dynamic>>? episodes,
+  }) {
+    final cardId = '${card['id'] ?? ''}';
+    final characterId = _canonicalCharacterId(_intValue(card['characterId']));
+    final assetName = '${card['assetbundleName'] ?? ''}';
+    if (cardId.isEmpty || characterId <= 0 || assetName.isEmpty) return [];
+    final character = _characterNames[characterId] ?? 'character$characterId';
+    if (episodes != null && episodes.isNotEmpty) {
+      final sortedEpisodes = List<Map<String, dynamic>>.from(episodes)
+        ..sort((a, b) => _intValue(a['seq']).compareTo(_intValue(b['seq'])));
+      return [
+        for (final episode in sortedEpisodes)
+          () {
+            final scenarioId = '${episode['scenarioId'] ?? ''}'.trim();
+            final episodeAsset = '${episode['assetbundleName'] ?? assetName}'
+                .trim();
+            if (scenarioId.isEmpty || episodeAsset.isEmpty) {
+              return null;
+            }
+            return StoryChapter(
+              id: '$prefix:$cardId:$scenarioId',
+              title: '${episode['title'] ?? '$character $scenarioId'}',
+              assetName: episodeAsset,
+              url: source.memberStoryUrl(episodeAsset, scenarioId),
+              fileName: _storyFileName(
+                prefix: prefix,
+                source: source,
+                assetName: '$assetName-$cardId-$episodeAsset',
+                scenarioId: scenarioId,
+              ),
+              scenarioId: scenarioId,
+              characterIds: [characterId],
+              rarity: '${card['cardRarityType'] ?? ''}',
+            );
+          }(),
+      ].whereType<StoryChapter>().toList();
+    }
+    return const <StoryChapter>[];
+  }
+
+  static String _storyFileName({
+    required String prefix,
+    required StoryDataSource source,
+    required String assetName,
+    required String scenarioId,
+  }) {
+    String clean(String value) => value
+        .replaceAll(RegExp(r'[^A-Za-z0-9_.-]'), '_')
+        .replaceAll(RegExp(r'_+'), '_');
+    return '${clean(prefix)}_${clean(source.cacheKey)}_${clean(assetName)}_${clean(scenarioId)}.json';
+  }
+
+  static List<Map<String, dynamic>> _mapList(dynamic value) {
+    if (value is! List) return <Map<String, dynamic>>[];
+    return value
+        .whereType<Map>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList();
+  }
+
+  static int _intValue(dynamic value) {
+    if (value is int) return value;
+    return int.tryParse('$value') ?? 0;
+  }
+
+  static bool _boolValue(dynamic value) =>
+      value == true ||
+      value == 1 ||
+      '$value'.trim().toLowerCase() == 'true' ||
+      '$value'.trim() == '1';
+
+  static int _numericId(String value) {
+    final match = RegExp(r':(\d+)').firstMatch(value);
+    return int.tryParse(match?.group(1) ?? '') ?? 0;
+  }
+
+  static int _canonicalCharacterId(int id) => id >= 27 && id <= 31 ? 21 : id;
+
+  static String characterLabel(int id) =>
+      _characterDisplayNames[_canonicalCharacterId(id)] ?? '角色$id';
+
+  static const _unitNames = <String, String>{
+    'light_sound': 'Leo/need',
+    'idol': 'MORE MORE JUMP！',
+    'street': 'Vivid BAD SQUAD',
+    'theme_park': 'ワンダーランズ×ショウタイム',
+    'school_refusal': '25时、ナイトコードで。',
+    'piapro': 'VIRTUAL SINGER',
+  };
+
+  static const _characterNames = <int, String>{
+    1: 'ichika',
+    2: 'saki',
+    3: 'honami',
+    4: 'shiho',
+    5: 'minori',
+    6: 'haruka',
+    7: 'airi',
+    8: 'shizuku',
+    9: 'kohane',
+    10: 'an',
+    11: 'akito',
+    12: 'touya',
+    13: 'tsukasa',
+    14: 'emu',
+    15: 'nene',
+    16: 'rui',
+    17: 'kanade',
+    18: 'mafuyu',
+    19: 'ena',
+    20: 'mizuki',
+    21: 'miku',
+    22: 'rin',
+    23: 'len',
+    24: 'luka',
+    25: 'meiko',
+    26: 'kaito',
+  };
+
+  static const _characterDisplayNames = <int, String>{
+    1: '星乃一歌',
+    2: '天马咲希',
+    3: '望月穗波',
+    4: '日野森志步',
+    5: '花里实乃理',
+    6: '桐谷遥',
+    7: '桃井爱莉',
+    8: '日野森雫',
+    9: '小豆泽心羽',
+    10: '白石杏',
+    11: '东云彰人',
+    12: '青柳冬弥',
+    13: '天马司',
+    14: '凤笑梦',
+    15: '草薙宁宁',
+    16: '神代类',
+    17: '宵崎奏',
+    18: '朝比奈真冬',
+    19: '东云绘名',
+    20: '晓山瑞希',
+    21: '初音未来',
+    22: '镜音铃',
+    23: '镜音连',
+    24: '巡音流歌',
+    25: 'MEIKO',
+    26: 'KAITO',
+  };
+}

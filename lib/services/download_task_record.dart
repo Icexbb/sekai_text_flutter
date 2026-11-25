@@ -1,0 +1,66 @@
+part of '../services.dart';
+
+enum DownloadTaskStatus {
+  queued,
+  downloading,
+  paused,
+  completed,
+  failed,
+  cancelled,
+}
+
+class DownloadTaskRecord {
+  DownloadTaskRecord({
+    required this.id,
+    required this.url,
+    required this.fileName,
+    required this.title,
+    required this.status,
+    required this.updatedAt,
+    this.error,
+    this.progress,
+  });
+
+  final String id;
+  final String url;
+  final String fileName;
+  final String title;
+  DownloadTaskStatus status;
+  DateTime updatedAt;
+  String? error;
+  double? progress;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'url': url,
+    'fileName': fileName,
+    'title': title,
+    'status': status.name,
+    'updatedAt': updatedAt.toIso8601String(),
+    'error': error,
+    'progress': progress,
+  };
+
+  factory DownloadTaskRecord.fromJson(Map<String, dynamic> json) {
+    final rawStatus = '${json['status'] ?? DownloadTaskStatus.queued.name}';
+    final status = DownloadTaskStatus.values.firstWhere(
+      (value) => value.name == rawStatus,
+      orElse: () => DownloadTaskStatus.queued,
+    );
+    return DownloadTaskRecord(
+      id: '${json['id'] ?? DateTime.now().microsecondsSinceEpoch}',
+      url: '${json['url'] ?? ''}',
+      fileName: '${json['fileName'] ?? 'script.json'}',
+      title: '${json['title'] ?? ''}',
+      status: status,
+      updatedAt: DateTime.tryParse('${json['updatedAt']}') ?? DateTime.now(),
+      error: json['error'] == null ? null : '${json['error']}',
+      progress: _progressValue(json['progress']),
+    );
+  }
+
+  static double? _progressValue(dynamic value) {
+    if (value is! num) return null;
+    return value.clamp(0, 1).toDouble();
+  }
+}

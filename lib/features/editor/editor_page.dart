@@ -1,0 +1,427 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import '../../models.dart';
+import '../../services.dart';
+import '../../shared/widgets/workspace_action.dart';
+import '../../shared/widgets/workspace_sheet.dart';
+import 'editor_history.dart';
+import 'widgets/editor_line_card.dart';
+import 'widgets/voice_preview.dart';
+
+part 'editor_files.dart';
+part 'editor_review.dart';
+part 'editor_tools.dart';
+
+enum _EditorMode {
+  translate('翻译'),
+  proofread('校对'),
+  agreement('待确认');
+
+  const _EditorMode(this.label);
+
+  final String label;
+}
+
+enum _TranslationExportFormat { v2, legacy, legacyWithoutMarkers }
+
+class EditorPage extends StatefulWidget {
+  const EditorPage({
+    required this.script,
+    required this.onScriptChanged,
+    this.onEdited,
+    this.initialScrollOffset = 0,
+    this.onScrollChanged,
+    this.keyboardOpen = false,
+    super.key,
+  });
+
+  final ScriptDocument? script;
+  final Future<void> Function(ScriptDocument) onScriptChanged;
+  final ValueChanged<ScriptDocument>? onEdited;
+  final double initialScrollOffset;
+  final ValueChanged<double>? onScrollChanged;
+  final bool keyboardOpen;
+
+  @override
+  State<EditorPage> createState() => _EditorPageState();
+}
+
+class _EditorPageState extends State<EditorPage> {
+  final _searchController = TextEditingController();
+  final _searchFocus = FocusNode();
+  bool _searchOpen = false;
+  final _scrollController = ScrollController();
+  _EditorMode _editorMode = _EditorMode.translate;
+  String _search = '';
+  bool _onlyDiff = false;
+  bool _onlyProblems = false;
+  bool _onlyUntranslated = false;
+  bool _sceneOnly = false;
+  String? _speakerFilter;
+  StoryLine? _editingLine;
+  String? _message;
+  bool _busy = false;
+  CharacterDirectory? _characterDirectory;
+  final _history = EditorHistory();
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_handleScroll);
+    _loadCharacterDirectory();
+    _scheduleScrollRestore();
+  }
+
+  void _handleScroll() {
+    if (_scrollController.hasClients) {
+      widget.onScrollChanged?.call(_scrollController.offset);
+    }
+  }
+
+  void _scheduleScrollRestore() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scrollController.hasClients) return;
+      final target = widget.initialScrollOffset.clamp(
+        0.0,
+        _scrollController.position.maxScrollExtent,
+      );
+      _scrollController.jumpTo(target);
+    });
+  }
+
+  Future<void> _loadCharacterDirectory() async {
+    try {
+      final directory = await CharacterDirectoryService.load();
+      if (mounted) setState(() => _characterDirectory = directory);
+    } catch (_) {
+      // Character metadata is optional; the editor keeps its initials fallback.
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant EditorPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.script != widget.script) {
+      unawaited(VoicePlaybackService.stop());
+      _searchController.clear();
+      _search = '';
+      _searchOpen = false;
+      _onlyDiff = false;
+      _onlyProblems = false;
+      _onlyUntranslated = false;
+      _sceneOnly = false;
+      _speakerFilter = null;
+      _editorMode = _EditorMode.translate;
+      _history.clear();
+      _editingLine = null;
+      _message = null;
+      _scheduleScrollRestore();
+    }
+  }
+
+  void _recordHistory() {
+    final script = widget.script;
+    if (script != null) _history.capture(script);
+  }
+
+  void _undo() {
+    final script = widget.script;
+    final snapshot = script == null ? null : _history.undo(script);
+    if (script == null || snapshot == null) return;
+    script.restoreFrom(snapshot);
+    widget.onEdited?.call(script);
+    setState(() => _message = '已撤销上一步编辑');
+  }
+
+  void _redo() {
+    final script = widget.script;
+    final snapshot = script == null ? null : _history.redo(script);
+    if (script == null || snapshot == null) return;
+    script.restoreFrom(snapshot);
+    widget.onEdited?.call(script);
+    setState(() => _message = '已重做上一步编辑');
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    _searchFocus.dispose();
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _update(VoidCallback change) => setState(change);
+
+  @override
+  Widget build(BuildContext context) {
+    final script = widget.script;
+    final visible = script == null
+        ? const <StoryLine>[]
+        : _visibleLines(script);
+    final translatedCount =
+        script?.lines
+            .where((line) => line.translation.trim().isNotEmpty)
+            .length ??
+        0;
+    final issueCount =
+        (script?.lines
+                .where(
+                  (line) => !validateLine(line).isValid || _needsReview(line),
+                )
+                .length ??
+            0) +
+        (script?.referenceExtras.length ?? 0) +
+        (script?.translationExtras.length ?? 0);
+    final proofreadCount =
+        script?.lines.where((line) => line.proofread).length ?? 0;
+    Widget buildLine(BuildContext context, int index) {
+      final line = visible[index];
+      return EditorLineCard(
+        key: ObjectKey(line),
+        line: line,
+        character:
+            _characterDirectory?.findBySpeaker(line.speaker) ??
+            _characterDirectory?.findByCharacter2dId(line.character2dId),
+        onFocusChanged: (focused) {
+          if (!mounted || widget.script != script) return;
+          if (focused) {
+            setState(() => _editingLine = line);
+          } else if (identical(_editingLine, line)) {
+            setState(() => _editingLine = null);
+          }
+        },
+        onInsertLine: () => _insertLineAfter(line),
+        onRemoveLine: () => _removeLine(line),
+        onMergeLine: () => _mergeLine(line),
+        onMoveUp: () => _moveLine(line, -1),
+        onMoveDown: () => _moveLine(line, 1),
+        onPlayVoice: (id) => _playVoice(id, line.voiceVolume),
+        scenarioId: script?.scenarioId ?? '',
+        onEditStart: _recordHistory,
+        onSpeakerChanged: (value) {
+          final current = widget.script;
+          if (current == null) return;
+          current.replaceSpeakerTranslations(line.speaker, value);
+          setState(() {});
+          widget.onEdited?.call(current);
+        },
+        onChanged: () {
+          setState(() {});
+          final current = widget.script;
+          if (current != null) widget.onEdited?.call(current);
+        },
+      );
+    }
+
+    if (script == null) {
+      return Column(
+        children: [
+          const ListTile(title: Text('翻译编辑')),
+          if (_message != null) ListTile(title: Text(_message!)),
+          Expanded(child: _EmptyEditor(onOpen: _pickScript)),
+        ],
+      );
+    }
+
+    final keyboardOpen = widget.keyboardOpen;
+    final scheme = Theme.of(context).colorScheme;
+    final filterCount = [
+      _onlyDiff,
+      _onlyProblems,
+      _onlyUntranslated,
+      _sceneOnly,
+      _speakerFilter != null,
+    ].where((enabled) => enabled).length;
+    return Column(
+      children: [
+        if (!keyboardOpen)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 8, 0),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    script.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+                IconButton(
+                  onPressed: _busy || !_history.canUndo ? null : _undo,
+                  tooltip: '撤销',
+                  icon: const Icon(Icons.undo),
+                ),
+                IconButton(
+                  onPressed: _busy || !_history.canRedo ? null : _redo,
+                  tooltip: '重做',
+                  icon: const Icon(Icons.redo),
+                ),
+                IconButton(
+                  onPressed: _busy ? null : () => _showEditorTools(script),
+                  tooltip: '编辑工具',
+                  icon: const Icon(Icons.more_horiz),
+                ),
+              ],
+            ),
+          ),
+        if (!keyboardOpen)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                '已译 $translatedCount / ${script.lines.length} · 已确认 $proofreadCount · 问题 $issueCount',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
+          ),
+        if (_searchOpen && (!keyboardOpen || _searchFocus.hasFocus))
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+            child: TextField(
+              controller: _searchController,
+              focusNode: _searchFocus,
+              textInputAction: TextInputAction.search,
+              onSubmitted: (_) => _searchFocus.unfocus(),
+              onChanged: (value) => setState(() => _search = value),
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.search),
+                labelText: '搜索角色或文本',
+                suffixIcon: IconButton(
+                  tooltip: '关闭搜索并清除关键词',
+                  onPressed: () {
+                    _searchFocus.unfocus();
+                    _searchController.clear();
+                    setState(() {
+                      _searchOpen = false;
+                      _search = '';
+                    });
+                  },
+                  icon: const Icon(Icons.close),
+                ),
+              ),
+            ),
+          ),
+        if (!keyboardOpen && _message != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+            child: Semantics(
+              liveRegion: true,
+              child: Text(
+                _message!,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
+          ),
+        Expanded(
+          key: const ValueKey('editor-lines'),
+          child: ListView.builder(
+            controller: _scrollController,
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+            itemCount: visible.isEmpty ? 1 : visible.length,
+            findChildIndexCallback: (key) {
+              final index = visible.indexOf(
+                (key as ObjectKey).value as StoryLine,
+              );
+              return index < 0 ? null : index;
+            },
+            itemBuilder: (context, index) => visible.isEmpty
+                ? const Padding(
+                    padding: EdgeInsets.all(24),
+                    child: Center(child: Text('没有匹配的行')),
+                  )
+                : buildLine(context, index),
+          ),
+        ),
+        if (!keyboardOpen) const VoiceStrip(),
+        if (!keyboardOpen)
+          Material(
+            color: scheme.surfaceContainer,
+            child: Row(
+              children: [
+                WorkspaceAction(
+                  icon: Icons.search,
+                  label: '搜索',
+                  selected: _searchOpen,
+                  onPressed: () {
+                    setState(() => _searchOpen = true);
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      if (mounted && _searchOpen) _searchFocus.requestFocus();
+                    });
+                  },
+                ),
+                WorkspaceAction(
+                  icon: Icons.tune,
+                  label: filterCount > 0
+                      ? '筛选 · $filterCount'
+                      : _editorMode == _EditorMode.translate
+                      ? '筛选'
+                      : _editorMode.label,
+                  tooltip: '筛选与工作模式',
+                  selected:
+                      filterCount > 0 || _editorMode != _EditorMode.translate,
+                  onPressed: () => _showEditorFilters(script),
+                ),
+                WorkspaceAction(
+                  icon: Icons.file_open_outlined,
+                  label: '导入',
+                  onPressed: _busy ? null : _showImportActions,
+                ),
+                WorkspaceAction(
+                  icon: Icons.ios_share,
+                  label: '导出',
+                  tooltip: '导出译文',
+                  onPressed: _busy ? null : () => _export(),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _EmptyEditor extends StatelessWidget {
+  const _EmptyEditor({required this.onOpen});
+
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(32),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.edit_document,
+            size: 64,
+            color: Theme.of(context).colorScheme.primary,
+          ),
+          const SizedBox(height: 14),
+          const Text('导入一个剧本 JSON 开始工作'),
+          const SizedBox(height: 14),
+          FilledButton.icon(
+            onPressed: onOpen,
+            icon: const Icon(Icons.folder_open),
+            label: const Text('选择文件'),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _SpeakerStat {
+  int lines = 0;
+  int translated = 0;
+  int characters = 0;
+}

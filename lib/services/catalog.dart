@@ -1,0 +1,138 @@
+part of '../services.dart';
+
+class CatalogService {
+  static const _sourceTypes = [
+    'events',
+    'eventStories',
+    'worldBlooms',
+    'unitStories',
+    'specialStories',
+    'cards',
+    'cardEpisodes',
+    'actionSets',
+    'areas',
+    'character2ds',
+    'systemLive2ds',
+  ];
+
+  static Future<StoryCatalog> load({
+    bool refresh = false,
+    StoryDataSource? source,
+  }) async {
+    if (source != null) return _loadCatalog(source, refresh: refresh);
+    final candidates = await DownloadSourceService.ordered(refresh: refresh);
+    Object? lastError;
+    for (final candidate in candidates) {
+      try {
+        return await _loadCatalog(candidate, refresh: refresh);
+      } catch (error) {
+        lastError = error;
+      }
+    }
+    throw lastError ?? const FormatException('没有可用的故事数据源');
+  }
+
+  static Future<StoryCatalog> _loadCatalog(
+    StoryDataSource selectedSource, {
+    required bool refresh,
+  }) async {
+    final loaded = await Future.wait(
+      _sourceTypes.map((type) async {
+        final name = '$type.json';
+        final text = await _loadSource(
+          name: name,
+          url: selectedSource.indexUrl(type),
+          refresh: refresh,
+          cacheKey: selectedSource.cacheKey,
+        );
+        return MapEntry(name, text);
+      }),
+    );
+    final values = <String, List<dynamic>>{};
+    for (final entry in loaded) {
+      final decoded = jsonDecode(entry.value.replaceFirst('\uFEFF', ''));
+      if (decoded is! List) {
+        throw FormatException('${entry.key} 不是 JSON 数组');
+      }
+      values[entry.key] = decoded;
+    }
+
+    return StoryCatalog.fromJson(
+      events: values['events.json'] ?? const [],
+      eventStories: values['eventStories.json'] ?? const [],
+      worldBlooms: values['worldBlooms.json'] ?? const [],
+      unitStories: values['unitStories.json'] ?? const [],
+      specialStories: values['specialStories.json'] ?? const [],
+      cards: values['cards.json'] ?? const [],
+      actionSets: values['actionSets.json'] ?? const [],
+      areas: values['areas.json'] ?? const [],
+      character2ds: values['character2ds.json'] ?? const [],
+      cardEpisodes: values['cardEpisodes.json'] ?? const [],
+      systemLive2ds: values['systemLive2ds.json'] ?? const [],
+      source: selectedSource,
+    );
+  }
+
+  static Future<String> loadRaw({
+    required String name,
+    required String url,
+    bool refresh = false,
+    String? cacheKey,
+  }) => _loadSource(name: name, url: url, refresh: refresh, cacheKey: cacheKey);
+
+  static bool isJsonDocument(String content) {
+    try {
+      jsonDecode(content.replaceFirst('\uFEFF', ''));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<String> _loadSource({
+    required String name,
+    required String url,
+    required bool refresh,
+    String? cacheKey,
+  }) async {
+    final directory = await getApplicationDocumentsDirectory();
+    final cacheDirectory = Directory('${directory.path}/catalog');
+    await cacheDirectory.create(recursive: true);
+    final prefix = cacheKey == null || cacheKey.isEmpty ? '' : '${cacheKey}_';
+    final file = File('${cacheDirectory.path}/$prefix$name');
+
+    if (!refresh) {
+      final cached = await _readValidCache(file);
+      if (cached != null) return cached;
+    }
+
+    try {
+      final content = await FileService.fetchText(url);
+      if (!isJsonDocument(content)) {
+        throw const FormatException('服务器返回的目录不是有效 JSON');
+      }
+      await file.writeAsString(content, flush: true);
+      return content;
+    } catch (error) {
+      final cached = await _readValidCache(file);
+      if (cached != null) return cached;
+      throw Exception('无法加载 $name：$error');
+    }
+  }
+
+  static Future<String?> _readValidCache(File file) async {
+    if (!await file.exists()) return null;
+    try {
+      final content = await file.readAsString();
+      if (isJsonDocument(content)) return content;
+    } catch (_) {
+      // A damaged cache should be discarded and fetched again.
+    }
+    try {
+      await file.delete();
+    } catch (_) {
+      // A read-only cache must not prevent a network refresh attempt.
+    }
+    return null;
+  }
+}

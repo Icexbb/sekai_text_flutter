@@ -1,0 +1,206 @@
+part of 'download_page.dart';
+
+extension _CatalogPreviews on _DownloadPageState {
+  Widget _buildSelectedChapterDetails(
+    BuildContext context,
+    StoryChapter chapter,
+  ) {
+    final details = <String>[
+      if (chapter.scenarioId.isNotEmpty) '场景 ${chapter.scenarioId}',
+      if (chapter.assetName.isNotEmpty) '资源包 ${chapter.assetName}',
+      if (chapter.actionSetType.isNotEmpty) '类型 ${chapter.actionSetType}',
+      if (chapter.scriptId.isNotEmpty) '脚本 ${chapter.scriptId}',
+      if (chapter.isNextGrade) '后续年级',
+      if (_category == StoryCategory.area &&
+          chapter.isBaseArea &&
+          !chapter.isNextGrade)
+        '初始地图',
+      if (_category == StoryCategory.area && !chapter.isBaseArea) '追加地图',
+      if (chapter.releaseConditionId > 0) '解锁条件 ${chapter.releaseConditionId}',
+      if (chapter.voiceId.isNotEmpty) '语音 ${chapter.voiceId}',
+    ];
+    if (details.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Text(
+        details.join(' · '),
+        style: Theme.of(context).textTheme.bodySmall,
+      ),
+    );
+  }
+
+  List<Uri> _artworkUrls(StoryCollection story, {bool trained = false}) => [
+    for (final source in [_catalog?.source, ...DownloadSourceService.known])
+      ?source?.artworkUri(story, trained: trained),
+  ];
+
+  Future<void> _showArtwork(StoryCollection story) async {
+    var trained = false;
+    await showWorkspaceSheet<void>(
+      context,
+      title: story.title,
+      children: [
+        StatefulBuilder(
+          builder: (context, refresh) => Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (story.hasTrainedArtwork)
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    ChoiceChip(
+                      label: const Text('特训前'),
+                      selected: !trained,
+                      onSelected: (_) => refresh(() => trained = false),
+                    ),
+                    ChoiceChip(
+                      label: const Text('特训后'),
+                      selected: trained,
+                      onSelected: (_) => refresh(() => trained = true),
+                    ),
+                  ],
+                ),
+              AspectRatio(
+                aspectRatio: story.category == StoryCategory.event ? 2.8 : 1.4,
+                child: CachedArtwork(
+                  urls: _artworkUrls(story, trained: trained),
+                  fit: BoxFit.contain,
+                  label: story.title,
+                  fallback: const Center(child: Text('暂未载入图片')),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Future<T?> _pickCatalogItem<T extends Object>(
+    String title,
+    List<T> items,
+    String Function(T) label,
+    T? selected, {
+    int? Function(T)? groupOf,
+    Widget? Function(T)? leading,
+  }) => showModalBottomSheet<T>(
+    context: context,
+    useSafeArea: true,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (context) {
+      var query = '';
+      var selectedGroup = 0;
+      final groups = <int>{
+        if (groupOf != null)
+          for (final item in items) ?groupOf(item),
+      };
+      String range(int first) =>
+          '#$first–#${first + StoryCollection.eventGroupSize - 1}';
+      return StatefulBuilder(
+        builder: (context, refresh) {
+          final rows = <({int? heading, T? item})>[];
+          int? previousGroup;
+          for (final item in items) {
+            final group = groupOf?.call(item);
+            if (selectedGroup != 0 && group != selectedGroup) continue;
+            if (!label(item).toLowerCase().contains(query)) continue;
+            if (selectedGroup == 0 && group != null && group != previousGroup) {
+              rows.add((heading: group, item: null));
+              previousGroup = group;
+            }
+            rows.add((heading: null, item: item));
+          }
+          final media = MediaQuery.of(context);
+          return Padding(
+            padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
+            child: SizedBox(
+              height: (media.size.height - media.viewInsets.bottom) * 0.75,
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                    child: TextField(
+                      decoration: InputDecoration(
+                        labelText: title,
+                        prefixIcon: const Icon(Icons.search),
+                      ),
+                      onChanged: (value) =>
+                          refresh(() => query = value.trim().toLowerCase()),
+                    ),
+                  ),
+                  if (groups.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                      child: ActivityGroupTabs(
+                        labels: {
+                          0: '全部',
+                          for (final group in groups) group: range(group),
+                        },
+                        selected: selectedGroup,
+                        onSelected: (group) =>
+                            refresh(() => selectedGroup = group),
+                      ),
+                    ),
+                  Expanded(
+                    child: rows.isEmpty
+                        ? const Center(child: Text('没有匹配的项目'))
+                        : ListView.builder(
+                            keyboardDismissBehavior:
+                                ScrollViewKeyboardDismissBehavior.onDrag,
+                            key: ValueKey((query, selectedGroup)),
+                            itemCount: rows.length,
+                            itemBuilder: (context, index) {
+                              final row = rows[index];
+                              if (row.heading case final heading?) {
+                                return Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    16,
+                                    12,
+                                    16,
+                                    4,
+                                  ),
+                                  child: Semantics(
+                                    header: true,
+                                    child: Text(
+                                      range(heading),
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleSmall,
+                                    ),
+                                  ),
+                                );
+                              }
+                              final item = row.item!;
+                              return ListTile(
+                                leading: leading?.call(item),
+                                title: Text(label(item)),
+                                selected: identical(item, selected),
+                                trailing: identical(item, selected)
+                                    ? const Icon(Icons.check)
+                                    : null,
+                                onTap: () => Navigator.pop(context, item),
+                              );
+                            },
+                          ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      );
+    },
+  );
+
+  Widget _eventBanner(List<Uri> urls) => SizedBox(
+    width: 104,
+    height: 48,
+    child: CachedArtwork(
+      urls: urls,
+      fit: BoxFit.contain,
+      cacheWidth: 320,
+      fallback: const Center(child: Icon(Icons.image_outlined, size: 20)),
+    ),
+  );
+}

@@ -1,0 +1,415 @@
+part of '../services.dart';
+
+class DownloadedFile {
+  const DownloadedFile({required this.name, required this.path});
+
+  final String name;
+  final String path;
+}
+
+class DownloadCancellationToken {
+  bool _cancelled = false;
+
+  bool get isCancelled => _cancelled;
+
+  void cancel() => _cancelled = true;
+}
+
+class DownloadCancelledException implements Exception {
+  const DownloadCancelledException();
+
+  @override
+  String toString() => '下载已取消';
+}
+
+class FileService {
+  static String sanitizeFileName(String value) => _safeFileName(value);
+
+  static Uri validateUrl(String value) {
+    final uri = Uri.parse(value.trim());
+    if (uri.scheme != 'http' && uri.scheme != 'https') {
+      throw const FormatException('只支持 HTTP/HTTPS 下载地址');
+    }
+    if (Platform.isIOS && uri.scheme != 'https') {
+      throw const FormatException('iOS 仅支持 HTTPS 下载地址');
+    }
+    return uri;
+  }
+
+  static Future<PickedTextFile?> pickTextFile() async {
+    final result = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['json', 'asset', 'txt'],
+      withData: true,
+    );
+    if (result == null || result.files.isEmpty) return null;
+
+    final file = result.files.single;
+    final bytes =
+        file.bytes ??
+        (file.path == null ? null : await File(file.path!).readAsBytes());
+    if (bytes == null) return null;
+    return _decodePickedFile(file.name, bytes);
+  }
+
+  static Future<PickedTextFile?> readTextFilePath(String path) async {
+    final file = File(path);
+    if (!await file.exists()) return null;
+    final bytes = await file.readAsBytes();
+    final segments = path.split(RegExp(r'[\\/]'));
+    final name = segments.lastWhere(
+      (segment) => segment.trim().isNotEmpty,
+      orElse: () => 'incoming.txt',
+    );
+    try {
+      return _decodePickedFile(name, bytes);
+    } on FormatException {
+      return null;
+    }
+  }
+
+  static PickedTextFile _decodePickedFile(String name, List<int> bytes) {
+    return PickedTextFile(
+      name: name,
+      content: utf8.decode(bytes).replaceFirst('\uFEFF', ''),
+    );
+  }
+
+  static Future<String?> saveTextFile({
+    required String fileName,
+    required String content,
+    String dialogTitle = '导出翻译文件',
+  }) async {
+    return FilePicker.platform.saveFile(
+      dialogTitle: dialogTitle,
+      fileName: fileName,
+      type: FileType.custom,
+      allowedExtensions: ['txt'],
+      bytes: Uint8List.fromList(utf8.encode(content)),
+    );
+  }
+
+  static Future<String?> saveJsonFile({
+    required String fileName,
+    required String content,
+    String dialogTitle = '导出项目快照',
+  }) async {
+    return FilePicker.platform.saveFile(
+      dialogTitle: dialogTitle,
+      fileName: fileName,
+      type: FileType.custom,
+      allowedExtensions: ['json'],
+      bytes: Uint8List.fromList(utf8.encode(content)),
+    );
+  }
+
+  static Future<void> shareTextFile({
+    required String fileName,
+    required String content,
+  }) async {
+    await Share.shareXFiles(
+      [
+        XFile.fromData(
+          Uint8List.fromList(utf8.encode(content)),
+          name: fileName,
+          mimeType: 'text/plain',
+        ),
+      ],
+      subject: fileName,
+      text: 'Sekai Text 翻译文件：$fileName',
+    );
+  }
+
+  static Future<void> shareJsonFile({
+    required String fileName,
+    required String content,
+  }) async {
+    await Share.shareXFiles(
+      [
+        XFile.fromData(
+          Uint8List.fromList(utf8.encode(content)),
+          name: fileName,
+          mimeType: 'application/json',
+        ),
+      ],
+      subject: fileName,
+      text: 'Sekai Text 项目快照：$fileName',
+    );
+  }
+
+  static Future<DownloadedFile> downloadText({
+    required String url,
+    String? fileName,
+    DownloadCancellationToken? cancellationToken,
+    void Function(double? progress)? onProgress,
+  }) async {
+    final uri = validateUrl(url);
+    final directory = await getApplicationDocumentsDirectory();
+    final downloadDirectory = Directory('${directory.path}/downloads');
+    await downloadDirectory.create(recursive: true);
+    final safeName = _safeFileName(
+      fileName ??
+          (uri.pathSegments.isEmpty ? 'script.json' : uri.pathSegments.last),
+    );
+    final path = '${downloadDirectory.path}/$safeName';
+    final partPath = '$path.part';
+    await _downloadToFile(
+      url: url,
+      partPath: partPath,
+      finalPath: path,
+      cancellationToken: cancellationToken,
+      onProgress: onProgress,
+    );
+    return DownloadedFile(name: safeName, path: path);
+  }
+
+  static Future<DownloadedFile> downloadBinary({
+    required String url,
+    required String fileName,
+    bool reuseExisting = false,
+    DownloadCancellationToken? cancellationToken,
+    void Function(double? progress)? onProgress,
+  }) async {
+    final directory = await getApplicationDocumentsDirectory();
+    final downloadDirectory = Directory('${directory.path}/downloads');
+    await downloadDirectory.create(recursive: true);
+    final safeName = _safeFileName(fileName);
+    final path = '${downloadDirectory.path}/$safeName';
+    if (reuseExisting && await File(path).exists()) {
+      return DownloadedFile(name: safeName, path: path);
+    }
+    await _downloadToFile(
+      url: url,
+      partPath: '$path.part',
+      finalPath: path,
+      cancellationToken: cancellationToken,
+      onProgress: onProgress,
+    );
+    return DownloadedFile(name: safeName, path: path);
+  }
+
+  static Future<DownloadedFile> saveGeneratedJson({
+    required String fileName,
+    required String content,
+  }) async {
+    final directory = await getApplicationDocumentsDirectory();
+    final downloadDirectory = Directory('${directory.path}/downloads');
+    await downloadDirectory.create(recursive: true);
+    final safeName = _safeFileName(fileName);
+    final file = File('${downloadDirectory.path}/$safeName');
+    await file.writeAsString(content, encoding: utf8, flush: true);
+    return DownloadedFile(name: safeName, path: file.path);
+  }
+
+  static Future<void> _downloadToFile({
+    required String url,
+    required String partPath,
+    required String finalPath,
+    DownloadCancellationToken? cancellationToken,
+    void Function(double? progress)? onProgress,
+  }) async {
+    final uri = validateUrl(url);
+    if (cancellationToken?.isCancelled ?? false) {
+      throw const DownloadCancelledException();
+    }
+
+    final partFile = File(partPath);
+    var existingLength = await partFile.exists() ? await partFile.length() : 0;
+    final client = HttpClient()
+      ..connectionTimeout = const Duration(seconds: 15);
+    IOSink? sink;
+    try {
+      Future<HttpClientResponse> requestFile({required bool resume}) async {
+        final request = await client.getUrl(uri);
+        request.headers.set(
+          HttpHeaders.userAgentHeader,
+          'SekaiTextFlutter/1.0',
+        );
+        if (resume) {
+          request.headers.set(
+            HttpHeaders.rangeHeader,
+            'bytes=$existingLength-',
+          );
+        }
+        return request.close().timeout(const Duration(seconds: 30));
+      }
+
+      var response = await requestFile(resume: existingLength > 0);
+      if (response.statusCode == HttpStatus.requestedRangeNotSatisfiable &&
+          existingLength > 0) {
+        await response.drain<void>();
+        existingLength = 0;
+        response = await requestFile(resume: false);
+      }
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        throw HttpException('服务器返回 HTTP ${response.statusCode}');
+      }
+
+      final resumed = existingLength > 0 && response.statusCode == 206;
+      if (!resumed) {
+        existingLength = 0;
+        await partFile.writeAsBytes(const [], flush: true);
+      }
+      final total = response.contentLength > 0
+          ? response.contentLength + existingLength
+          : -1;
+      sink = partFile.openWrite(
+        mode: resumed ? FileMode.append : FileMode.write,
+      );
+      onProgress?.call(total > 0 ? existingLength / total : null);
+      var received = existingLength;
+      await for (final chunk in response) {
+        if (cancellationToken?.isCancelled ?? false) {
+          throw const DownloadCancelledException();
+        }
+        sink.add(chunk);
+        received += chunk.length;
+        onProgress?.call(
+          total > 0 ? (received / total).clamp(0, 1).toDouble() : null,
+        );
+      }
+      await sink.flush();
+      await sink.close();
+      sink = null;
+      if (cancellationToken?.isCancelled ?? false) {
+        throw const DownloadCancelledException();
+      }
+      final finalFile = File(finalPath);
+      if (await finalFile.exists()) await finalFile.delete();
+      await partFile.rename(finalPath);
+    } finally {
+      await sink?.close();
+      client.close(force: true);
+    }
+  }
+
+  static Future<String> fetchText(
+    String url, {
+    DownloadCancellationToken? cancellationToken,
+    void Function(double? progress)? onProgress,
+  }) async {
+    final bytes = await _fetchBytes(
+      url,
+      cancellationToken: cancellationToken,
+      onProgress: onProgress,
+    );
+    return utf8.decode(bytes);
+  }
+
+  static Future<List<int>> _fetchBytes(
+    String url, {
+    DownloadCancellationToken? cancellationToken,
+    void Function(double? progress)? onProgress,
+    int? maxBytes,
+    Duration timeout = const Duration(seconds: 20),
+  }) async {
+    final uri = validateUrl(url);
+
+    final client = HttpClient()..connectionTimeout = timeout;
+    try {
+      final request = await client.getUrl(uri);
+      request.headers.set(HttpHeaders.userAgentHeader, 'SekaiTextFlutter/1.0');
+      final response = await request.close().timeout(timeout);
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        throw HttpException('服务器返回 HTTP ${response.statusCode}');
+      }
+      final bytes = <int>[];
+      final total = response.contentLength;
+      onProgress?.call(total > 0 ? 0 : null);
+      if (maxBytes != null && total > maxBytes) {
+        throw const FormatException('资源超过大小限制');
+      }
+      await for (final chunk in response.timeout(timeout)) {
+        if (cancellationToken?.isCancelled ?? false) {
+          throw const DownloadCancelledException();
+        }
+        if (maxBytes != null && bytes.length + chunk.length > maxBytes) {
+          throw const FormatException('资源超过大小限制');
+        }
+        bytes.addAll(chunk);
+        onProgress?.call(
+          total > 0 ? (bytes.length / total).clamp(0, 1).toDouble() : null,
+        );
+      }
+      if (cancellationToken?.isCancelled ?? false) {
+        throw const DownloadCancelledException();
+      }
+      return bytes;
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  static Future<List<DownloadedFile>> listDownloads() async {
+    final directory = await getApplicationDocumentsDirectory();
+    final downloadDirectory = Directory('${directory.path}/downloads');
+    if (!await downloadDirectory.exists()) return const [];
+    final files = <DownloadedFile>[];
+    await for (final entity in downloadDirectory.list()) {
+      if (entity is File &&
+          !entity.path.endsWith('.part') &&
+          !entity.path.endsWith('tasks.json')) {
+        files.add(
+          DownloadedFile(name: entity.uri.pathSegments.last, path: entity.path),
+        );
+      }
+    }
+    files.sort((a, b) => a.name.compareTo(b.name));
+    return files;
+  }
+
+  static bool isSafeDownloadPath({
+    required String downloadsPath,
+    required String filePath,
+  }) {
+    final root = _normalizePath(downloadsPath);
+    final candidate = _normalizePath(filePath);
+    final prefix = root.endsWith('/') ? root : '$root/';
+    if (!candidate.startsWith(prefix)) return false;
+    final relative = candidate.substring(prefix.length);
+    return relative.isNotEmpty && !relative.contains('/');
+  }
+
+  static Future<void> deleteDownload(DownloadedFile downloaded) async {
+    final directory = await getApplicationDocumentsDirectory();
+    final downloadDirectory = Directory('${directory.path}/downloads');
+    if (!isSafeDownloadPath(
+      downloadsPath: downloadDirectory.path,
+      filePath: downloaded.path,
+    )) {
+      throw const FileSystemException('下载文件路径不在应用下载目录内');
+    }
+    final file = File(downloaded.path);
+    if (await file.exists()) await file.delete();
+  }
+
+  static Future<void> clearCaches() async {
+    final directory = await getApplicationDocumentsDirectory();
+    for (final name in ['downloads', 'catalog']) {
+      final cache = Directory('${directory.path}/$name');
+      if (await cache.exists()) await cache.delete(recursive: true);
+    }
+  }
+
+  static String _safeFileName(String value) {
+    var name = value.trim().isEmpty ? 'script.json' : value.trim();
+    name = name.replaceAll(RegExp(r'[\x00-\x1F<>:"/\\|?*]'), '_');
+    name = name.replaceFirst(RegExp(r'[. ]+$'), '');
+    if (name.isEmpty || name == '.' || name == '..') return 'script.json';
+    if (RegExp(
+      r'^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\..*)?$',
+      caseSensitive: false,
+    ).hasMatch(name)) {
+      name = '_$name';
+    }
+    return name;
+  }
+
+  static String _normalizePath(String value) {
+    final normalized = value.replaceAll('\\', '/');
+    final withoutTrailingSlash = normalized.replaceFirst(RegExp(r'/+$'), '');
+    return Platform.isWindows
+        ? withoutTrailingSlash.toLowerCase()
+        : withoutTrailingSlash;
+  }
+}

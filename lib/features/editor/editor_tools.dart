@@ -1,0 +1,150 @@
+part of 'editor_page.dart';
+
+extension _EditorTools on _EditorPageState {
+  Future<void> _showEditorFilters(ScriptDocument script) async {
+    await showWorkspaceSheet<void>(
+      context,
+      title: '筛选与工作模式',
+      children: [
+        StatefulBuilder(
+          builder: (sheetContext, refreshSheet) {
+            void update(VoidCallback change) {
+              if (!mounted || widget.script != script) return;
+              _update(change);
+              refreshSheet(() {});
+            }
+
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    for (final mode in _EditorMode.values)
+                      ChoiceChip(
+                        label: Text(mode.label),
+                        selected: _editorMode == mode,
+                        onSelected: (_) => update(() => _editorMode = mode),
+                      ),
+                  ],
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('只看未翻译'),
+                  value: _onlyUntranslated,
+                  onChanged: (value) => update(() => _onlyUntranslated = value),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('只看问题'),
+                  value: _onlyProblems,
+                  onChanged: (value) => update(() => _onlyProblems = value),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('只看待处理差异'),
+                  value: _onlyDiff,
+                  onChanged: (value) => update(() => _onlyDiff = value),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('只看场景'),
+                  value: _sceneOnly,
+                  onChanged: (value) => update(() {
+                    _sceneOnly = value;
+                    if (value) _speakerFilter = null;
+                  }),
+                ),
+                DropdownButtonFormField<String>(
+                  key: ValueKey(_speakerFilter),
+                  initialValue: _speakerFilter ?? '',
+                  isExpanded: true,
+                  decoration: const InputDecoration(labelText: '角色'),
+                  items: [
+                    const DropdownMenuItem(value: '', child: Text('全部角色')),
+                    for (final name in _speakers(script))
+                      DropdownMenuItem(value: name, child: Text(name)),
+                  ],
+                  onChanged: (value) => update(() {
+                    _speakerFilter = value == null || value.isEmpty
+                        ? null
+                        : value;
+                    if (_speakerFilter != null) _sceneOnly = false;
+                  }),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    TextButton(
+                      onPressed: () => update(() {
+                        _editorMode = _EditorMode.translate;
+                        _onlyDiff = false;
+                        _onlyProblems = false;
+                        _onlyUntranslated = false;
+                        _sceneOnly = false;
+                        _speakerFilter = null;
+                      }),
+                      child: const Text('重置'),
+                    ),
+                    const SizedBox(width: 8),
+                    FilledButton(
+                      onPressed: () => Navigator.pop(sheetContext),
+                      child: const Text('完成'),
+                    ),
+                  ],
+                ),
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  Future<void> _showImportActions() async {
+    await showWorkspaceActions(
+      context,
+      title: '导入',
+      actions: [
+        (Icons.folder_open, '打开其他剧本', _pickScript),
+        (Icons.translate, '导入译文', () => _pickTranslation(reference: false)),
+        (
+          Icons.compare_arrows,
+          '导入校对文件',
+          () => _pickTranslation(reference: true),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _showEditorTools(ScriptDocument script) async {
+    await showWorkspaceActions(
+      context,
+      title: '编辑工具',
+      actions: [
+        (Icons.share_outlined, '分享译文', () => _export(share: true)),
+        (Icons.fact_check_outlined, '检查问题', _showIssues),
+        (Icons.description_outlined, '导出问题报告', _exportIssueReport),
+        if (script.lines.any((line) => line.reference.isNotEmpty))
+          (Icons.done_all, '确认全部参考行', _confirmAllReference),
+        (Icons.bar_chart, '角色统计', () => _showSpeakerStats(script)),
+        (Icons.find_replace, '批量替换译文', _showReplaceDialog),
+        (Icons.language, '填充原文', _fillSourceTranslations),
+        (Icons.auto_fix_high_outlined, '规范标点', _normalizeTranslations),
+        if (script.lines.length >= 2)
+          (Icons.reorder, '批量重排', () => _showBatchReorder(script)),
+        if (script.lines.any(
+              (line) =>
+                  line.reference.isNotEmpty ||
+                  line.referenceSpeaker.isNotEmpty ||
+                  line.referenceMismatch,
+            ) ||
+            script.referenceExtras.isNotEmpty)
+          (Icons.clear_outlined, '清除校对参考', _clearReference),
+        (Icons.delete_outline, '清空译文', _clearTranslations),
+      ],
+    );
+  }
+}
