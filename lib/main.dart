@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart' show listEquals;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show TextInputFormatter;
 
 import 'models.dart';
 import 'services.dart';
@@ -2463,7 +2464,21 @@ class _EditorLineCard extends StatefulWidget {
 }
 
 class _EditorLineCardState extends State<_EditorLineCard> {
-  final _translationControllers = <TextEditingController>[];
+  late final _translationController = TextEditingController(
+    text: widget.line.translation,
+  );
+
+  @override
+  void didUpdateWidget(covariant _EditorLineCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final text = widget.line.translation;
+    if (_translationController.text != text) {
+      _translationController.value = TextEditingValue(
+        text: text,
+        selection: TextSelection.collapsed(offset: text.length),
+      );
+    }
+  }
 
   Future<void> _editSpeaker() async {
     final line = widget.line;
@@ -2501,28 +2516,8 @@ class _EditorLineCardState extends State<_EditorLineCard> {
 
   @override
   void dispose() {
-    for (final controller in _translationControllers) {
-      controller.dispose();
-    }
+    _translationController.dispose();
     super.dispose();
-  }
-
-  void _syncTranslationControllers(List<String> parts) {
-    while (_translationControllers.length < parts.length) {
-      final index = _translationControllers.length;
-      _translationControllers.add(TextEditingController(text: parts[index]));
-    }
-    for (var index = 0; index < parts.length; index++) {
-      final controller = _translationControllers[index];
-      if (controller.text == parts[index]) continue;
-      controller.value = TextEditingValue(
-        text: parts[index],
-        selection: TextSelection.collapsed(offset: parts[index].length),
-      );
-    }
-    while (_translationControllers.length > parts.length) {
-      _translationControllers.removeLast().dispose();
-    }
   }
 
   @override
@@ -2541,18 +2536,6 @@ class _EditorLineCardState extends State<_EditorLineCard> {
     final isDifferent = line.hasReferenceDifference;
     final colorScheme = Theme.of(context).colorScheme;
     final background = colorScheme.surfaceContainerLow;
-    final sourceParts = line.sourceParts;
-    final translationParts = line.translationParts;
-    final partCount = sourceParts.length > translationParts.length
-        ? sourceParts.length
-        : translationParts.length;
-    _syncTranslationControllers(translationParts);
-
-    void updateParts(List<String> parts) {
-      line.setTranslationParts(parts);
-      onChanged();
-    }
-
     final avatarColors = _characterAvatarColors(context, character);
     final avatarText =
         character?.avatarLabel ??
@@ -2613,7 +2596,6 @@ class _EditorLineCardState extends State<_EditorLineCard> {
               ),
               if (isDifferent ||
                   line.mismatch ||
-                  line.hasPartMismatch ||
                   line.inserted ||
                   line.closeWindow ||
                   line.shake ||
@@ -2626,7 +2608,6 @@ class _EditorLineCardState extends State<_EditorLineCard> {
                       if (line.inserted) '新增事件',
                       if (line.effectType == 8) '地点横幅',
                       if (line.effectType == 18) '地点角标',
-                      if (line.hasPartMismatch) '分行不一致',
                       if (line.mismatch) '顺序不一致',
                       if (isDifferent) '与参考有差异',
                       if (line.hasReferenceSpeakerDifference) '参考角色名不同',
@@ -2641,92 +2622,70 @@ class _EditorLineCardState extends State<_EditorLineCard> {
                     ),
                   ),
                 ),
-              for (var index = 0; index < partCount; index++)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              index < sourceParts.length
-                                  ? sourceParts[index]
-                                  : '（新增分行）',
-                              style: Theme.of(context).textTheme.bodyMedium,
-                            ),
-                          ),
-                          PopupMenuButton<String>(
-                            tooltip: '第 ${index + 1} 行分行操作',
-                            icon: const Icon(Icons.more_vert),
-                            onSelected: (action) {
-                              onEditStart();
-                              final parts = List<String>.from(translationParts);
-                              if (action == 'add') {
-                                while (parts.length <= index) {
-                                  parts.add('');
-                                }
-                                parts.insert(index + 1, '');
-                              } else {
-                                parts.removeAt(index);
-                              }
-                              updateParts(parts);
-                            },
-                            itemBuilder: (context) => [
-                              const PopupMenuItem(
-                                value: 'add',
-                                child: Text('在下方新增分行'),
-                              ),
-                              PopupMenuItem(
-                                value: 'remove',
-                                enabled:
-                                    translationParts.length > 1 &&
-                                    index < translationParts.length,
-                                child: const Text('删除此分行'),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                      TextFormField(
-                        key: ValueKey(_EditorPartKey(line, index)),
-                        controller: _translationControllers[index],
-                        minLines: 1,
-                        maxLines: 4,
-                        onTap: onEditStart,
-                        onChanged: (value) {
-                          final parts = List<String>.from(translationParts);
-                          while (parts.length <= index) {
-                            parts.add('');
-                          }
-                          parts[index] = value;
-                          updateParts(parts);
-                        },
-                        decoration: InputDecoration(
-                          labelText: line.isDialogue
-                              ? '译文第 ${index + 1} 行'
-                              : '场景译文第 ${index + 1} 行',
-                        ),
-                      ),
-                    ],
-                  ),
+              if (line.sourceText.isNotEmpty) ...[
+                Text(
+                  line.sourceText,
+                  style: Theme.of(context).textTheme.bodyMedium,
                 ),
+                const SizedBox(height: 10),
+              ],
+              TextFormField(
+                controller: _translationController,
+                minLines: 2,
+                maxLines: StoryLine.maxTranslationLines,
+                keyboardType: TextInputType.multiline,
+                onTap: onEditStart,
+                inputFormatters: [
+                  TextInputFormatter.withFunction((previous, next) {
+                    if (!next.composing.isCollapsed) return next;
+                    final lines = StoryLine.textLineCount(next.text);
+                    if (lines <= StoryLine.maxTranslationLines ||
+                        lines <= StoryLine.textLineCount(line.translation)) {
+                      return next;
+                    }
+                    if (previous.text == line.translation) return previous;
+                    return TextEditingValue(
+                      text: line.translation,
+                      selection: TextSelection.collapsed(
+                        offset: line.translation.length,
+                      ),
+                    );
+                  }),
+                ],
+                onChanged: (text) {
+                  if (StoryLine.textLineCount(text) >
+                          StoryLine.maxTranslationLines &&
+                      StoryLine.textLineCount(text) >
+                          StoryLine.textLineCount(line.translation)) {
+                    return;
+                  }
+                  line.translation = text;
+                  onChanged();
+                },
+                decoration: InputDecoration(
+                  labelText: line.isDialogue ? '译文' : '场景译文',
+                  helperText: '最多 ${StoryLine.maxTranslationLines} 行',
+                ),
+              ),
               if (line.reference.isNotEmpty) ...[
                 const Divider(),
                 Text(
-                  '参考${line.referenceSpeaker.isEmpty ? '' : '（${line.referenceSpeaker}）'}：${line.reference}',
+                  '参考${line.referenceSpeaker.isEmpty ? '' : '（${line.referenceSpeaker}）'}\n${line.reference}',
                   style: Theme.of(context).textTheme.bodyMedium,
                 ),
                 Wrap(
                   spacing: 8,
                   children: [
                     TextButton.icon(
-                      onPressed: () {
-                        onEditStart();
-                        TranslationDocument.adoptReference(line);
-                        onChanged();
-                      },
+                      onPressed:
+                          StoryLine.textLineCount(line.reference) >
+                              StoryLine.maxTranslationLines
+                          ? null
+                          : () {
+                              onEditStart();
+                              TranslationDocument.adoptReference(line);
+                              onChanged();
+                            },
                       icon: const Icon(Icons.content_copy_outlined),
                       label: const Text('采用参考'),
                     ),
@@ -2757,22 +2716,6 @@ class _EditorLineCardState extends State<_EditorLineCard> {
       ),
     );
   }
-}
-
-class _EditorPartKey {
-  const _EditorPartKey(this.line, this.index);
-
-  final StoryLine line;
-  final int index;
-
-  @override
-  bool operator ==(Object other) =>
-      other is _EditorPartKey &&
-      identical(other.line, line) &&
-      other.index == index;
-
-  @override
-  int get hashCode => Object.hash(identityHashCode(line), index);
 }
 
 enum _DownloadPanel {

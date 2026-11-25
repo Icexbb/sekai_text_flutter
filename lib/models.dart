@@ -90,22 +90,17 @@ class StoryLine {
       referenceSpeaker.trim().isNotEmpty &&
       referenceSpeaker.trim() != effectiveSpeaker;
 
-  List<String> get sourceParts => sourceText.split('\n');
+  static const maxTranslationLines = 3;
+  static final _lineBreak = RegExp(r'\r\n|[\r\n]');
 
-  List<String> get translationParts {
-    if (translation.isEmpty) return List<String>.filled(sourceParts.length, '');
-    return translation.split('\n');
-  }
+  static int textLineCount(String text) =>
+      _lineBreak.allMatches(text).length + 1;
 
-  bool get hasPartMismatch => sourceParts.length != translationParts.length;
+  List<String> get translationParts => translation.split(_lineBreak);
 
   bool get hasReferenceDifference =>
       (reference.isNotEmpty && reference != translation) ||
       hasReferenceSpeakerDifference;
-
-  void setTranslationParts(List<String> parts) {
-    translation = parts.join('\n');
-  }
 
   Map<String, dynamic> toJson() => {
     'sourceIndex': sourceIndex,
@@ -2260,13 +2255,19 @@ LineCheck validateLine(StoryLine line) {
   if (line.isDialogue && line.translation.trim().isEmpty) {
     messages.add('译文为空');
   }
-  if (line.hasPartMismatch) {
-    messages.add('分行数与原文不一致');
+  final parts = line.translationParts;
+  if (parts.length > StoryLine.maxTranslationLines) {
+    messages.add('译文超过 ${StoryLine.maxTranslationLines} 行');
   }
-  for (var index = 0; index < line.translationParts.length; index++) {
-    final text = line.translationParts[index].trim();
+  if (StoryLine.textLineCount(line.reference) > StoryLine.maxTranslationLines) {
+    messages.add('校对参考超过 ${StoryLine.maxTranslationLines} 行');
+  }
+  for (var index = 0; index < parts.length; index++) {
+    final text = parts[index].trim();
     if (text.isEmpty) {
-      if (line.isDialogue) messages.add('第 ${index + 1} 行为空');
+      if (line.isDialogue && !line.isUntranslated) {
+        messages.add('第 ${index + 1} 行为空');
+      }
       continue;
     }
     if (!line.isDialogue) continue;

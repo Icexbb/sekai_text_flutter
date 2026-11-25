@@ -844,21 +844,26 @@ void main() {
     expect(project.id, isNot(contains('\\')));
   });
 
-  test('keeps source and translation line breaks aligned', () {
-    final script = ScriptDocument.fromJsonText('sample.json', '''
+  test(
+    'allows independent translation breaks and flags more than three lines',
+    () {
+      final script = ScriptDocument.fromJsonText('sample.json', '''
     {"TalkData":[{"WindowDisplayName":"一歌_01","Body":"第一行\\n第二行"}],"SpecialEffectData":[],"Snippets":[{"Action":1,"ReferenceIndex":0}]}
     ''');
-    final line = script.lines.single;
-    expect(line.sourceParts, ['第一行', '第二行']);
+      final line = script.lines.single;
+      expect(line.sourceText, '第一行\n第二行');
 
-    line.setTranslationParts(['译文一。', '译文二。']);
-    expect(line.hasPartMismatch, isFalse);
-    expect(TranslationDocument.export(script), '一歌：译文一。\\N译文二。');
+      line.translation = '译文一。\n译文二。';
+      expect(TranslationDocument.export(script), '一歌：译文一。\\N译文二。');
 
-    line.setTranslationParts(['只保留一行。']);
-    expect(line.hasPartMismatch, isTrue);
-    expect(validateLine(line).messages, contains('分行数与原文不一致'));
-  });
+      line.translation = '只保留一行。';
+      line.reference = '参考一。\n参考二。\n参考三。';
+      expect(validateLine(line).isValid, isTrue);
+      line.translation = '一。\r\n二。\n三。\n四。';
+      line.reference = '一。\n二。\n三。\n四。';
+      expect(validateLine(line).messages, ['译文超过 3 行', '校对参考超过 3 行']);
+    },
+  );
 
   test('exports PRSK-compatible output without line break markers', () {
     final script = ScriptDocument(

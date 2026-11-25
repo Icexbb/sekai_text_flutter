@@ -253,6 +253,40 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('edits an event in one field and rejects a fourth line', (
+    tester,
+  ) async {
+    final line = StoryLine(
+      sourceIndex: 0,
+      kind: StoryLineKind.dialogue,
+      speaker: 'ミク',
+      sourceText: '原文一\n原文二',
+      reference: '参考一。\n参考二。\n参考三。',
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: EditorPage(
+            script: ScriptDocument(name: 'event.json', lines: [line]),
+            onScriptChanged: (_) async {},
+          ),
+        ),
+      ),
+    );
+    final field = find.byType(TextFormField);
+    expect(field, findsOneWidget);
+    expect(find.text('原文一\n原文二'), findsOneWidget);
+    await tester.enterText(field, '合成一行。');
+    await tester.pump();
+    expect(line.translation, '合成一行。');
+    await tester.enterText(field, '一。\n二。\n三。');
+    await tester.pump();
+    expect(line.translation, '一。\n二。\n三。');
+    await tester.enterText(field, '一。\n二。\n三。\n四。');
+    await tester.pump();
+    expect(line.translation, '一。\n二。\n三。');
+  });
+
   testWidgets('refreshes an edited line after undo restores the model', (
     tester,
   ) async {
