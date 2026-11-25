@@ -102,8 +102,7 @@ void main() {
     expect(find.text('已翻译原文'), findsOneWidget);
     expect(find.byType(ReorderableListView), findsNothing);
     expect(find.byIcon(Icons.drag_handle), findsNothing);
-    await tester.tap(find.text('只看未翻译'));
-    await tester.pump();
+    await _filterUntranslated(tester);
 
     expect(find.text('待翻译原文'), findsOneWidget);
     expect(find.text('已翻译原文'), findsNothing);
@@ -163,20 +162,71 @@ void main() {
     );
     await tester.pump();
 
-    await tester.tap(find.text('只看未翻译'));
-    await tester.pump();
+    await _filterUntranslated(tester);
     expect(find.text('第一份待翻译原文'), findsOneWidget);
 
     await tester.tap(find.text('切换剧本'));
     await tester.pump();
 
     expect(find.text('第二份已翻译原文'), findsOneWidget);
+    await tester.tap(find.byTooltip('筛选与工作模式'));
+    await tester.pumpAndSettle();
     expect(
       tester
-          .widget<FilterChip>(find.widgetWithText(FilterChip, '只看未翻译'))
-          .selected,
+          .widget<SwitchListTile>(find.widgetWithText(SwitchListTile, '只看未翻译'))
+          .value,
       isFalse,
     );
+  });
+
+  testWidgets('keeps typing in a filtered event with the phone keyboard open', (
+    tester,
+  ) async {
+    addTearDown(tester.view.reset);
+    tester.view
+      ..physicalSize = const Size(320, 600)
+      ..devicePixelRatio = 1;
+    final script = ScriptDocument(
+      name: 'phone.json',
+      lines: [
+        StoryLine(
+          sourceIndex: 0,
+          kind: StoryLineKind.dialogue,
+          speaker: '一歌',
+          sourceText: '原文',
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: EditorPage(
+              script: script,
+              keyboardOpen: MediaQuery.viewInsetsOf(context).bottom > 0,
+              onScriptChanged: (_) async {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await _filterUntranslated(tester);
+    final field = find.byType(TextFormField);
+    await tester.tap(field);
+    await tester.pump();
+    tester.view.viewInsets = const FakeViewPadding(bottom: 315);
+    await tester.pump();
+    expect(find.byTooltip('导出译文'), findsNothing);
+    await tester.enterText(field, '正在输入');
+    await tester.pump();
+    expect(field, findsOneWidget);
+    expect(script.lines.single.translation, '正在输入');
+    FocusManager.instance.primaryFocus?.unfocus();
+    tester.view.viewInsets = const FakeViewPadding();
+    await tester.pumpAndSettle();
+    expect(field, findsNothing);
+    expect(find.text('没有匹配的行'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('refreshes an edited line after undo restores the model', (
@@ -219,4 +269,14 @@ void main() {
     expect(find.text('旧译文。'), findsOneWidget);
     expect(script.lines.single.translation, '旧译文。');
   });
+}
+
+Future<void> _filterUntranslated(WidgetTester tester) async {
+  await tester.tap(find.byTooltip('筛选与工作模式'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('只看未翻译'));
+  await tester.pumpAndSettle();
+  await tester.ensureVisible(find.text('完成'));
+  await tester.tap(find.text('完成'));
+  await tester.pumpAndSettle();
 }
