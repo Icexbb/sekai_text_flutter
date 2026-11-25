@@ -2389,14 +2389,13 @@ class _CharacterAvatar extends StatelessWidget {
     required this.fallbackText,
     required this.backgroundColor,
     required this.foregroundColor,
-    this.radius = 16,
   });
 
   final CharacterProfile? character;
   final String fallbackText;
   final Color backgroundColor;
   final Color foregroundColor;
-  final double radius;
+  static const double radius = 16;
 
   @override
   Widget build(BuildContext context) {
@@ -4267,16 +4266,6 @@ class SettingsPage extends StatelessWidget {
               subtitle: const Text('同时清理故事目录和下载任务'),
               onTap: () => _clearCaches(context),
             ),
-            const Divider(height: 1),
-            ListTile(
-              leading: const Icon(Icons.people_outline),
-              title: const Text('角色目录'),
-              subtitle: const Text('查看角色名称、组合和素材标识'),
-              onTap: () => showDialog<void>(
-                context: context,
-                builder: (_) => const _CharacterDirectoryDialog(),
-              ),
-            ),
           ],
         ),
       ),
@@ -4463,129 +4452,4 @@ class _MediaCacheSettingState extends State<_MediaCacheSetting> {
       onTap: _busy ? null : _manage,
     );
   }
-}
-
-class _CharacterDirectoryDialog extends StatefulWidget {
-  const _CharacterDirectoryDialog();
-
-  @override
-  State<_CharacterDirectoryDialog> createState() =>
-      _CharacterDirectoryDialogState();
-}
-
-class _CharacterDirectoryDialogState extends State<_CharacterDirectoryDialog> {
-  final _searchController = TextEditingController();
-  late Future<CharacterDirectory> _directoryFuture;
-  String _search = '';
-
-  @override
-  void initState() {
-    super.initState();
-    _directoryFuture = CharacterDirectoryService.load();
-  }
-
-  @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
-  }
-
-  void _refresh() {
-    setState(() {
-      _directoryFuture = CharacterDirectoryService.load(refresh: true);
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: Row(
-      children: [
-        const Expanded(child: Text('角色目录')),
-        IconButton(
-          tooltip: '刷新目录',
-          onPressed: _refresh,
-          icon: const Icon(Icons.refresh),
-        ),
-      ],
-    ),
-    content: SizedBox(
-      width: 560,
-      height: 520,
-      child: FutureBuilder<CharacterDirectory>(
-        future: _directoryFuture,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (snapshot.hasError) {
-            return Center(child: Text('角色目录加载失败：${snapshot.error}'));
-          }
-          final profiles =
-              (snapshot.data?.profiles ?? const <CharacterProfile>[]).where((
-                profile,
-              ) {
-                final query = _search.trim().toLowerCase();
-                if (query.isEmpty) return true;
-                return '${profile.displayName} ${profile.givenName} '
-                        '${profile.unitLabel} ${profile.assetName}'
-                    .toLowerCase()
-                    .contains(query);
-              }).toList();
-          return Column(
-            children: [
-              TextField(
-                controller: _searchController,
-                onChanged: (value) => setState(() => _search = value),
-                decoration: const InputDecoration(
-                  prefixIcon: Icon(Icons.search),
-                  hintText: '搜索角色、组合或素材标识',
-                ),
-              ),
-              const SizedBox(height: 12),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Text('共 ${profiles.length} 个角色'),
-              ),
-              const SizedBox(height: 4),
-              Expanded(
-                child: profiles.isEmpty
-                    ? const Center(child: Text('没有匹配的角色'))
-                    : ListView.builder(
-                        itemCount: profiles.length,
-                        itemBuilder: (context, index) {
-                          final profile = profiles[index];
-                          final avatarColors = _characterAvatarColors(
-                            context,
-                            profile,
-                          );
-                          return ListTile(
-                            dense: true,
-                            leading: _CharacterAvatar(
-                              character: profile,
-                              fallbackText: profile.avatarLabel,
-                              backgroundColor: avatarColors.background,
-                              foregroundColor: avatarColors.foreground,
-                              radius: 20,
-                            ),
-                            title: Text(profile.displayName),
-                            subtitle: Text(
-                              '${profile.unitLabel}\n素材：${profile.assetName.isEmpty ? '未提供' : profile.assetName}',
-                            ),
-                            isThreeLine: true,
-                          );
-                        },
-                      ),
-              ),
-            ],
-          );
-        },
-      ),
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('关闭'),
-      ),
-    ],
-  );
 }
