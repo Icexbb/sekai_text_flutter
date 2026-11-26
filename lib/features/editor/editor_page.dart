@@ -76,6 +76,7 @@ class _EditorPageState extends State<EditorPage> {
   late TranslationSyncOptions _translationSync = widget.translationSync;
   TranslationExportFormat _exportFormat = TranslationExportFormat.v2;
   bool _showReference = true;
+  bool _autoNormalize = true;
   bool _highlightReference = true;
   bool _highlightModified = true;
   final _loadedTranslation = <String, LoadedTranslation>{};
@@ -182,6 +183,7 @@ class _EditorPageState extends State<EditorPage> {
     _activeLineKey = workspace?.lineKey;
     _exportFormat = workspace?.exportFormat ?? TranslationExportFormat.v2;
     _showReference = workspace?.showReference ?? true;
+    _autoNormalize = workspace?.autoNormalize ?? true;
     _highlightReference = workspace?.highlightReference ?? true;
     _highlightModified = workspace?.highlightModified ?? true;
     _loadedTranslation.clear();
@@ -204,6 +206,7 @@ class _EditorPageState extends State<EditorPage> {
         lineKey: _activeLineKey,
         exportFormat: _exportFormat,
         showReference: _showReference,
+        autoNormalize: _autoNormalize,
         highlightReference: _highlightReference,
         highlightModified: _highlightModified,
         loaded: _loadedTranslation,
@@ -341,6 +344,7 @@ class _EditorPageState extends State<EditorPage> {
           : null;
       return EditorLineCard(
         showReference: _showReference,
+        autoNormalize: _autoNormalize,
         highlightReference: _highlightReference,
         loadedTranslation: loaded?.body,
         loadedSpeaker: loaded?.speaker,
@@ -389,7 +393,7 @@ class _EditorPageState extends State<EditorPage> {
         },
         onChanged: () {
           final current = widget.script;
-          if (current == null) return;
+          if (current == null || !current.lines.contains(line)) return;
           if (_translationSync.scenes) current.syncSceneTranslation(line);
           setState(() {});
           widget.onEdited?.call(current);

@@ -21,6 +21,7 @@ class TranslationWorkspaceState {
     this.lineKey,
     this.exportFormat = TranslationExportFormat.v2,
     this.showReference = true,
+    this.autoNormalize = true,
     this.highlightReference = true,
     this.highlightModified = true,
     Map<String, LoadedTranslation> loaded = const {},
@@ -29,6 +30,7 @@ class TranslationWorkspaceState {
   final String? lineKey;
   final TranslationExportFormat exportFormat;
   final bool showReference;
+  final bool autoNormalize;
   final bool highlightReference;
   final bool highlightModified;
   final Map<String, LoadedTranslation> loaded;
@@ -37,6 +39,7 @@ class TranslationWorkspaceState {
     'lineKey': lineKey,
     'exportFormat': exportFormat.name,
     'showReference': showReference,
+    'autoNormalize': autoNormalize,
     'highlightReference': highlightReference,
     'highlightModified': highlightModified,
     'loaded': {
@@ -55,6 +58,7 @@ class TranslationWorkspaceState {
               .firstOrNull ??
           TranslationExportFormat.v2,
       showReference: json['showReference'] != false,
+      autoNormalize: json['autoNormalize'] != false,
       highlightReference: json['highlightReference'] != false,
       highlightModified: json['highlightModified'] != false,
       loaded: {

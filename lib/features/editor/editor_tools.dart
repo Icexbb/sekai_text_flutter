@@ -165,6 +165,11 @@ extension _EditorTools on _EditorPageState {
                   ),
                 ),
                 SwitchListTile(
+                  title: const Text('自动规范标点和用词'),
+                  value: _autoNormalize,
+                  onChanged: (value) => update(() => _autoNormalize = value),
+                ),
+                SwitchListTile(
                   title: const Text('显示参考译文'),
                   value: _showReference,
                   onChanged: (value) => update(() => _showReference = value),

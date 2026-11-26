@@ -83,6 +83,7 @@ class EditorLineCard extends StatefulWidget {
     required this.flashbackOrigins,
     required this.showReference,
     required this.highlightReference,
+    required this.autoNormalize,
     this.loadedTranslation,
     this.loadedSpeaker,
     required this.character,
@@ -106,6 +107,7 @@ class EditorLineCard extends StatefulWidget {
   final List<String> flashbackOrigins;
   final bool showReference;
   final bool highlightReference;
+  final bool autoNormalize;
   final String? loadedTranslation;
   final String? loadedSpeaker;
   final CharacterProfile? character;
@@ -136,6 +138,27 @@ class _EditorLineCardState extends State<EditorLineCard> {
     text: widget.line.speakerTranslation,
   );
   bool _speakerEditStarted = false;
+  bool _translationEdited = false;
+  bool _lineLimitRejected = false;
+  final _translationFocus = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    _translationFocus.addListener(_finishTranslationEdit);
+  }
+
+  void _finishTranslationEdit() {
+    if (_translationFocus.hasFocus || !mounted) return;
+    final edited = _translationEdited;
+    _translationEdited = false;
+    if (_lineLimitRejected) setState(() => _lineLimitRejected = false);
+    if (edited &&
+        widget.autoNormalize &&
+        ScriptDocument.normalizeTranslation(widget.line)) {
+      widget.onChanged();
+    }
+  }
 
   @override
   void didUpdateWidget(covariant EditorLineCard oldWidget) {
@@ -159,6 +182,7 @@ class _EditorLineCardState extends State<EditorLineCard> {
 
   @override
   void dispose() {
+    _translationFocus.dispose();
     _speakerController.dispose();
     _translationController.dispose();
     super.dispose();
@@ -177,6 +201,9 @@ class _EditorLineCardState extends State<EditorLineCard> {
     final onPlayVoice = widget.onPlayVoice;
     final onEditStart = widget.onEditStart;
     final check = validateLine(line);
+    final longest = longestTranslationLine(line)
+        .toStringAsFixed(2)
+        .replaceFirst(RegExp(r'\.?0+$'), '');
     final lineLimit = line.translationLineLimit;
     final singleLineField =
         lineLimit == 1 && StoryLine.textLineCount(line.translation) == 1;
@@ -410,12 +437,12 @@ class _EditorLineCardState extends State<EditorLineCard> {
               ],
               TextFormField(
                 controller: _translationController,
+                focusNode: _translationFocus,
                 minLines: line.isDialogue ? 2 : 1,
                 maxLines: singleLineField ? 1 : StoryLine.maxTranslationLines,
                 keyboardType: line.isDialogue
                     ? TextInputType.multiline
                     : TextInputType.text,
-                onTap: onEditStart,
                 inputFormatters: [
                   TextInputFormatter.withFunction((previous, next) {
                     if (!next.composing.isCollapsed) return next;
@@ -423,6 +450,9 @@ class _EditorLineCardState extends State<EditorLineCard> {
                     if (lines <= lineLimit ||
                         lines <= StoryLine.textLineCount(line.translation)) {
                       return next;
+                    }
+                    if (!_lineLimitRejected) {
+                      setState(() => _lineLimitRejected = true);
                     }
                     if (previous.text == line.translation) return previous;
                     return TextEditingValue(
@@ -439,13 +469,28 @@ class _EditorLineCardState extends State<EditorLineCard> {
                           StoryLine.textLineCount(line.translation)) {
                     return;
                   }
+                  if (!_translationEdited) {
+                    onEditStart();
+                    _translationEdited = true;
+                  }
+                  if (_lineLimitRejected) {
+                    setState(() => _lineLimitRejected = false);
+                  }
                   line.translation = text;
                   onChanged();
                 },
                 decoration: InputDecoration(
                   labelText: line.isDialogue ? '译文' : '场景译文',
+                  errorText: _lineLimitRejected
+                      ? '无法增加换行，最多 $lineLimit 行'
+                      : null,
                 ),
               ),
+              if (line.translation.isNotEmpty)
+                Text(
+                  '最长行加权长度 $longest · 字符数 ${line.translation.characters.length}',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
               if (!check.isValid)
                 Text(
                   check.messages.join(' · '),

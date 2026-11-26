@@ -136,17 +136,21 @@ class ScriptDocument {
   int normalizeTranslations() {
     var count = 0;
     for (final line in lines) {
-      if (!line.isDialogue || line.translation.trim().isEmpty) continue;
-      final normalized = line.translation
-          .split('\n')
-          .map(_normalizeTranslationPart)
-          .join('\n');
-      if (normalized == line.translation) continue;
-      line.translation = normalized;
-      line.proofread = false;
+      if (!normalizeTranslation(line)) continue;
       count++;
     }
     return count;
+  }
+
+  static bool normalizeTranslation(StoryLine line) {
+    if (!line.isDialogue || line.bodyState != TranslationBodyState.translated) {
+      return false;
+    }
+    final normalized = _normalizeTranslationPart(line.translation);
+    if (normalized == line.translation) return false;
+    line.translation = normalized;
+    line.proofread = false;
+    return true;
   }
 
   static String _normalizeTranslationPart(String value) => value

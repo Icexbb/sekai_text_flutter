@@ -8,6 +8,20 @@ class LineCheck {
   bool get isValid => messages.isEmpty;
 }
 
+int translationLineWeight(String text) {
+  var weight = 0;
+  for (final code in text.trim().codeUnits) {
+    weight += code == 46 ? 2 : (code < 128 ? 3 : 6);
+  }
+  return weight;
+}
+
+double longestTranslationLine(StoryLine line) =>
+    line.translationParts
+        .map(translationLineWeight)
+        .fold(0, (longest, weight) => weight > longest ? weight : longest) /
+    6;
+
 LineCheck validateLine(StoryLine line) {
   final messages = <String>[];
   const normalEnd = '、，。？！~♪☆.—…';
@@ -55,8 +69,9 @@ LineCheck validateLine(StoryLine line) {
     if (text.contains('，。') || text.contains('。,')) {
       messages.add('第 ${index + 1} 行标点重复');
     }
-    if (text.replaceAll('…', '').length > 30) {
-      messages.add('第 ${index + 1} 行超过 30 字');
+    final limit = StoryLine.textLineCount(line.sourceText) >= 3 ? 45 : 37;
+    if (translationLineWeight(text) > limit * 6) {
+      messages.add('第 ${index + 1} 行加权长度超过 $limit');
     }
     if (text.contains('—') && !text.contains('——')) {
       messages.add('第 ${index + 1} 行破折号建议使用“——”');
