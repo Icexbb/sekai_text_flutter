@@ -172,6 +172,14 @@ extension _CatalogPreviews on _DownloadPageState {
                                 );
                               }
                               final item = row.item!;
+                              if (groupOf != null) {
+                                return ActivityPickerRow(
+                                  label: label(item),
+                                  banner: leading?.call(item),
+                                  selected: identical(item, selected),
+                                  onTap: () => Navigator.pop(context, item),
+                                );
+                              }
                               return ListTile(
                                 leading: leading?.call(item),
                                 title: Text(label(item)),
