@@ -192,6 +192,7 @@ extension _CatalogFilters on _DownloadPageState {
   }
 
   String _rarityLabel(String value) {
+    if (value == 'rarity_birthday') return '生日';
     final match = RegExp(r'rarity_(\d+)').firstMatch(value);
     return match == null ? value : '${match.group(1)} 星';
   }
