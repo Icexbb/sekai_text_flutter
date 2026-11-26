@@ -26,6 +26,7 @@ class AreaDialogueCast extends StatelessWidget {
         'assets/characters/chr_$id.png',
         width: 24,
         height: 24,
+        cacheWidth: (24 * MediaQuery.devicePixelRatioOf(context)).ceil(),
         fit: BoxFit.contain,
         semanticLabel: name,
         errorBuilder: (context, error, stackTrace) => fallback,

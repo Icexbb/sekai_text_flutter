@@ -64,6 +64,13 @@ class _ChapterChecklistState extends State<ChapterChecklist> {
     } else {
       rows.addAll(chapters);
     }
+    final maxHeight = (MediaQuery.sizeOf(context).height * 0.38).clamp(
+      144.0,
+      320.0,
+    );
+    // Long lists use a tight viewport so scrolling does not resize the
+    // checklist or trigger layout of its enclosing download panel.
+    final boundedViewport = chapters.length >= 8;
     final allSelected = chapters.isNotEmpty && count == chapters.length;
     return Column(
       children: [
@@ -100,10 +107,8 @@ class _ChapterChecklistState extends State<ChapterChecklist> {
         else
           ConstrainedBox(
             constraints: BoxConstraints(
-              maxHeight: (MediaQuery.sizeOf(context).height * 0.38).clamp(
-                144.0,
-                320.0,
-              ),
+              minHeight: boundedViewport ? maxHeight : 0,
+              maxHeight: maxHeight,
             ),
             child: Scrollbar(
               controller: _scrollController,
@@ -111,7 +116,7 @@ class _ChapterChecklistState extends State<ChapterChecklist> {
               child: ListView.builder(
                 controller: _scrollController,
                 primary: false,
-                shrinkWrap: true,
+                shrinkWrap: !boundedViewport,
                 padding: const EdgeInsets.only(right: 8),
                 itemCount: rows.length,
                 itemBuilder: (context, index) {

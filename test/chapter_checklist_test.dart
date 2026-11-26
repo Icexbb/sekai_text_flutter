@@ -45,6 +45,7 @@ void main() {
       ),
     );
 
+    expect(tester.widget<ListView>(find.byType(ListView)).shrinkWrap, isFalse);
     await tester.tap(find.text('章节 1'));
     await tester.pump();
     await tester.scrollUntilVisible(find.text('章节 20'), 220);
