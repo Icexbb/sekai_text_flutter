@@ -333,7 +333,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     );
   }
 
-  void _retryProjectSave() {
+  void _saveCurrentProject() {
     final project = _project;
     if (project == null) return;
     _projectSaveState.value = ProjectSaveState.pending;
@@ -502,7 +502,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         onTranslationSyncChanged: _onTranslationSyncChanged,
         translationWorkspace: _project?.translationWorkspace,
         projectSaveState: _projectSaveState,
-        onRetryProjectSave: _retryProjectSave,
+        onSaveProject: _saveCurrentProject,
         onTranslationWorkspaceChanged: _onTranslationWorkspaceChanged,
         enableFileDrop: _selectedIndex == 2,
         script: _script,

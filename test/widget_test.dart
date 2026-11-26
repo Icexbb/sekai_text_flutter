@@ -83,7 +83,7 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.byTooltip('编辑工具'));
+    await tester.tap(find.text('保存'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('导出译文'));
     await tester.pumpAndSettle();

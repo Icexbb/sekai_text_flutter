@@ -195,17 +195,26 @@ extension _EditorTools on _EditorPageState {
     );
   }
 
+  Future<void> _showSaveActions() => showWorkspaceActions(
+    context,
+    title: '保存与导出',
+    actions: [
+      if (widget.onSaveProject case final save?)
+        (Icons.save_outlined, '保存到项目', save),
+      (Icons.ios_share, '导出译文', () => _export()),
+      (Icons.share_outlined, '分享译文', () => _export(share: true)),
+      (Icons.description_outlined, '导出问题报告', _exportIssueReport),
+    ],
+  );
+
   Future<void> _showEditorTools(ScriptDocument script) async {
     await showWorkspaceActions(
       context,
       title: '编辑工具',
       actions: [
         (Icons.file_open_outlined, '导入', _showImportActions),
-        (Icons.ios_share, '导出译文', () => _export()),
         (Icons.visibility_outlined, '显示与比较', _showComparisonOptions),
-        (Icons.share_outlined, '分享译文', () => _export(share: true)),
         (Icons.fact_check_outlined, '检查问题', _showIssues),
-        (Icons.description_outlined, '导出问题报告', _exportIssueReport),
         (Icons.bar_chart, '角色统计', () => _showSpeakerStats(script)),
         (Icons.find_replace, '批量替换译文', _showReplaceDialog),
         (Icons.language, '填充原文', _fillSourceTranslations),

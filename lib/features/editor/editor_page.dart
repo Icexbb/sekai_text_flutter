@@ -52,7 +52,7 @@ class EditorPage extends StatefulWidget {
     this.onTranslationSyncChanged,
     this.translationWorkspace,
     this.projectSaveState,
-    this.onRetryProjectSave,
+    this.onSaveProject,
     this.onTranslationWorkspaceChanged,
     super.key,
   });
@@ -69,7 +69,7 @@ class EditorPage extends StatefulWidget {
   final ValueChanged<TranslationSyncOptions>? onTranslationSyncChanged;
   final TranslationWorkspaceState? translationWorkspace;
   final ValueListenable<ProjectSaveState>? projectSaveState;
-  final VoidCallback? onRetryProjectSave;
+  final VoidCallback? onSaveProject;
   final ValueChanged<TranslationWorkspaceState>? onTranslationWorkspaceChanged;
 
   @override
@@ -471,7 +471,7 @@ class _EditorPageState extends State<EditorPage> {
                               liveRegion: true,
                               child: state == ProjectSaveState.failed
                                   ? InkWell(
-                                      onTap: widget.onRetryProjectSave,
+                                      onTap: widget.onSaveProject,
                                       child: label,
                                     )
                                   : label,
@@ -480,6 +480,13 @@ class _EditorPageState extends State<EditorPage> {
                         ),
                     ],
                   ),
+                ),
+                FilledButton(
+                  onPressed: _busy ? null : _showSaveActions,
+                  style: FilledButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                  ),
+                  child: const Text('保存'),
                 ),
                 IconButton(
                   onPressed: _busy || !_history.canUndo ? null : _undo,

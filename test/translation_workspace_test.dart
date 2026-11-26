@@ -70,7 +70,7 @@ void main() {
           body: EditorPage(
             script: script,
             projectSaveState: state,
-            onRetryProjectSave: () => state.value = ProjectSaveState.pending,
+            onSaveProject: () => state.value = ProjectSaveState.pending,
             onScriptChanged: (_) async {},
           ),
         ),
