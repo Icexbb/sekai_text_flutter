@@ -123,6 +123,11 @@ extension _EditorTools on _EditorPageState {
     );
   }
 
+  void _setTranslationSync(TranslationSyncOptions options) {
+    _translationSync = options;
+    widget.onTranslationSyncChanged?.call(options);
+  }
+
   Future<void> _showComparisonOptions() async {
     await showWorkspaceSheet<void>(
       context,
@@ -138,6 +143,26 @@ extension _EditorTools on _EditorPageState {
 
             return Column(
               children: [
+                SwitchListTile(
+                  title: const Text('同步相同场景译文'),
+                  value: _translationSync.scenes,
+                  onChanged: (value) => update(
+                    () => _setTranslationSync((
+                      scenes: value,
+                      speakers: _translationSync.speakers,
+                    )),
+                  ),
+                ),
+                SwitchListTile(
+                  title: const Text('同步相同说话人译名'),
+                  value: _translationSync.speakers,
+                  onChanged: (value) => update(
+                    () => _setTranslationSync((
+                      scenes: _translationSync.scenes,
+                      speakers: value,
+                    )),
+                  ),
+                ),
                 SwitchListTile(
                   title: const Text('显示参考译文'),
                   value: _showReference,

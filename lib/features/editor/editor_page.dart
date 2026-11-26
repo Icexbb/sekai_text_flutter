@@ -39,6 +39,8 @@ class EditorPage extends StatefulWidget {
     this.keyboardOpen = false,
     this.enableFileDrop = false,
     this.translationLoadRevision = 0,
+    this.translationSync = defaultTranslationSync,
+    this.onTranslationSyncChanged,
     super.key,
   });
 
@@ -50,6 +52,8 @@ class EditorPage extends StatefulWidget {
   final bool keyboardOpen;
   final bool enableFileDrop;
   final int translationLoadRevision;
+  final TranslationSyncOptions translationSync;
+  final ValueChanged<TranslationSyncOptions>? onTranslationSyncChanged;
 
   @override
   State<EditorPage> createState() => _EditorPageState();
@@ -66,6 +70,7 @@ class _EditorPageState extends State<EditorPage> {
   bool _onlyUntranslated = false;
   bool _sceneOnly = false;
   bool _onlyFlashbacks = false;
+  late TranslationSyncOptions _translationSync = widget.translationSync;
   bool _showReference = true;
   bool _highlightReference = true;
   bool _highlightModified = true;
@@ -148,6 +153,7 @@ class _EditorPageState extends State<EditorPage> {
       _history.clear();
       _editingLine = null;
       _navigationLine = null;
+      _translationSync = widget.translationSync;
       _navigationRequest++;
       _message = null;
       _scheduleScrollRestore();
@@ -320,7 +326,7 @@ class _EditorPageState extends State<EditorPage> {
         onSpeakerChanged: (value) {
           final current = widget.script;
           if (current == null) return;
-          if (line.speaker.trim().isEmpty) {
+          if (!_translationSync.speakers || line.speaker.trim().isEmpty) {
             line.speakerTranslation = value.trim();
           } else {
             current.replaceSpeakerTranslations(line.speaker, value);
@@ -329,9 +335,11 @@ class _EditorPageState extends State<EditorPage> {
           widget.onEdited?.call(current);
         },
         onChanged: () {
-          setState(() {});
           final current = widget.script;
-          if (current != null) widget.onEdited?.call(current);
+          if (current == null) return;
+          if (_translationSync.scenes) current.syncSceneTranslation(line);
+          setState(() {});
+          widget.onEdited?.call(current);
         },
       );
     }

@@ -8,6 +8,10 @@ String _safeProjectId(String value) {
   return 'project-${DateTime.now().microsecondsSinceEpoch}';
 }
 
+typedef TranslationSyncOptions = ({bool scenes, bool speakers});
+
+const defaultTranslationSync = (scenes: true, speakers: true);
+
 class ProjectSnapshot {
   ProjectSnapshot({
     required String id,
@@ -15,6 +19,7 @@ class ProjectSnapshot {
     required this.script,
     required this.updatedAt,
     this.scrollOffset = 0,
+    this.translationSync = defaultTranslationSync,
   }) : id = _safeProjectId(id);
 
   final String id;
@@ -22,6 +27,7 @@ class ProjectSnapshot {
   final ScriptDocument script;
   final DateTime updatedAt;
   final double scrollOffset;
+  final TranslationSyncOptions translationSync;
 
   factory ProjectSnapshot.create(ScriptDocument script) => ProjectSnapshot(
     id: DateTime.now().microsecondsSinceEpoch.toString(),
@@ -33,12 +39,14 @@ class ProjectSnapshot {
   ProjectSnapshot withScript(
     ScriptDocument nextScript, {
     double? scrollOffset,
+    TranslationSyncOptions? translationSync,
   }) => ProjectSnapshot(
     id: id,
     name: name,
     script: nextScript,
     updatedAt: DateTime.now(),
     scrollOffset: scrollOffset ?? this.scrollOffset,
+    translationSync: translationSync ?? this.translationSync,
   );
 
   ProjectSnapshot withScrollOffset(double offset) => ProjectSnapshot(
@@ -47,6 +55,7 @@ class ProjectSnapshot {
     script: script,
     updatedAt: DateTime.now(),
     scrollOffset: offset < 0 ? 0 : offset,
+    translationSync: translationSync,
   );
 
   Map<String, dynamic> toJson() => {
@@ -58,6 +67,8 @@ class ProjectSnapshot {
     'referenceExtras': script.referenceExtras,
     'translationExtras': script.translationExtras,
     'scrollOffset': scrollOffset,
+    'syncSceneTranslations': translationSync.scenes,
+    'syncSpeakerTranslations': translationSync.speakers,
   };
 
   static bool isSnapshotJson(Map<String, dynamic> json) =>
@@ -133,6 +144,10 @@ class ProjectSnapshot {
       script: script,
       updatedAt: DateTime.tryParse('${json['updatedAt']}') ?? DateTime.now(),
       scrollOffset: _doubleValue(json['scrollOffset']),
+      translationSync: (
+        scenes: json['syncSceneTranslations'] != false,
+        speakers: json['syncSpeakerTranslations'] != false,
+      ),
     );
   }
 

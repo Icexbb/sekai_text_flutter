@@ -158,6 +158,23 @@ class ScriptDocument {
       .replaceAll('!', '！')
       .replaceAll('欸', '诶');
 
+  void syncSceneTranslation(StoryLine source) {
+    if (source.isDialogue || source.sourceText.trim().isEmpty) return;
+    for (final line in lines) {
+      if (identical(line, source) ||
+          line.isDialogue ||
+          line.sourceText != source.sourceText) {
+        continue;
+      }
+      if (source.bodyState == TranslationBodyState.translated) {
+        line.translation = source.translation;
+      } else {
+        line.setBodyState(source.bodyState);
+      }
+      line.proofread = false;
+    }
+  }
+
   int replaceSpeakerTranslations(String speaker, String value) {
     final normalizedSpeaker = speaker.trim();
     if (normalizedSpeaker.isEmpty) return 0;

@@ -293,6 +293,13 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     );
   }
 
+  void _onTranslationSyncChanged(TranslationSyncOptions options) {
+    final project = _project;
+    if (project == null || project.translationSync == options) return;
+    _project = project.withScript(project.script, translationSync: options);
+    _onEdited(project.script);
+  }
+
   void _onScrollChanged(double offset) {
     final project = _project;
     if (project == null || (project.scrollOffset - offset).abs() < 1) return;
@@ -456,6 +463,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       ),
       EditorPage(
         translationLoadRevision: _translationLoadRevision,
+        translationSync: _project?.translationSync ?? defaultTranslationSync,
+        onTranslationSyncChanged: _onTranslationSyncChanged,
         enableFileDrop: _selectedIndex == 2,
         script: _script,
         keyboardOpen: keyboardOpen,
