@@ -1,9 +1,11 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../services.dart';
 
-class CachedArtwork extends StatefulWidget {
+class CachedArtwork extends StatelessWidget {
   const CachedArtwork({
     super.key,
     required this.urls,
@@ -24,45 +26,47 @@ class CachedArtwork extends StatefulWidget {
   final double? height;
 
   @override
-  State<CachedArtwork> createState() => _CachedArtworkState();
+  Widget build(BuildContext context) {
+    if (urls.isEmpty) return fallback;
+
+    return Image(
+      image: ResizeImage.resizeIfNeeded(cacheWidth, null, _ArtworkImage(urls)),
+      fit: fit,
+      width: width,
+      height: height,
+      semanticLabel: label,
+      excludeFromSemantics: label == null,
+      frameBuilder: (context, child, frame, wasSynchronouslyLoaded) =>
+          frame == null ? fallback : child,
+      errorBuilder: (context, error, stackTrace) => fallback,
+    );
+  }
 }
 
-class _CachedArtworkState extends State<CachedArtwork> {
-  Future<Uint8List>? _bytes;
+class _ArtworkImage extends ImageProvider<_ArtworkImage> {
+  _ArtworkImage(List<Uri> urls) : urls = List.unmodifiable(urls);
+
+  final List<Uri> urls;
 
   @override
-  void initState() {
-    super.initState();
-    _load();
+  Future<_ArtworkImage> obtainKey(ImageConfiguration configuration) =>
+      SynchronousFuture(this);
+
+  @override
+  ImageStreamCompleter loadImage(
+    _ArtworkImage key,
+    ImageDecoderCallback decode,
+  ) => MultiFrameImageStreamCompleter(codec: key._decode(decode), scale: 1);
+
+  Future<ui.Codec> _decode(ImageDecoderCallback decode) async {
+    final bytes = await MediaStore.image(urls);
+    return decode(await ui.ImmutableBuffer.fromUint8List(bytes));
   }
 
   @override
-  void didUpdateWidget(covariant CachedArtwork oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (!listEquals(oldWidget.urls, widget.urls)) _load();
-  }
-
-  void _load() =>
-      _bytes = widget.urls.isEmpty ? null : MediaStore.image(widget.urls);
+  bool operator ==(Object other) =>
+      other is _ArtworkImage && listEquals(urls, other.urls);
 
   @override
-  Widget build(BuildContext context) => FutureBuilder<Uint8List>(
-    future: _bytes,
-    builder: (context, snapshot) {
-      final bytes = snapshot.connectionState == ConnectionState.done
-          ? snapshot.data
-          : null;
-      if (bytes == null) return widget.fallback;
-      return Image.memory(
-        bytes,
-        fit: widget.fit,
-        cacheWidth: widget.cacheWidth,
-        width: widget.width,
-        height: widget.height,
-        semanticLabel: widget.label,
-        excludeFromSemantics: widget.label == null,
-        errorBuilder: (context, error, stackTrace) => widget.fallback,
-      );
-    },
-  );
+  int get hashCode => Object.hashAll(urls);
 }
