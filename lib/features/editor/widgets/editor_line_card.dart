@@ -83,6 +83,7 @@ class EditorLineCard extends StatefulWidget {
     required this.flashbackOrigins,
     required this.showReference,
     required this.highlightReference,
+    required this.highlightModified,
     required this.autoNormalize,
     this.loadedTranslation,
     this.loadedSpeaker,
@@ -107,6 +108,7 @@ class EditorLineCard extends StatefulWidget {
   final List<String> flashbackOrigins;
   final bool showReference;
   final bool highlightReference;
+  final bool highlightModified;
   final bool autoNormalize;
   final String? loadedTranslation;
   final String? loadedSpeaker;
@@ -141,6 +143,8 @@ class _EditorLineCardState extends State<EditorLineCard> {
   bool _translationEdited = false;
   bool _lineLimitRejected = false;
   final _translationFocus = FocusNode();
+  final _translationScroll = ScrollController();
+  final _speakerScroll = ScrollController();
 
   @override
   void initState() {
@@ -183,6 +187,8 @@ class _EditorLineCardState extends State<EditorLineCard> {
   @override
   void dispose() {
     _translationFocus.dispose();
+    _translationScroll.dispose();
+    _speakerScroll.dispose();
     _speakerController.dispose();
     _translationController.dispose();
     super.dispose();
@@ -215,12 +221,20 @@ class _EditorLineCardState extends State<EditorLineCard> {
       ..reference = compareReference && line.hasReferenceBody
           ? line.reference
           : null
-      ..baseline = loaded;
+      ..baseline = widget.highlightModified ? loaded : null;
     _speakerController
       ..reference = compareReference && line.referenceSpeaker.isNotEmpty
           ? line.referenceSpeaker
           : null
-      ..baseline = widget.loadedSpeaker;
+      ..baseline = widget.highlightModified ? widget.loadedSpeaker : null;
+    final referenceDiff = _translationController.reference == null
+        ? null
+        : compareTranslationText(line.translation, line.reference);
+    final modifiedDiff = _translationController.baseline == null
+        ? null
+        : compareTranslationText(line.translation, loaded!);
+    final speakerReference = _speakerController.reference;
+    final speakerBaseline = _speakerController.baseline;
     final background = widget.highlighted
         ? colorScheme.secondaryContainer
         : colorScheme.surfaceContainerLow;
@@ -358,18 +372,16 @@ class _EditorLineCardState extends State<EditorLineCard> {
                       ?.copyWith(color: colorScheme.onSurfaceVariant),
                 ),
                 if (line.hasReferenceBody) ...[
-                  Text.rich(
-                    translationComparisonSpan(
-                      line.hasEmptyReference ? '有意留空' : line.reference,
-                      colors: colorScheme,
-                      reference: compareReference
-                          ? compareTranslationText(
-                              line.translation,
-                              line.reference,
-                            ).baseline
-                          : const [],
+                  TranslationGapMarkers(
+                    reference: referenceDiff?.baselineGaps ?? const [],
+                    child: Text.rich(
+                      translationComparisonSpan(
+                        line.hasEmptyReference ? '有意留空' : line.reference,
+                        colors: colorScheme,
+                        reference: referenceDiff?.baseline ?? const [],
+                      ),
+                      style: Theme.of(context).textTheme.bodyMedium,
                     ),
-                    style: Theme.of(context).textTheme.bodyMedium,
                   ),
                   TextButton.icon(
                     onPressed:
@@ -401,16 +413,16 @@ class _EditorLineCardState extends State<EditorLineCard> {
                   loaded.isNotEmpty &&
                   loaded != line.translation) ...[
                 Text('载入时译文', style: Theme.of(context).textTheme.labelMedium),
-                Text.rich(
-                  translationComparisonSpan(
-                    loaded,
-                    colors: colorScheme,
-                    modified: compareTranslationText(
-                      line.translation,
+                TranslationGapMarkers(
+                  modified: modifiedDiff?.baselineGaps ?? const [],
+                  child: Text.rich(
+                    translationComparisonSpan(
                       loaded,
-                    ).baseline,
+                      colors: colorScheme,
+                      modified: modifiedDiff?.baseline ?? const [],
+                    ),
+                    style: Theme.of(context).textTheme.bodyMedium,
                   ),
-                  style: Theme.of(context).textTheme.bodyMedium,
                 ),
                 const SizedBox(height: 8),
               ],
@@ -420,70 +432,92 @@ class _EditorLineCardState extends State<EditorLineCard> {
                   onFocusChange: (focused) {
                     if (!focused) _speakerEditStarted = false;
                   },
-                  child: TextFormField(
-                    controller: _speakerController,
-                    textInputAction: TextInputAction.next,
-                    decoration: const InputDecoration(labelText: '说话人译名'),
-                    onChanged: (value) {
-                      if (!_speakerEditStarted) {
-                        onEditStart();
-                        _speakerEditStarted = true;
-                      }
-                      widget.onSpeakerChanged(value);
-                    },
+                  child: TranslationGapMarkers(
+                    reference: speakerReference == null
+                        ? const []
+                        : compareTranslationText(
+                            line.speakerTranslation,
+                            speakerReference,
+                          ).currentGaps,
+                    modified: speakerBaseline == null
+                        ? const []
+                        : compareTranslationText(
+                            line.speakerTranslation,
+                            speakerBaseline,
+                          ).currentGaps,
+                    scrollController: _speakerScroll,
+                    child: TextFormField(
+                      scrollController: _speakerScroll,
+                      controller: _speakerController,
+                      textInputAction: TextInputAction.next,
+                      decoration: const InputDecoration(labelText: '说话人译名'),
+                      onChanged: (value) {
+                        if (!_speakerEditStarted) {
+                          onEditStart();
+                          _speakerEditStarted = true;
+                        }
+                        widget.onSpeakerChanged(value);
+                      },
+                    ),
                   ),
                 ),
                 const SizedBox(height: 8),
               ],
-              TextFormField(
-                controller: _translationController,
-                focusNode: _translationFocus,
-                minLines: line.isDialogue ? 2 : 1,
-                maxLines: singleLineField ? 1 : StoryLine.maxTranslationLines,
-                keyboardType: line.isDialogue
-                    ? TextInputType.multiline
-                    : TextInputType.text,
-                inputFormatters: [
-                  TextInputFormatter.withFunction((previous, next) {
-                    if (!next.composing.isCollapsed) return next;
-                    final lines = StoryLine.textLineCount(next.text);
-                    if (lines <= lineLimit ||
-                        lines <= StoryLine.textLineCount(line.translation)) {
-                      return next;
+              TranslationGapMarkers(
+                reference: referenceDiff?.currentGaps ?? const [],
+                modified: modifiedDiff?.currentGaps ?? const [],
+                scrollController: _translationScroll,
+                child: TextFormField(
+                  scrollController: _translationScroll,
+                  controller: _translationController,
+                  focusNode: _translationFocus,
+                  minLines: line.isDialogue ? 2 : 1,
+                  maxLines: singleLineField ? 1 : StoryLine.maxTranslationLines,
+                  keyboardType: line.isDialogue
+                      ? TextInputType.multiline
+                      : TextInputType.text,
+                  inputFormatters: [
+                    TextInputFormatter.withFunction((previous, next) {
+                      if (!next.composing.isCollapsed) return next;
+                      final lines = StoryLine.textLineCount(next.text);
+                      if (lines <= lineLimit ||
+                          lines <= StoryLine.textLineCount(line.translation)) {
+                        return next;
+                      }
+                      if (!_lineLimitRejected) {
+                        setState(() => _lineLimitRejected = true);
+                      }
+                      if (previous.text == line.translation) return previous;
+                      return TextEditingValue(
+                        text: line.translation,
+                        selection: TextSelection.collapsed(
+                          offset: line.translation.length,
+                        ),
+                      );
+                    }),
+                  ],
+                  onChanged: (text) {
+                    if (StoryLine.textLineCount(text) > lineLimit &&
+                        StoryLine.textLineCount(text) >
+                            StoryLine.textLineCount(line.translation)) {
+                      return;
                     }
-                    if (!_lineLimitRejected) {
-                      setState(() => _lineLimitRejected = true);
+                    if (!_translationEdited) {
+                      onEditStart();
+                      _translationEdited = true;
                     }
-                    if (previous.text == line.translation) return previous;
-                    return TextEditingValue(
-                      text: line.translation,
-                      selection: TextSelection.collapsed(
-                        offset: line.translation.length,
-                      ),
-                    );
-                  }),
-                ],
-                onChanged: (text) {
-                  if (StoryLine.textLineCount(text) > lineLimit &&
-                      StoryLine.textLineCount(text) >
-                          StoryLine.textLineCount(line.translation)) {
-                    return;
-                  }
-                  if (!_translationEdited) {
-                    onEditStart();
-                    _translationEdited = true;
-                  }
-                  if (_lineLimitRejected) {
-                    setState(() => _lineLimitRejected = false);
-                  }
-                  line.translation = text;
-                  onChanged();
-                },
-                decoration: InputDecoration(
-                  labelText: line.isDialogue ? '译文' : '场景译文',
-                  errorText: _lineLimitRejected
-                      ? '无法增加换行，最多 $lineLimit 行'
-                      : null,
+                    if (_lineLimitRejected) {
+                      setState(() => _lineLimitRejected = false);
+                    }
+                    line.translation = text;
+                    onChanged();
+                  },
+                  decoration: InputDecoration(
+                    labelText: line.isDialogue ? '译文' : '场景译文',
+                    errorText: _lineLimitRejected
+                        ? '无法增加换行，最多 $lineLimit 行'
+                        : null,
+                  ),
                 ),
               ),
               if (line.translation.isNotEmpty)

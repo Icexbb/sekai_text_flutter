@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 import '../../../models/text_difference.dart';
 
@@ -106,4 +107,110 @@ TextSpan translationComparisonSpan(
     );
   }
   return TextSpan(style: style, children: spans);
+}
+
+class TranslationGapMarkers extends StatefulWidget {
+  const TranslationGapMarkers({
+    required this.child,
+    this.reference = const [],
+    this.modified = const [],
+    this.scrollController,
+    super.key,
+  });
+
+  final Widget child;
+  final List<int> reference;
+  final List<int> modified;
+  final ScrollController? scrollController;
+
+  @override
+  State<TranslationGapMarkers> createState() => _TranslationGapMarkersState();
+}
+
+class _TranslationGapMarkersState extends State<TranslationGapMarkers> {
+  final _paintKey = GlobalKey();
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    key: _paintKey,
+    foregroundPainter: _GapPainter(
+      _paintKey,
+      widget.reference,
+      widget.modified,
+      Theme.of(context).colorScheme,
+      widget.scrollController,
+    ),
+    child: widget.child,
+  );
+}
+
+class _GapPainter extends CustomPainter {
+  _GapPainter(
+    this.key,
+    this.reference,
+    this.modified,
+    this.colors,
+    Listenable? scroll,
+  ) : editable = scroll != null,
+      super(repaint: scroll);
+
+  final bool editable;
+  final GlobalKey key;
+  final List<int> reference;
+  final List<int> modified;
+  final ColorScheme colors;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (reference.isEmpty && modified.isEmpty) return;
+    final root = key.currentContext?.findRenderObject();
+    if (root is! RenderBox) return;
+    final box = _textBox(root);
+    if (box == null || !box.hasSize) return;
+    final origin = box.localToGlobal(Offset.zero, ancestor: root);
+    canvas.save();
+    canvas.clipRect(origin & box.size);
+    void draw(List<int> markers, Color color, double shift) {
+      final brush = Paint()
+        ..color = color
+        ..strokeWidth = 2;
+      for (final offset in markers) {
+        final position = TextPosition(offset: offset);
+        final caret = switch (box) {
+          RenderEditable() => box.getLocalRectForCaret(position),
+          RenderParagraph() =>
+            box.getOffsetForCaret(position, Rect.zero) &
+                Size(0, box.getFullHeightForCaret(position)),
+          _ => Rect.zero,
+        };
+        final x = (caret.left + shift).clamp(
+          1.0,
+          box.size.width > 2 ? box.size.width - 1 : 1.0,
+        );
+        canvas.drawLine(
+          origin + Offset(x, caret.top + 2),
+          origin + Offset(x, caret.bottom - 2),
+          brush,
+        );
+      }
+    }
+
+    draw(reference, colors.tertiary, 0);
+    draw(modified, colors.primary, 3);
+    canvas.restore();
+  }
+
+  RenderBox? _textBox(RenderObject node) {
+    if (editable && node is RenderEditable) return node;
+    if (!editable && node is RenderParagraph) return node;
+    RenderBox? found;
+    node.visitChildren((child) => found ??= _textBox(child));
+    return found;
+  }
+
+  @override
+  bool shouldRepaint(_GapPainter oldDelegate) =>
+      reference != oldDelegate.reference ||
+      modified != oldDelegate.modified ||
+      colors != oldDelegate.colors;
 }

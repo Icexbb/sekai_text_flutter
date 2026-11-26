@@ -353,13 +353,12 @@ class _EditorPageState extends State<EditorPage> {
         (script?.translationExtras.length ?? 0);
     Widget buildLine(BuildContext context, int index) {
       final line = visible[index];
-      final loaded = _highlightModified
-          ? _loadedTranslation[_loadedKey(line)]
-          : null;
+      final loaded = _loadedTranslation[_loadedKey(line)];
       return EditorLineCard(
         showReference: _showReference,
         autoNormalize: _autoNormalize,
         highlightReference: _highlightReference,
+        highlightModified: _highlightModified,
         loadedTranslation: loaded?.body,
         loadedSpeaker: loaded?.speaker,
         key: _EditorLineKey(line),

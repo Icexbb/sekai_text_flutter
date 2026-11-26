@@ -176,6 +176,10 @@ extension _EditorTools on _EditorPageState {
                 ),
                 SwitchListTile(
                   title: const Text('高亮参考差异'),
+                  secondary: Icon(
+                    Icons.horizontal_rule,
+                    color: Theme.of(context).colorScheme.tertiary,
+                  ),
                   value: _highlightReference,
                   onChanged: _showReference
                       ? (value) => update(() => _highlightReference = value)
@@ -183,6 +187,10 @@ extension _EditorTools on _EditorPageState {
                 ),
                 SwitchListTile(
                   title: const Text('高亮载入后的修改'),
+                  secondary: Icon(
+                    Icons.horizontal_rule,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
                   value: _highlightModified,
                   onChanged: (value) =>
                       update(() => _highlightModified = value),

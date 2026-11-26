@@ -6,12 +6,21 @@ typedef TextDifferenceRange = ({int start, int end});
 typedef TextDifference = ({
   List<TextDifferenceRange> current,
   List<TextDifferenceRange> baseline,
+  List<int> currentGaps,
+  List<int> baselineGaps,
 });
 
 TextDifference compareTranslationText(String current, String baseline) {
   final currentRanges = <TextDifferenceRange>[];
   final baselineRanges = <TextDifferenceRange>[];
-  final result = (current: currentRanges, baseline: baselineRanges);
+  final currentGaps = <int>[];
+  final baselineGaps = <int>[];
+  final result = (
+    current: currentRanges,
+    baseline: baselineRanges,
+    currentGaps: currentGaps,
+    baselineGaps: baselineGaps,
+  );
   if (current == baseline) return result;
   final left = current.characters.toList();
   final right = baseline.characters.toList();
@@ -19,6 +28,12 @@ TextDifference compareTranslationText(String current, String baseline) {
   final rightOffsets = _offsets(right);
 
   void add(int leftStart, int leftEnd, int rightStart, int rightEnd) {
+    if (leftStart == leftEnd && rightStart < rightEnd) {
+      currentGaps.add(leftOffsets[leftStart]);
+    }
+    if (rightStart == rightEnd && leftStart < leftEnd) {
+      baselineGaps.add(rightOffsets[rightStart]);
+    }
     if (leftStart < leftEnd) {
       currentRanges.add((
         start: leftOffsets[leftStart],

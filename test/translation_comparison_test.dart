@@ -12,6 +12,8 @@ void main() {
     expect(difference.baseline, [(start: 1, end: 6)]);
     final deletion = compareTranslationText('甲乙', '甲删乙');
     expect(deletion.current, isEmpty);
+    expect(deletion.currentGaps, [1]);
+    expect(deletion.baselineGaps, isEmpty);
     expect(deletion.baseline, [(start: 1, end: 2)]);
   });
 
@@ -76,5 +78,16 @@ void main() {
             as TranslationComparisonController;
     expect(current.reference, isNull);
     expect(current.baseline, '原稿。');
+    await tester.ensureVisible(find.text('高亮载入后的修改'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('高亮载入后的修改'));
+    await tester.pumpAndSettle();
+    Navigator.of(tester.element(find.byType(BottomSheet))).pop();
+    await tester.pumpAndSettle();
+    await tester.enterText(field, '稿。');
+    await tester.pump();
+    expect(find.text('载入时译文'), findsOneWidget);
+    expect(current.baseline, isNull);
+    expect(tester.takeException(), isNull);
   });
 }
