@@ -345,7 +345,6 @@ class _EditorLineCardState extends State<EditorLineCard> {
                 },
                 decoration: InputDecoration(
                   labelText: line.isDialogue ? '译文' : '场景译文',
-                  helperText: '最多 ${StoryLine.maxTranslationLines} 行',
                 ),
               ),
               if (!check.isValid)
