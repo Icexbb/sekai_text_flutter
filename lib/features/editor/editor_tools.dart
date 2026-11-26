@@ -128,6 +128,59 @@ extension _EditorTools on _EditorPageState {
     widget.onTranslationSyncChanged?.call(options);
   }
 
+  Future<void> _showInputOptions() => showWorkspaceSheet<void>(
+    context,
+    title: '字号与录入',
+    children: [
+      StatefulBuilder(
+        builder: (context, refresh) {
+          void update(VoidCallback change) {
+            if (!mounted) return;
+            _update(change);
+            _saveTranslationWorkspace();
+            refresh(() {});
+          }
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              DropdownButtonFormField<double>(
+                initialValue: _editorTextScale,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: '编辑区字号'),
+                items: [
+                  for (final scale in {
+                    ...[1.0, 1.15, 1.3, 1.5],
+                    _editorTextScale,
+                  })
+                    DropdownMenuItem(
+                      value: scale,
+                      child: Text('${(scale * 100).round()}%'),
+                    ),
+                ],
+                onChanged: (value) {
+                  if (value != null) update(() => _editorTextScale = value);
+                },
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<EditorNewlineMarker>(
+                initialValue: _newlineMarker,
+                decoration: const InputDecoration(labelText: '正文换行标记'),
+                items: [
+                  for (final marker in EditorNewlineMarker.values)
+                    DropdownMenuItem(value: marker, child: Text(marker.label)),
+                ],
+                onChanged: (value) {
+                  if (value != null) update(() => _newlineMarker = value);
+                },
+              ),
+            ],
+          );
+        },
+      ),
+    ],
+  );
+
   Future<void> _showComparisonOptions() async {
     await showWorkspaceSheet<void>(
       context,
@@ -222,6 +275,7 @@ extension _EditorTools on _EditorPageState {
       actions: [
         (Icons.file_open_outlined, '导入', _showImportActions),
         (Icons.visibility_outlined, '显示与比较', _showComparisonOptions),
+        (Icons.text_fields, '字号与录入', _showInputOptions),
         (Icons.fact_check_outlined, '检查问题', _showIssues),
         (Icons.rule, '检查与替换规则', _showTranslationRules),
         (Icons.bar_chart, '角色统计', () => _showSpeakerStats(script)),

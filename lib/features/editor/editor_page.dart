@@ -93,6 +93,8 @@ class _EditorPageState extends State<EditorPage> {
   bool _showReference = true;
   bool _autoNormalize = true;
   TranslationRules _translationRules = const TranslationRules();
+  double _editorTextScale = 1;
+  EditorNewlineMarker _newlineMarker = EditorNewlineMarker.hidden;
   bool _highlightReference = true;
   bool _highlightModified = true;
   final _loadedTranslation = <String, LoadedTranslation>{};
@@ -202,6 +204,8 @@ class _EditorPageState extends State<EditorPage> {
     _showReference = workspace?.showReference ?? true;
     _autoNormalize = workspace?.autoNormalize ?? true;
     _translationRules = workspace?.rules ?? const TranslationRules();
+    _editorTextScale = workspace?.editorTextScale ?? 1;
+    _newlineMarker = workspace?.newlineMarker ?? EditorNewlineMarker.hidden;
     _highlightReference = workspace?.highlightReference ?? true;
     _highlightModified = workspace?.highlightModified ?? true;
     _loadedTranslation.clear();
@@ -226,6 +230,8 @@ class _EditorPageState extends State<EditorPage> {
         showReference: _showReference,
         autoNormalize: _autoNormalize,
         rules: _translationRules,
+        editorTextScale: _editorTextScale,
+        newlineMarker: _newlineMarker,
         highlightReference: _highlightReference,
         highlightModified: _highlightModified,
         loaded: _loadedTranslation,
@@ -377,6 +383,8 @@ class _EditorPageState extends State<EditorPage> {
         showReference: _showReference,
         autoNormalize: _autoNormalize,
         rules: _translationRules,
+        editorTextScale: _editorTextScale,
+        newlineMarker: _newlineMarker,
         highlightReference: _highlightReference,
         highlightModified: _highlightModified,
         loadedTranslation: loaded?.body,

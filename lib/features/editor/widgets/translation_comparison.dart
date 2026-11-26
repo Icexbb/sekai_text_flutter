@@ -115,6 +115,8 @@ class TranslationGapMarkers extends StatefulWidget {
     this.reference = const [],
     this.modified = const [],
     this.scrollController,
+    this.newlineOffsets = const [],
+    this.newlineSymbol = '',
     super.key,
   });
 
@@ -122,6 +124,8 @@ class TranslationGapMarkers extends StatefulWidget {
   final List<int> reference;
   final List<int> modified;
   final ScrollController? scrollController;
+  final List<int> newlineOffsets;
+  final String newlineSymbol;
 
   @override
   State<TranslationGapMarkers> createState() => _TranslationGapMarkersState();
@@ -139,6 +143,8 @@ class _TranslationGapMarkersState extends State<TranslationGapMarkers> {
       widget.modified,
       Theme.of(context).colorScheme,
       widget.scrollController,
+      widget.newlineOffsets,
+      widget.newlineSymbol,
     ),
     child: widget.child,
   );
@@ -151,10 +157,14 @@ class _GapPainter extends CustomPainter {
     this.modified,
     this.colors,
     Listenable? scroll,
+    this.newlines,
+    this.symbol,
   ) : editable = scroll != null,
       super(repaint: scroll);
 
   final bool editable;
+  final List<int> newlines;
+  final String symbol;
   final GlobalKey key;
   final List<int> reference;
   final List<int> modified;
@@ -162,7 +172,7 @@ class _GapPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (reference.isEmpty && modified.isEmpty) return;
+    if (reference.isEmpty && modified.isEmpty && newlines.isEmpty) return;
     final root = key.currentContext?.findRenderObject();
     if (root is! RenderBox) return;
     final box = _textBox(root);
@@ -197,6 +207,32 @@ class _GapPainter extends CustomPainter {
 
     draw(reference, colors.tertiary, 0);
     draw(modified, colors.primary, 3);
+    if (newlines.isNotEmpty && box is RenderEditable) {
+      final glyph = TextPainter(
+        text: TextSpan(
+          text: symbol,
+          style: TextStyle(fontSize: 10, color: colors.onSurfaceVariant),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      for (final offset in newlines) {
+        final caret = box.getLocalRectForCaret(
+          TextPosition(offset: offset, affinity: TextAffinity.upstream),
+        );
+        glyph.paint(
+          canvas,
+          origin +
+              Offset(
+                (caret.right + 2).clamp(
+                  0.0,
+                  (box.size.width - glyph.width).clamp(0.0, box.size.width),
+                ),
+                caret.center.dy - glyph.height / 2,
+              ),
+        );
+      }
+      glyph.dispose();
+    }
     canvas.restore();
   }
 
@@ -212,5 +248,7 @@ class _GapPainter extends CustomPainter {
   bool shouldRepaint(_GapPainter oldDelegate) =>
       reference != oldDelegate.reference ||
       modified != oldDelegate.modified ||
-      colors != oldDelegate.colors;
+      colors != oldDelegate.colors ||
+      newlines != oldDelegate.newlines ||
+      symbol != oldDelegate.symbol;
 }

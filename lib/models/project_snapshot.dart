@@ -16,6 +16,17 @@ typedef LoadedTranslation = ({String body, String speaker});
 
 enum TranslationExportFormat { v2, legacy, legacyWithoutMarkers }
 
+enum EditorNewlineMarker {
+  hidden('关闭', ''),
+  arrow('↵', '↵'),
+  backslash(r'\N', r'\N');
+
+  const EditorNewlineMarker(this.label, this.symbol);
+
+  final String label;
+  final String symbol;
+}
+
 class TranslationWorkspaceState {
   TranslationWorkspaceState({
     this.lineKey,
@@ -23,6 +34,8 @@ class TranslationWorkspaceState {
     this.showReference = true,
     this.autoNormalize = true,
     this.rules = const TranslationRules(),
+    this.editorTextScale = 1,
+    this.newlineMarker = EditorNewlineMarker.hidden,
     this.highlightReference = true,
     this.highlightModified = true,
     Map<String, LoadedTranslation> loaded = const {},
@@ -33,6 +46,8 @@ class TranslationWorkspaceState {
   final bool showReference;
   final bool autoNormalize;
   final TranslationRules rules;
+  final double editorTextScale;
+  final EditorNewlineMarker newlineMarker;
   final bool highlightReference;
   final bool highlightModified;
   final Map<String, LoadedTranslation> loaded;
@@ -43,6 +58,8 @@ class TranslationWorkspaceState {
     'showReference': showReference,
     'autoNormalize': autoNormalize,
     'translationRules': rules.toJson(),
+    'editorTextScale': editorTextScale,
+    'newlineMarker': newlineMarker.name,
     'highlightReference': highlightReference,
     'highlightModified': highlightModified,
     'loaded': {
@@ -63,6 +80,15 @@ class TranslationWorkspaceState {
       showReference: json['showReference'] != false,
       autoNormalize: json['autoNormalize'] != false,
       rules: TranslationRules.fromJson(json['translationRules']),
+      editorTextScale: switch (json['editorTextScale']) {
+        final num value when value >= 1 && value <= 1.5 => value.toDouble(),
+        _ => 1,
+      },
+      newlineMarker:
+          EditorNewlineMarker.values
+              .where((value) => value.name == json['newlineMarker'])
+              .firstOrNull ??
+          EditorNewlineMarker.hidden,
       highlightReference: json['highlightReference'] != false,
       highlightModified: json['highlightModified'] != false,
       loaded: {

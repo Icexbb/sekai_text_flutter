@@ -86,6 +86,8 @@ class EditorLineCard extends StatefulWidget {
     required this.highlightModified,
     required this.autoNormalize,
     required this.rules,
+    required this.editorTextScale,
+    required this.newlineMarker,
     this.loadedTranslation,
     this.loadedSpeaker,
     required this.character,
@@ -112,6 +114,8 @@ class EditorLineCard extends StatefulWidget {
   final bool highlightModified;
   final bool autoNormalize;
   final TranslationRules rules;
+  final double editorTextScale;
+  final EditorNewlineMarker newlineMarker;
   final String? loadedTranslation;
   final String? loadedSpeaker;
   final CharacterProfile? character;
@@ -186,6 +190,33 @@ class _EditorLineCardState extends State<EditorLineCard> {
     }
   }
 
+  Future<void> _showSpecialCharacters() => showWorkspaceActions(
+    context,
+    title: '插入特殊字符',
+    actions: [
+      for (final character in const ['……', '——', '「」', '『』', '♪', '☆'])
+        (Icons.text_fields, character, () => _insertCharacter(character)),
+    ],
+  );
+
+  void _insertCharacter(String character) {
+    if (!mounted) return;
+    final line = widget.line;
+    final value = _translationController.value;
+    final selection = value.selection;
+    final canReplace =
+        selection.isValid && selection.end <= line.translation.length;
+    final start = canReplace ? selection.start : line.translation.length;
+    final end = canReplace ? selection.end : start;
+    widget.onEditStart();
+    line.translation = line.translation.replaceRange(start, end, character);
+    _translationController.value = TextEditingValue(
+      text: line.translation,
+      selection: TextSelection.collapsed(offset: start + character.length),
+    );
+    widget.onChanged();
+  }
+
   @override
   void dispose() {
     _translationFocus.dispose();
@@ -217,6 +248,10 @@ class _EditorLineCardState extends State<EditorLineCard> {
         lineLimit == 1 && StoryLine.textLineCount(line.translation) == 1;
     final isDifferent = line.hasReferenceDifference;
     final colorScheme = Theme.of(context).colorScheme;
+    final bodyStyle = Theme.of(context).textTheme.bodyMedium!;
+    final editorStyle = bodyStyle.copyWith(
+      fontSize: (bodyStyle.fontSize ?? 14) * widget.editorTextScale,
+    );
     final compareReference = widget.showReference && widget.highlightReference;
     final loaded = widget.loadedTranslation;
     _translationController
@@ -286,6 +321,7 @@ class _EditorLineCardState extends State<EditorLineCard> {
                       context,
                       title: '第 ${line.sourceIndex + 1} 个事件',
                       actions: [
+                        (Icons.text_fields, '插入特殊字符', _showSpecialCharacters),
                         for (final state in [
                           TranslationBodyState.untranslated,
                           TranslationBodyState.intentionallyEmpty,
@@ -380,7 +416,7 @@ class _EditorLineCardState extends State<EditorLineCard> {
                 Text(
                   line.sourceText,
                   locale: const Locale('ja'),
-                  style: Theme.of(context).textTheme.bodyMedium,
+                  style: editorStyle,
                 ),
                 const SizedBox(height: 10),
               ],
@@ -401,7 +437,7 @@ class _EditorLineCardState extends State<EditorLineCard> {
                         colors: colorScheme,
                         reference: referenceDiff?.baseline ?? const [],
                       ),
-                      style: Theme.of(context).textTheme.bodyMedium,
+                      style: editorStyle,
                     ),
                   ),
                   TextButton.icon(
@@ -442,7 +478,7 @@ class _EditorLineCardState extends State<EditorLineCard> {
                       colors: colorScheme,
                       modified: modifiedDiff?.baseline ?? const [],
                     ),
-                    style: Theme.of(context).textTheme.bodyMedium,
+                    style: editorStyle,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -470,6 +506,7 @@ class _EditorLineCardState extends State<EditorLineCard> {
                     child: TextFormField(
                       scrollController: _speakerScroll,
                       controller: _speakerController,
+                      style: editorStyle,
                       textInputAction: TextInputAction.next,
                       decoration: const InputDecoration(labelText: '说话人译名'),
                       onChanged: (value) {
@@ -488,9 +525,18 @@ class _EditorLineCardState extends State<EditorLineCard> {
                 reference: referenceDiff?.currentGaps ?? const [],
                 modified: modifiedDiff?.currentGaps ?? const [],
                 scrollController: _translationScroll,
+                newlineSymbol: widget.newlineMarker.symbol,
+                newlineOffsets:
+                    widget.newlineMarker == EditorNewlineMarker.hidden
+                    ? const []
+                    : RegExp(r'\r\n|[\r\n]')
+                          .allMatches(line.translation)
+                          .map((match) => match.start)
+                          .toList(),
                 child: TextFormField(
                   scrollController: _translationScroll,
                   controller: _translationController,
+                  style: editorStyle,
                   focusNode: _translationFocus,
                   minLines: line.isDialogue ? 2 : 1,
                   maxLines: singleLineField ? 1 : StoryLine.maxTranslationLines,
