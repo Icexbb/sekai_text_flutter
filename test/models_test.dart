@@ -854,6 +854,94 @@ void main() {
     expect(chapter.releaseConditionId, 42);
   });
 
+  test(
+    'groups map dialogue by place and preserves SekaiTools classifications',
+    () {
+      final catalog = StoryCatalog.fromJson(
+        events: [
+          {'id': 7, 'name': '活动', 'assetbundleName': 'event_7'},
+        ],
+        eventStories: [
+          {
+            'id': 4,
+            'eventId': 7,
+            'eventStoryEpisodes': [
+              {'id': 71, 'scenarioId': 'episode'},
+            ],
+          },
+        ],
+        unitStories: const [],
+        specialStories: const [],
+        areas: [
+          {'id': 1, 'name': '学校'},
+          {'id': 2, 'name': '公园'},
+        ],
+        actionSets: [
+          {
+            'id': 100,
+            'areaId': 99,
+            'scenarioId': 'hidden',
+            'actionSetType': 'normal',
+          },
+          {
+            'id': 101,
+            'areaId': 1,
+            'scenarioId': 'initial',
+            'actionSetType': 'normal',
+          },
+          {
+            'id': 102,
+            'areaId': 2,
+            'scenarioId': 'unlock',
+            'actionSetType': 'normal',
+            'releaseConditionId': 42,
+          },
+          {
+            'id': 103,
+            'areaId': 1,
+            'scenarioId': 'followup',
+            'actionSetType': 'normal',
+            'releaseConditionId': 43,
+          },
+          {
+            'id': 104,
+            'areaId': 2,
+            'scenarioId': 'area_monthly_2412_01',
+            'actionSetType': 'limited',
+          },
+          {
+            'id': 105,
+            'areaId': 2,
+            'scenarioId': 'none',
+            'actionSetType': 'normal',
+          },
+        ],
+        releaseConditions: [
+          {
+            'id': 42,
+            'releaseConditionType': 'event_story',
+            'releaseConditionTypeId': 71,
+          },
+          {
+            'id': 43,
+            'releaseConditionType': 'action_set',
+            'releaseConditionTypeId': 102,
+          },
+        ],
+      );
+      expect(catalog.areaStories.map((place) => place.title), ['学校', '公园']);
+      final [initial, chained] = catalog.areaStories.first.chapters;
+      final [unlock, monthly] = catalog.areaStories.last.chapters;
+      expect(initial.areaDialogue!.talkId, '0002');
+      expect(initial.areaDialogue!.batch.$1, 'initial');
+      expect(chained.areaDialogue!.releaseActivity?.id, 7);
+      expect(unlock.areaDialogue!.additionActivity?.id, 7);
+      expect(monthly.areaDialogue!.talkId, 'S0001');
+      expect(monthly.areaDialogue!.batch, ('monthly:2412', '每月对话 · 2024-12'));
+      expect(monthly.areaDialogue!.additionActivity, isNull);
+    },
+  );
+
   test('round-trips a translation project snapshot', () {
     final script = ScriptDocument.fromJsonText('sample.json', '''
     {"TalkData":[{"WindowDisplayName":"一歌_01","Body":"こんにちは"}],"SpecialEffectData":[],"Snippets":[{"Action":1,"ReferenceIndex":0}]}

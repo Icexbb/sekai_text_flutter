@@ -5,6 +5,7 @@ extension _CatalogView on _DownloadPageState {
     final catalog = _catalog;
     final collections = _collections;
     final story = _selectedCollection;
+    final isArea = _category == StoryCategory.area;
     final chapters = story == null
         ? const <StoryChapter>[]
         : _chaptersFor(story);
@@ -87,7 +88,9 @@ extension _CatalogView on _DownloadPageState {
                   }),
                   decoration: InputDecoration(
                     prefixIcon: const Icon(Icons.search, size: 21),
-                    hintText: '搜索故事或章节',
+                    hintText: _category == StoryCategory.area
+                        ? '搜索地点、角色或对话编号'
+                        : '搜索故事或章节',
                     labelText: null,
                     border: const OutlineInputBorder(
                       borderSide: BorderSide.none,
@@ -216,7 +219,9 @@ extension _CatalogView on _DownloadPageState {
                             ),
                             const SizedBox(width: 8),
                             Tooltip(
-                              message: '选择故事',
+                              message: _category == StoryCategory.area
+                                  ? '选择地点'
+                                  : '选择故事',
                               child: Icon(Icons.expand_more, color: coverInk),
                             ),
                           ],
@@ -227,7 +232,14 @@ extension _CatalogView on _DownloadPageState {
                   const Divider(height: 1),
                   ChapterChecklist(
                     key: ValueKey(story?.id),
-                    chapters: chapters,
+                    chapters: isArea && _areaDescending
+                        ? chapters.reversed.toList()
+                        : chapters,
+                    descending: _areaDescending,
+                    onSort: isArea
+                        ? () =>
+                              _update(() => _areaDescending = !_areaDescending)
+                        : null,
                     selectedIds: _checkedChapterIds,
                     onToggle: (id, selected) => _update(() {
                       if (selected) {

@@ -29,7 +29,7 @@ extension _CatalogFilters on _DownloadPageState {
     final rarityValue = rarities.contains(_catalogRarityFilter)
         ? _catalogRarityFilter
         : '';
-    final actionFilterValue = actionFilters.contains(_catalogActionFilter)
+    final actionFilterValue = actionFilters.containsKey(_catalogActionFilter)
         ? _catalogActionFilter
         : '';
     final roleFilter = DropdownButtonFormField<int>(
@@ -148,21 +148,38 @@ extension _CatalogFilters on _DownloadPageState {
               if (actionFilters.isNotEmpty)
                 SizedBox(
                   width: 230,
+                  child: DropdownButtonFormField<AreaDialogueFilter>(
+                    key: ValueKey(_catalogActionMode),
+                    initialValue: _catalogActionMode,
+                    isExpanded: true,
+                    decoration: const InputDecoration(labelText: '筛选方式'),
+                    items: [
+                      for (final mode in AreaDialogueFilter.values)
+                        DropdownMenuItem(value: mode, child: Text(mode.label)),
+                    ],
+                    onChanged: (mode) =>
+                        _setCatalogFilters(actionMode: mode, actionFilter: ''),
+                  ),
+                ),
+              if (actionFilters.isNotEmpty)
+                SizedBox(
+                  width: 230,
                   child: DropdownButtonFormField<String>(
+                    key: ValueKey((_catalogActionMode, actionFilterValue)),
                     initialValue: actionFilterValue,
                     isExpanded: true,
-                    decoration: const InputDecoration(labelText: '地图类型'),
+                    decoration: const InputDecoration(labelText: '筛选条件'),
                     items: [
-                      const DropdownMenuItem<String>(
-                        value: '',
-                        child: Text('全部地图对话'),
-                      ),
-                      ...actionFilters.map(
-                        (filter) => DropdownMenuItem<String>(
-                          value: filter,
-                          child: Text(_actionFilterLabel(filter)),
+                      const DropdownMenuItem(value: '', child: Text('全部')),
+                      for (final entry in actionFilters.entries)
+                        DropdownMenuItem(
+                          value: entry.key,
+                          child: Text(
+                            entry.value,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
-                      ),
                     ],
                     onChanged: (value) =>
                         _setCatalogFilters(actionFilter: value ?? ''),
@@ -192,11 +209,4 @@ extension _CatalogFilters on _DownloadPageState {
       ),
     );
   }
-
-  String _actionFilterLabel(String value) => switch (value) {
-    'initial' => '初始地图对话',
-    'upgrade' => '后续年级地图对话',
-    'additional' => '追加地图对话',
-    _ => value,
-  };
 }

@@ -10,14 +10,20 @@ extension _CatalogPreviews on _DownloadPageState {
     final details = <String>[
       if (chapter.scenarioId.isNotEmpty) '场景 ${chapter.scenarioId}',
       if (chapter.assetName.isNotEmpty) '资源包 ${chapter.assetName}',
-      if (chapter.actionSetType.isNotEmpty) '类型 ${chapter.actionSetType}',
+      if (chapter.areaDialogue case final dialogue?) ...[
+        if (dialogue.talkId case final id?) '对话编号 $id',
+        'ActionSet ID ${dialogue.actionId}',
+        AreaDialogueFilter.type.option(chapter).$2,
+        dialogue.batch.$2,
+        if (dialogue.releaseActivity case final activity?)
+          '解锁：${activity.label}',
+        if (dialogue.additionActivity case final activity?)
+          '追加（推断）：${activity.label}',
+        if (chapter.archivePublishedAt > 0)
+          '归档：${AreaDialogueFilter.archive.option(chapter).$2}',
+      ],
       if (chapter.scriptId.isNotEmpty) '脚本 ${chapter.scriptId}',
       if (chapter.isNextGrade) '后续年级',
-      if (_category == StoryCategory.area &&
-          chapter.isBaseArea &&
-          !chapter.isNextGrade)
-        '初始地图',
-      if (_category == StoryCategory.area && !chapter.isBaseArea) '追加地图',
       if (chapter.releaseConditionId > 0) '解锁条件 ${chapter.releaseConditionId}',
       if (chapter.voiceId.isNotEmpty) '语音 ${chapter.voiceId}',
     ];
@@ -155,6 +161,12 @@ extension _CatalogPreviews on _DownloadPageState {
             }
             if (rarity.isNotEmpty && item.cardRarity != rarity) continue;
             if (!item.catalogLabel.toLowerCase().contains(query) &&
+                !(category == StoryCategory.area &&
+                    item.chapters.any(
+                      (chapter) =>
+                          _catalogChapterMatches(chapter) &&
+                          _chapterSearchMatches(chapter, query),
+                    )) &&
                 !(characters &&
                     cardRarityLabel(item.cardRarity)
                         .toLowerCase()
@@ -184,6 +196,7 @@ extension _CatalogPreviews on _DownloadPageState {
                               labelText: switch (category) {
                                 StoryCategory.event => '搜索活动',
                                 StoryCategory.special => '搜索特殊剧情',
+                                StoryCategory.area => '搜索地点或对话',
                                 _ => '搜索故事',
                               },
                               prefixIcon: const Icon(Icons.search),
@@ -322,6 +335,9 @@ extension _CatalogPreviews on _DownloadPageState {
                                   item.displayTitle,
                                   locale: const Locale('ja'),
                                 ),
+                                subtitle: category == StoryCategory.area
+                                    ? Text('${_chaptersFor(item).length} 条对话')
+                                    : null,
                                 selected: identical(item, selected),
                                 trailing: identical(item, selected)
                                     ? const Icon(Icons.check)

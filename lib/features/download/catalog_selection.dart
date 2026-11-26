@@ -17,6 +17,11 @@ extension _CatalogSelection on _DownloadPageState {
 
   List<StoryCollection> get _collections {
     final collections = _catalogCollections;
+    if (_category == StoryCategory.area) {
+      return collections
+          .where((place) => _chaptersFor(place).isNotEmpty)
+          .toList();
+    }
     return collections
         .where((collection) => _eventTypeMatches(collection))
         .where(_catalogSearchMatchesCollection)
@@ -35,7 +40,7 @@ extension _CatalogSelection on _DownloadPageState {
           (chapter) =>
               query.isEmpty ||
               collectionMatches ||
-              chapter.title.toLowerCase().contains(query),
+              _chapterSearchMatches(chapter, query),
         )
         .toList();
   }
@@ -45,8 +50,23 @@ extension _CatalogSelection on _DownloadPageState {
     if (query.isEmpty) return true;
     return collection.catalogLabel.toLowerCase().contains(query) ||
         collection.chapters.any(
-          (chapter) => chapter.title.toLowerCase().contains(query),
+          (chapter) => _chapterSearchMatches(chapter, query),
         );
+  }
+
+  bool _chapterSearchMatches(StoryChapter chapter, String query) {
+    final dialogue = chapter.areaDialogue;
+    return chapter.title.toLowerCase().contains(query) ||
+        (dialogue != null &&
+            [
+              dialogue.talkId ?? '',
+              '${dialogue.actionId}',
+              chapter.scenarioId,
+              for (final id in chapter.characterIds)
+                StoryCatalog.characterLabel(id),
+              for (final mode in AreaDialogueFilter.values)
+                mode.option(chapter).$2,
+            ].any((value) => value.toLowerCase().contains(query)));
   }
 
   bool _eventTypeMatches(StoryCollection collection) =>
@@ -66,13 +86,8 @@ extension _CatalogSelection on _DownloadPageState {
       return false;
     }
     if (_category == StoryCategory.area && _catalogActionFilter.isNotEmpty) {
-      final matches = switch (_catalogActionFilter) {
-        'initial' => chapter.isBaseArea && !chapter.isNextGrade,
-        'upgrade' => chapter.isBaseArea && chapter.isNextGrade,
-        'additional' => !chapter.isBaseArea,
-        _ => true,
-      };
-      if (!matches) return false;
+      return chapter.areaDialogue != null &&
+          _catalogActionMode.option(chapter).$1 == _catalogActionFilter;
     }
     return true;
   }
@@ -116,14 +131,15 @@ extension _CatalogSelection on _DownloadPageState {
     return rarities.toList()..sort();
   }
 
-  List<String> get _catalogActionFilters =>
-      _category == StoryCategory.area &&
-          (_catalog?.forCategory(StoryCategory.area) ??
-                  const <StoryCollection>[])
-              .expand((collection) => collection.chapters)
-              .isNotEmpty
-      ? const ['initial', 'upgrade', 'additional']
-      : const [];
+  Map<String, String> get _catalogActionFilters => {
+    if (_category == StoryCategory.area)
+      for (final collection in _catalogCollections)
+        for (final chapter in collection.chapters)
+          if (chapter.areaDialogue != null)
+            _catalogActionMode.option(chapter).$1: _catalogActionMode
+                .option(chapter)
+                .$2,
+  };
 
   String _eventTypeLabel(String value) => switch (value) {
     'marathon' => '马拉松活动',
@@ -160,6 +176,7 @@ extension _CatalogSelection on _DownloadPageState {
     int? area,
     String? rarity,
     String? actionFilter,
+    AreaDialogueFilter? actionMode,
     bool? greetByTime,
   }) {
     _update(() {
@@ -167,6 +184,7 @@ extension _CatalogSelection on _DownloadPageState {
       if (eventType != null) _catalogEventTypeFilter = eventType;
       if (area != null) _catalogAreaFilter = area;
       if (rarity != null) _catalogRarityFilter = rarity;
+      if (actionMode != null) _catalogActionMode = actionMode;
       if (actionFilter != null) _catalogActionFilter = actionFilter;
       if (greetByTime != null) _catalogGreetByTime = greetByTime;
       _resetCatalogSelection();
@@ -224,6 +242,7 @@ extension _CatalogSelection on _DownloadPageState {
       _catalogEventTypeFilter = '';
       _catalogAreaFilter = 0;
       _catalogRarityFilter = '';
+      _catalogActionMode = AreaDialogueFilter.type;
       _catalogActionFilter = '';
       _catalogGreetByTime = false;
       _selectCollection(_collections.firstOrNull, reset: true);

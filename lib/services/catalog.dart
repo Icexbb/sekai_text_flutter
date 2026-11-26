@@ -36,6 +36,18 @@ class CatalogService {
     StoryDataSource selectedSource, {
     required bool refresh,
   }) async {
+    final optionalConditions =
+        _loadSource(
+              name: 'releaseConditions.json',
+              url: selectedSource.indexUrl('releaseConditions'),
+              refresh: refresh,
+              cacheKey: selectedSource.cacheKey,
+            )
+            .then((text) {
+              final decoded = jsonDecode(text.replaceFirst('\uFEFF', ''));
+              return decoded is List ? decoded : const <dynamic>[];
+            })
+            .catchError((Object _) => const <dynamic>[]);
     final loaded = await Future.wait(
       _sourceTypes.map((type) async {
         final name = '$type.json';
@@ -64,6 +76,7 @@ class CatalogService {
       unitStories: values['unitStories.json'] ?? const [],
       specialStories: values['specialStories.json'] ?? const [],
       cards: values['cards.json'] ?? const [],
+      releaseConditions: await optionalConditions,
       actionSets: values['actionSets.json'] ?? const [],
       areas: values['areas.json'] ?? const [],
       character2ds: values['character2ds.json'] ?? const [],

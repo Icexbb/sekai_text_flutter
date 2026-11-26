@@ -69,6 +69,8 @@ class _DownloadPageState extends State<DownloadPage> {
   String _catalogEventTypeFilter = '';
   int _catalogAreaFilter = 0;
   String _catalogRarityFilter = '';
+  bool _areaDescending = false;
+  AreaDialogueFilter _catalogActionMode = AreaDialogueFilter.type;
   String _catalogActionFilter = '';
   bool _catalogGreetByTime = false;
   String _catalogSearch = '';

@@ -9,9 +9,13 @@ class ChapterChecklist extends StatefulWidget {
     required this.onToggle,
     required this.onToggleAll,
     required this.onDetails,
+    this.onSort,
+    this.descending = false,
     super.key,
   });
 
+  final VoidCallback? onSort;
+  final bool descending;
   final List<StoryChapter> chapters;
   final Set<String> selectedIds;
   final void Function(String id, bool selected) onToggle;
@@ -37,6 +41,7 @@ class _ChapterChecklistState extends State<ChapterChecklist> {
     final count = chapters
         .where((chapter) => widget.selectedIds.contains(chapter.id))
         .length;
+    final dialogues = widget.onSort != null;
     final allSelected = chapters.isNotEmpty && count == chapters.length;
     return Column(
       children: [
@@ -46,10 +51,20 @@ class _ChapterChecklistState extends State<ChapterChecklist> {
             children: [
               Expanded(
                 child: Text(
-                  '章节  $count/${chapters.length}',
+                  '${dialogues ? '对话' : '章节'}  $count/${chapters.length}',
                   style: Theme.of(context).textTheme.titleSmall,
                 ),
               ),
+              if (widget.onSort != null)
+                IconButton(
+                  tooltip: widget.descending ? '切换为编号升序' : '切换为编号降序',
+                  onPressed: widget.onSort,
+                  icon: Icon(
+                    widget.descending
+                        ? Icons.arrow_downward
+                        : Icons.arrow_upward,
+                  ),
+                ),
               if (chapters.isNotEmpty)
                 TextButton(
                   onPressed: () => widget.onToggleAll(!allSelected),
@@ -99,6 +114,19 @@ class _ChapterChecklistState extends State<ChapterChecklist> {
                               locale: const Locale('ja'),
                               style: Theme.of(context).textTheme.bodyMedium,
                             ),
+                            subtitle: chapter.areaDialogue == null
+                                ? null
+                                : Text(
+                                    [
+                                      if (chapter.areaDialogue!.talkId
+                                          case final id?)
+                                        '#$id',
+                                      AreaDialogueFilter.type
+                                          .option(chapter)
+                                          .$2,
+                                      chapter.areaDialogue!.batch.$2,
+                                    ].join(' · '),
+                                  ),
                             value: selected,
                             selected: selected,
                             onChanged: (value) =>
@@ -106,7 +134,7 @@ class _ChapterChecklistState extends State<ChapterChecklist> {
                           ),
                         ),
                         IconButton(
-                          tooltip: '章节信息',
+                          tooltip: dialogues ? '对话信息' : '章节信息',
                           icon: const Icon(Icons.info_outline, size: 20),
                           onPressed: () => widget.onDetails(chapter),
                         ),

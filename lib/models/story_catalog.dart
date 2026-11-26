@@ -18,6 +18,7 @@ class StoryChapter {
     this.isBaseArea = false,
     this.archivePublishedAt = 0,
     this.releaseConditionId = 0,
+    this.areaDialogue,
     this.generatedContent,
     this.voiceId = '',
   });
@@ -38,6 +39,7 @@ class StoryChapter {
   final bool isBaseArea;
   final int archivePublishedAt;
   final int releaseConditionId;
+  final AreaDialogue? areaDialogue;
   final String? generatedContent;
   final String voiceId;
 }
@@ -176,6 +178,7 @@ class StoryCatalog {
     required List<dynamic> specialStories,
     List<dynamic> cards = const [],
     List<dynamic> actionSets = const [],
+    List<dynamic> releaseConditions = const [],
     List<dynamic> areas = const [],
     List<dynamic> character2ds = const [],
     List<dynamic> cardEpisodes = const [],
@@ -420,11 +423,18 @@ class StoryCatalog {
             _intValue(character2d['characterId']) > 0)
           _intValue(character2d['id']): _intValue(character2d['characterId']),
     };
+    final actions = _mapList(actionSets);
+    final areaMetadata = AreaDialogue._read(
+      actions,
+      releaseConditions,
+      eventStories,
+      events,
+    );
     final areaChapters = <StoryChapter>[];
-    for (final action in _mapList(actionSets)) {
+    for (final action in actions) {
       final scenarioId = '${action['scenarioId'] ?? ''}';
       final actionId = _intValue(action['id']);
-      if (scenarioId.isEmpty || actionId <= 0) continue;
+      if (scenarioId.isEmpty || scenarioId == 'none' || actionId <= 0) continue;
       final areaId = _intValue(action['areaId']);
       if (areas.isNotEmpty && !areaNames.containsKey(areaId)) continue;
       final group = actionId ~/ 100;
@@ -469,10 +479,16 @@ class StoryCatalog {
           isBaseArea: baseAreaIds.contains(areaId),
           archivePublishedAt: _intValue(action['archivePublishedAt']),
           releaseConditionId: _intValue(action['releaseConditionId']),
+          areaDialogue: areaMetadata[actionId],
         ),
       );
     }
     areaChapters.sort((a, b) => _numericId(a.id).compareTo(_numericId(b.id)));
+
+    final areaGroups = <int, List<StoryChapter>>{};
+    for (final chapter in areaChapters) {
+      (areaGroups[chapter.areaId] ??= []).add(chapter);
+    }
 
     final greetingsByCharacter = <int, List<StoryChapter>>{};
     final greetingsByTime = <String, _GreetBucket>{};
@@ -574,16 +590,15 @@ class StoryCatalog {
       mainStories: main,
       eventStories: activity,
       characterStories: characterStories,
-      areaStories: areaChapters.isEmpty
-          ? const []
-          : [
-              StoryCollection(
-                id: 'area:all',
-                title: '地图对话',
-                category: StoryCategory.area,
-                chapters: areaChapters,
-              ),
-            ],
+      areaStories: [
+        for (final id in areaGroups.keys.toList()..sort())
+          StoryCollection(
+            id: 'area:$id',
+            title: areaGroups[id]!.first.areaName,
+            category: StoryCategory.area,
+            chapters: areaGroups[id]!,
+          ),
+      ],
       greetStories: greetStories,
       greetTimeStories: greetTimeCollections,
       specialStories: specialCollections,
