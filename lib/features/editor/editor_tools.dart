@@ -124,6 +124,8 @@ extension _EditorTools on _EditorPageState {
       context,
       title: '编辑工具',
       actions: [
+        (Icons.file_open_outlined, '导入', _showImportActions),
+        (Icons.ios_share, '导出译文', () => _export()),
         (Icons.share_outlined, '分享译文', () => _export(share: true)),
         (Icons.fact_check_outlined, '检查问题', _showIssues),
         (Icons.description_outlined, '导出问题报告', _exportIssueReport),

@@ -82,7 +82,9 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.byTooltip('导出译文'));
+    await tester.tap(find.byTooltip('编辑工具'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('导出译文'));
     await tester.pumpAndSettle();
     expect(find.text('TXT v2（推荐）'), findsOneWidget);
     expect(find.text(r'旧 TXT（保留 \N）'), findsOneWidget);
@@ -126,6 +128,18 @@ void main() {
     expect(find.text('已翻译原文'), findsOneWidget);
     expect(find.byType(ReorderableListView), findsNothing);
     expect(find.byIcon(Icons.drag_handle), findsNothing);
+    final search = find.widgetWithText(TextField, '搜索角色或文本');
+    expect(search, findsOneWidget);
+    expect(find.text('搜索'), findsNothing);
+    await tester.enterText(search, '咲希');
+    await tester.pump();
+    expect(find.text('待翻译原文'), findsNothing);
+    expect(find.text('已翻译原文'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('清除搜索关键词'));
+    await tester.pump();
+    expect(search, findsOneWidget);
+    expect(find.text('待翻译原文'), findsOneWidget);
     await _filterUntranslated(tester);
 
     expect(find.text('待翻译原文'), findsOneWidget);
@@ -240,7 +254,7 @@ void main() {
     await tester.pump();
     tester.view.viewInsets = const FakeViewPadding(bottom: 315);
     await tester.pump();
-    expect(find.byTooltip('导出译文'), findsNothing);
+    expect(find.byTooltip('编辑工具'), findsNothing);
     await tester.enterText(field, '正在输入');
     await tester.pump();
     expect(field, findsOneWidget);

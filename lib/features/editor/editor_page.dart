@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 
 import '../../models.dart';
 import '../../services.dart';
-import '../../shared/widgets/workspace_action.dart';
 import '../../shared/widgets/workspace_sheet.dart';
 import 'editor_history.dart';
 import 'widgets/editor_line_card.dart';
@@ -51,7 +50,6 @@ class EditorPage extends StatefulWidget {
 class _EditorPageState extends State<EditorPage> {
   final _searchController = TextEditingController();
   final _searchFocus = FocusNode();
-  bool _searchOpen = false;
   final _scrollController = ScrollController();
   _EditorMode _editorMode = _EditorMode.translate;
   String _search = '';
@@ -107,7 +105,6 @@ class _EditorPageState extends State<EditorPage> {
       unawaited(VoicePlaybackService.stop());
       _searchController.clear();
       _search = '';
-      _searchOpen = false;
       _onlyDiff = false;
       _onlyProblems = false;
       _onlyUntranslated = false;
@@ -226,7 +223,6 @@ class _EditorPageState extends State<EditorPage> {
     }
 
     final keyboardOpen = widget.keyboardOpen;
-    final scheme = Theme.of(context).colorScheme;
     final filterCount = [
       _onlyDiff,
       _onlyProblems,
@@ -234,6 +230,8 @@ class _EditorPageState extends State<EditorPage> {
       _sceneOnly,
       _speakerFilter != null,
     ].where((enabled) => enabled).length;
+    final filtersActive =
+        filterCount > 0 || _editorMode != _EditorMode.translate;
     return Column(
       children: [
         if (!keyboardOpen)
@@ -280,31 +278,48 @@ class _EditorPageState extends State<EditorPage> {
               ),
             ),
           ),
-        if (_searchOpen && (!keyboardOpen || _searchFocus.hasFocus))
+        if (!keyboardOpen || _searchFocus.hasFocus)
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-            child: TextField(
-              controller: _searchController,
-              focusNode: _searchFocus,
-              textInputAction: TextInputAction.search,
-              onSubmitted: (_) => _searchFocus.unfocus(),
-              onChanged: (value) => setState(() => _search = value),
-              decoration: InputDecoration(
-                prefixIcon: const Icon(Icons.search),
-                labelText: '搜索角色或文本',
-                suffixIcon: IconButton(
-                  tooltip: '关闭搜索并清除关键词',
-                  onPressed: () {
-                    _searchFocus.unfocus();
-                    _searchController.clear();
-                    setState(() {
-                      _searchOpen = false;
-                      _search = '';
-                    });
-                  },
-                  icon: const Icon(Icons.close),
+            padding: const EdgeInsets.fromLTRB(16, 8, 12, 4),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _searchController,
+                    focusNode: _searchFocus,
+                    textInputAction: TextInputAction.search,
+                    onSubmitted: (_) => _searchFocus.unfocus(),
+                    onChanged: (value) => setState(() => _search = value),
+                    decoration: InputDecoration(
+                      prefixIcon: const Icon(Icons.search),
+                      labelText: '搜索角色或文本',
+                      suffixIcon: _search.isEmpty
+                          ? null
+                          : IconButton(
+                              tooltip: '清除搜索关键词',
+                              onPressed: () {
+                                _searchController.clear();
+                                setState(() => _search = '');
+                              },
+                              icon: const Icon(Icons.close),
+                            ),
+                    ),
+                  ),
                 ),
-              ),
+                if (!keyboardOpen) ...[
+                  const SizedBox(width: 8),
+                  IconButton.filledTonal(
+                    tooltip: '筛选与工作模式',
+                    isSelected: filtersActive,
+                    icon: const Icon(Icons.tune),
+                    selectedIcon: Badge(
+                      label: filterCount == 0 ? null : Text('$filterCount'),
+                      child: const Icon(Icons.tune),
+                    ),
+                    onPressed: () => _showEditorFilters(script),
+                  ),
+                ],
+              ],
             ),
           ),
         if (!keyboardOpen && _message != null)
@@ -342,48 +357,6 @@ class _EditorPageState extends State<EditorPage> {
           ),
         ),
         if (!keyboardOpen) const VoiceStrip(),
-        if (!keyboardOpen)
-          Material(
-            color: scheme.surfaceContainer,
-            child: Row(
-              children: [
-                WorkspaceAction(
-                  icon: Icons.search,
-                  label: '搜索',
-                  selected: _searchOpen,
-                  onPressed: () {
-                    setState(() => _searchOpen = true);
-                    WidgetsBinding.instance.addPostFrameCallback((_) {
-                      if (mounted && _searchOpen) _searchFocus.requestFocus();
-                    });
-                  },
-                ),
-                WorkspaceAction(
-                  icon: Icons.tune,
-                  label: filterCount > 0
-                      ? '筛选 · $filterCount'
-                      : _editorMode == _EditorMode.translate
-                      ? '筛选'
-                      : _editorMode.label,
-                  tooltip: '筛选与工作模式',
-                  selected:
-                      filterCount > 0 || _editorMode != _EditorMode.translate,
-                  onPressed: () => _showEditorFilters(script),
-                ),
-                WorkspaceAction(
-                  icon: Icons.file_open_outlined,
-                  label: '导入',
-                  onPressed: _busy ? null : _showImportActions,
-                ),
-                WorkspaceAction(
-                  icon: Icons.ios_share,
-                  label: '导出',
-                  tooltip: '导出译文',
-                  onPressed: _busy ? null : () => _export(),
-                ),
-              ],
-            ),
-          ),
       ],
     );
   }
