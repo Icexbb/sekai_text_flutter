@@ -18,6 +18,7 @@ extension _CatalogView on _DownloadPageState {
     final coverInk = theme.brightness == Brightness.dark
         ? const Color(0xfff0e9ff)
         : const Color(0xff30254c);
+    final showCharacterFilters = _category == StoryCategory.character;
     final canFilter =
         _catalogCharacterIds.isNotEmpty ||
         _catalogEventTypes.isNotEmpty ||
@@ -110,7 +111,7 @@ extension _CatalogView on _DownloadPageState {
                   ),
                 ),
               ),
-              if (canFilter) ...[
+              if (canFilter && !showCharacterFilters) ...[
                 const SizedBox(width: 8),
                 IconButton(
                   tooltip: _filtersExpanded ? '收起筛选' : '目录筛选',
@@ -128,7 +129,8 @@ extension _CatalogView on _DownloadPageState {
               ],
             ],
           ),
-          if (_filtersExpanded && canFilter) _buildCatalogFilters(context),
+          if (showCharacterFilters || (_filtersExpanded && canFilter))
+            _buildCatalogFilters(context),
           const SizedBox(height: 18),
           if (collections.isEmpty)
             const ListTile(title: Text('没有匹配的故事'))

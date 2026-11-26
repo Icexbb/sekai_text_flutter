@@ -14,7 +14,8 @@ extension _CatalogFilters on _DownloadPageState {
         areas.isNotEmpty ||
         rarities.isNotEmpty ||
         actionFilters.isNotEmpty;
-    if (!hasFilters) return const SizedBox.shrink();
+    final characterPage = _category == StoryCategory.character;
+    if (!hasFilters && !characterPage) return const SizedBox.shrink();
 
     final characterValue = characterIds.contains(_catalogCharacterFilter)
         ? _catalogCharacterFilter
@@ -31,6 +32,59 @@ extension _CatalogFilters on _DownloadPageState {
     final actionFilterValue = actionFilters.contains(_catalogActionFilter)
         ? _catalogActionFilter
         : '';
+    final roleFilter = DropdownButtonFormField<int>(
+      key: ValueKey(('character', characterValue)),
+      initialValue: characterValue,
+      isExpanded: true,
+      decoration: InputDecoration(labelText: characterPage ? '角色名' : '角色'),
+      items: [
+        const DropdownMenuItem(value: 0, child: Text('全部角色')),
+        for (final id in characterIds)
+          DropdownMenuItem(
+            value: id,
+            child: Text(
+              StoryCatalog.characterLabel(id),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+      ],
+      onChanged: (value) => _setCatalogFilters(character: value ?? 0),
+    );
+    final rarityFilter = DropdownButtonFormField<String>(
+      key: ValueKey(('rarity', rarityValue)),
+      initialValue: rarityValue,
+      isExpanded: true,
+      decoration: const InputDecoration(labelText: '稀有度'),
+      items: [
+        const DropdownMenuItem(value: '', child: Text('全部稀有度')),
+        for (final rarity in rarities)
+          DropdownMenuItem(value: rarity, child: Text(_rarityLabel(rarity))),
+      ],
+      onChanged: (value) => _setCatalogFilters(rarity: value ?? ''),
+    );
+    if (characterPage) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Row(
+              children: [
+                Expanded(child: roleFilter),
+                const SizedBox(width: 8),
+                Expanded(child: rarityFilter),
+              ],
+            ),
+            if (characterValue > 0 || rarityValue.isNotEmpty)
+              TextButton(
+                onPressed: () => _setCatalogFilters(character: 0, rarity: ''),
+                child: const Text('清除筛选'),
+              ),
+          ],
+        ),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.only(top: 12),
       child: Column(
@@ -43,32 +97,7 @@ extension _CatalogFilters on _DownloadPageState {
             runSpacing: 8,
             children: [
               if (characterIds.isNotEmpty)
-                SizedBox(
-                  width: 210,
-                  child: DropdownButtonFormField<int>(
-                    initialValue: characterValue,
-                    isExpanded: true,
-                    decoration: InputDecoration(
-                      labelText: _category == StoryCategory.character
-                          ? '角色名'
-                          : '角色',
-                    ),
-                    items: [
-                      const DropdownMenuItem<int>(
-                        value: 0,
-                        child: Text('全部角色'),
-                      ),
-                      ...characterIds.map(
-                        (id) => DropdownMenuItem<int>(
-                          value: id,
-                          child: Text(StoryCatalog.characterLabel(id)),
-                        ),
-                      ),
-                    ],
-                    onChanged: (value) =>
-                        _setCatalogFilters(character: value ?? 0),
-                  ),
-                ),
+                SizedBox(width: 210, child: roleFilter),
               if (eventTypes.isNotEmpty)
                 SizedBox(
                   width: 210,
@@ -138,28 +167,7 @@ extension _CatalogFilters on _DownloadPageState {
                   ),
                 ),
               if (rarities.isNotEmpty)
-                SizedBox(
-                  width: 180,
-                  child: DropdownButtonFormField<String>(
-                    initialValue: rarityValue,
-                    isExpanded: true,
-                    decoration: const InputDecoration(labelText: '稀有度'),
-                    items: [
-                      const DropdownMenuItem<String>(
-                        value: '',
-                        child: Text('全部稀有度'),
-                      ),
-                      ...rarities.map(
-                        (rarity) => DropdownMenuItem<String>(
-                          value: rarity,
-                          child: Text(_rarityLabel(rarity)),
-                        ),
-                      ),
-                    ],
-                    onChanged: (value) =>
-                        _setCatalogFilters(rarity: value ?? ''),
-                  ),
-                ),
+                SizedBox(width: 180, child: rarityFilter),
               if (_catalogCharacterFilter > 0 ||
                   _catalogEventTypeFilter.isNotEmpty ||
                   _catalogAreaFilter > 0 ||
