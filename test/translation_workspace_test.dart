@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sekai_text_flutter/features/editor/editor_page.dart'
+    show ProjectSaveState;
 import 'package:sekai_text_flutter/main.dart';
 import 'package:sekai_text_flutter/models.dart';
 
@@ -55,6 +57,36 @@ void main() {
       );
     },
   );
+
+  testWidgets('distinguishes pending, saved and failed local project writes', (
+    tester,
+  ) async {
+    final script = ScriptDocument(name: 'save.json', lines: []);
+    final state = ValueNotifier(ProjectSaveState.pending);
+    addTearDown(state.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: EditorPage(
+            script: script,
+            projectSaveState: state,
+            onRetryProjectSave: () => state.value = ProjectSaveState.pending,
+            onScriptChanged: (_) async {},
+          ),
+        ),
+      ),
+    );
+    expect(find.text(ProjectSaveState.pending.label), findsOneWidget);
+    state.value = ProjectSaveState.failed;
+    await tester.pump();
+    expect(find.text(ProjectSaveState.saved.label), findsNothing);
+    await tester.tap(find.text(ProjectSaveState.failed.label));
+    await tester.pump();
+    expect(find.text(ProjectSaveState.pending.label), findsOneWidget);
+    state.value = ProjectSaveState.saved;
+    await tester.pump();
+    expect(find.text('已保存到项目'), findsOneWidget);
+  });
 
   test('keeps an explicitly empty baseline while reading legacy snapshots', () {
     final script = ScriptDocument(name: 'legacy.json', lines: []);

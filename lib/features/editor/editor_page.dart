@@ -28,6 +28,16 @@ enum _EditorMode {
   final String label;
 }
 
+enum ProjectSaveState {
+  pending('正在保存项目…'),
+  saved('已保存到项目'),
+  failed('项目保存失败，点此重试');
+
+  const ProjectSaveState(this.label);
+
+  final String label;
+}
+
 class EditorPage extends StatefulWidget {
   const EditorPage({
     required this.script,
@@ -41,6 +51,8 @@ class EditorPage extends StatefulWidget {
     this.translationSync = defaultTranslationSync,
     this.onTranslationSyncChanged,
     this.translationWorkspace,
+    this.projectSaveState,
+    this.onRetryProjectSave,
     this.onTranslationWorkspaceChanged,
     super.key,
   });
@@ -56,6 +68,8 @@ class EditorPage extends StatefulWidget {
   final TranslationSyncOptions translationSync;
   final ValueChanged<TranslationSyncOptions>? onTranslationSyncChanged;
   final TranslationWorkspaceState? translationWorkspace;
+  final ValueListenable<ProjectSaveState>? projectSaveState;
+  final VoidCallback? onRetryProjectSave;
   final ValueChanged<TranslationWorkspaceState>? onTranslationWorkspaceChanged;
 
   @override
@@ -417,6 +431,7 @@ class _EditorPageState extends State<EditorPage> {
     }
 
     final keyboardOpen = widget.keyboardOpen;
+    final saveState = widget.projectSaveState;
     final filterCount = [
       _onlyDiff,
       _onlyProblems,
@@ -435,11 +450,35 @@ class _EditorPageState extends State<EditorPage> {
             child: Row(
               children: [
                 Expanded(
-                  child: Text(
-                    script.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleMedium,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        script.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      if (saveState != null)
+                        ValueListenableBuilder<ProjectSaveState>(
+                          valueListenable: saveState,
+                          builder: (context, state, _) {
+                            final label = Text(
+                              state.label,
+                              style: Theme.of(context).textTheme.bodySmall,
+                            );
+                            return Semantics(
+                              liveRegion: true,
+                              child: state == ProjectSaveState.failed
+                                  ? InkWell(
+                                      onTap: widget.onRetryProjectSave,
+                                      child: label,
+                                    )
+                                  : label,
+                            );
+                          },
+                        ),
+                    ],
                   ),
                 ),
                 IconButton(

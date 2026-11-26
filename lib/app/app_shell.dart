@@ -46,7 +46,10 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   var _homeRevision = 0;
   var _translationLoadRevision = 0;
   Timer? _saveTimer;
-  late final ProjectSaveQueue _saveQueue = ProjectSaveQueue(_saveProject);
+  final _projectSaveState = ValueNotifier(ProjectSaveState.saved);
+  late final ProjectSaveQueue _saveQueue = ProjectSaveQueue(
+    ProjectService.save,
+  );
   Future<void> _incomingFileQueue = Future<void>.value();
 
   @override
@@ -72,6 +75,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     _saveTimer?.cancel();
     unawaited(_flushPendingSave());
+    _projectSaveState.dispose();
     super.dispose();
   }
 
@@ -85,6 +89,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       _selectedIndex = 2;
       _homeRevision++;
     });
+    _projectSaveState.value = ProjectSaveState.pending;
     unawaited(_queueProjectSave(project));
   }
 
@@ -278,6 +283,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       _script = project.script;
       _selectedIndex = 2;
     });
+    _projectSaveState.value = ProjectSaveState.saved;
   }
 
   void _onEdited(ScriptDocument script) {
@@ -286,11 +292,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     final updated = project.withScript(script);
     _project = updated;
     _script = script;
-    _saveTimer?.cancel();
-    _saveTimer = Timer(
-      const Duration(milliseconds: 600),
-      () => unawaited(_saveEditedProject(updated)),
-    );
+    _scheduleProjectSave(updated);
   }
 
   void _onTranslationSyncChanged(TranslationSyncOptions options) {
@@ -315,11 +317,27 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     if (project == null || (project.scrollOffset - offset).abs() < 1) return;
     final updated = project.withScrollOffset(offset);
     _project = updated;
+    _scheduleProjectSave(updated);
+  }
+
+  void _scheduleProjectSave(ProjectSnapshot project) {
+    scheduleMicrotask(() {
+      if (mounted && identical(_project, project)) {
+        _projectSaveState.value = ProjectSaveState.pending;
+      }
+    });
     _saveTimer?.cancel();
     _saveTimer = Timer(
       const Duration(milliseconds: 600),
-      () => unawaited(_saveEditedProject(updated)),
+      () => unawaited(_saveEditedProject(project)),
     );
+  }
+
+  void _retryProjectSave() {
+    final project = _project;
+    if (project == null) return;
+    _projectSaveState.value = ProjectSaveState.pending;
+    unawaited(_flushPendingSave());
   }
 
   Future<void> _saveEditedProject(ProjectSnapshot project) async {
@@ -336,16 +354,20 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     if (mounted) setState(() => _homeRevision++);
   }
 
-  Future<void> _queueProjectSave(ProjectSnapshot project) {
-    return _saveQueue.enqueue(project);
-  }
-
-  Future<void> _saveProject(ProjectSnapshot project) async {
+  Future<bool> _queueProjectSave(ProjectSnapshot project) async {
+    var saved = false;
     try {
-      await ProjectService.save(project);
+      await _saveQueue.enqueue(project);
+      saved = true;
     } catch (_) {
-      // The editor remains usable if storage is temporarily unavailable.
+      // Keep current edits available so an unsuccessful save can be retried.
     }
+    if (mounted && identical(_project, project)) {
+      _projectSaveState.value = saved
+          ? ProjectSaveState.saved
+          : ProjectSaveState.failed;
+    }
+    return saved;
   }
 
   Future<void> _deleteProject(ProjectSnapshot project) async {
@@ -399,8 +421,11 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       if (!mounted || confirmed != true) return;
     }
     await _persistCurrentProjectBeforeSwitch();
-    await _queueProjectSave(project);
+    if (!await _queueProjectSave(project)) {
+      throw const FileSystemException('无法写入导入的项目');
+    }
     if (!mounted) return;
+    _projectSaveState.value = ProjectSaveState.saved;
     setState(() {
       _project = project;
       _script = project.script;
@@ -476,6 +501,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         translationSync: _project?.translationSync ?? defaultTranslationSync,
         onTranslationSyncChanged: _onTranslationSyncChanged,
         translationWorkspace: _project?.translationWorkspace,
+        projectSaveState: _projectSaveState,
+        onRetryProjectSave: _retryProjectSave,
         onTranslationWorkspaceChanged: _onTranslationWorkspaceChanged,
         enableFileDrop: _selectedIndex == 2,
         script: _script,
