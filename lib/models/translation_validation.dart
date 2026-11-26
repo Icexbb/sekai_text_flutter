@@ -22,7 +22,10 @@ double longestTranslationLine(StoryLine line) =>
         .fold(0, (longest, weight) => weight > longest ? weight : longest) /
     6;
 
-LineCheck validateLine(StoryLine line) {
+LineCheck validateLine(
+  StoryLine line, {
+  TranslationRules rules = const TranslationRules(),
+}) {
   final messages = <String>[];
   const normalEnd = '、，。？！~♪☆.—…';
   const unusualEnd = '）」』”';
@@ -36,6 +39,18 @@ LineCheck validateLine(StoryLine line) {
   if (StoryLine.textLineCount(line.reference) > line.translationLineLimit) {
     messages.add('校对参考超过 ${line.translationLineLimit} 行');
   }
+  for (final rule in rules.entries) {
+    if (rule.kind != TranslationRuleKind.check) continue;
+    if (rule.wholeText) {
+      if (rule.expression.hasMatch(line.translation)) messages.add(rule.value);
+    } else {
+      for (final (index, text) in parts.indexed) {
+        if (rule.expression.hasMatch(text.trim())) {
+          messages.add('第 ${index + 1} 行：${rule.value}');
+        }
+      }
+    }
+  }
   for (var index = 0; index < parts.length; index++) {
     final text = parts[index].trim();
     if (text.isEmpty) {
@@ -44,7 +59,7 @@ LineCheck validateLine(StoryLine line) {
       }
       continue;
     }
-    if (!line.isDialogue) continue;
+    if (!line.isDialogue || !rules.defaultChecks) continue;
     if (text.contains('...')) {
       messages.add('第 ${index + 1} 行建议使用中文省略号“……”');
     }

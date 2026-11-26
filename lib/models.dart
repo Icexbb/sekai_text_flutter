@@ -11,3 +11,4 @@ part 'models/area_dialogue_range.dart';
 part 'models/project_snapshot.dart';
 part 'models/translation_document.dart';
 part 'models/translation_validation.dart';
+part 'models/translation_rules.dart';

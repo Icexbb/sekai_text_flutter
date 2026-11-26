@@ -29,7 +29,8 @@ extension _EditorNavigation on _EditorPageState {
     for (var step = 1; step <= lines.length; step++) {
       final candidate = lines[(start + step) % lines.length];
       final matches = warning
-          ? !validateLine(candidate).isValid || _needsReview(candidate)
+          ? !validateLine(candidate, rules: _translationRules).isValid ||
+                _needsReview(candidate)
           : candidate.isUntranslated;
       if (!matches) continue;
       unawaited(_revealLine(script, candidate));

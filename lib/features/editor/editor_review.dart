@@ -139,7 +139,7 @@ extension _EditorReview on _EditorPageState {
     final script = widget.script;
     if (script == null) return;
     _recordHistory();
-    final count = script.normalizeTranslations();
+    final count = script.normalizeTranslations(rules: _translationRules);
     widget.onEdited?.call(script);
     _update(() => _message = count == 0 ? '没有需要规范的对白标点' : '已规范 $count 行对白');
   }
@@ -152,7 +152,7 @@ extension _EditorReview on _EditorPageState {
     if (script == null) return;
     final issues = <MapEntry<StoryLine, List<String>>>[];
     for (final line in script.lines) {
-      final check = validateLine(line);
+      final check = validateLine(line, rules: _translationRules);
       final messages = [
         ...check.messages,
         if (line.mismatch) '角色/顺序不一致',
@@ -225,7 +225,9 @@ extension _EditorReview on _EditorPageState {
               .contains(query);
       final differs = !_onlyDiff || _needsReview(line);
       final problem =
-          !_onlyProblems || !validateLine(line).isValid || _needsReview(line);
+          !_onlyProblems ||
+          !validateLine(line, rules: _translationRules).isValid ||
+          _needsReview(line);
       final untranslated = !_onlyUntranslated || line.isUntranslated;
       final scene = !_sceneOnly || !line.isDialogue;
       final flashback =

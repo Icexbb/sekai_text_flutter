@@ -133,20 +133,38 @@ class ScriptDocument {
     return count;
   }
 
-  int normalizeTranslations() {
+  int normalizeTranslations({
+    TranslationRules rules = const TranslationRules(),
+  }) {
     var count = 0;
     for (final line in lines) {
-      if (!normalizeTranslation(line)) continue;
+      if (!normalizeTranslation(line, rules: rules)) continue;
       count++;
     }
     return count;
   }
 
-  static bool normalizeTranslation(StoryLine line) {
-    if (!line.isDialogue || line.bodyState != TranslationBodyState.translated) {
+  static bool normalizeTranslation(
+    StoryLine line, {
+    TranslationRules rules = const TranslationRules(),
+  }) {
+    if (line.bodyState != TranslationBodyState.translated) {
       return false;
     }
-    final normalized = _normalizeTranslationPart(line.translation);
+    var normalized = line.isDialogue && rules.defaultReplacements
+        ? _normalizeTranslationPart(line.translation)
+        : line.translation;
+    for (final rule in rules.entries) {
+      if (rule.kind != TranslationRuleKind.replace) continue;
+      normalized = rule.wholeText
+          ? rule.replace(normalized)
+          : normalized.split(StoryLine._lineBreak).map(rule.replace).join('\n');
+    }
+    if (StoryLine.textLineCount(normalized) > line.translationLineLimit &&
+        StoryLine.textLineCount(normalized) >
+            StoryLine.textLineCount(line.translation)) {
+      return false;
+    }
     if (normalized == line.translation) return false;
     line.translation = normalized;
     line.proofread = false;

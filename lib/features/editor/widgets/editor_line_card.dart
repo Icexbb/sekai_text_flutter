@@ -85,6 +85,7 @@ class EditorLineCard extends StatefulWidget {
     required this.highlightReference,
     required this.highlightModified,
     required this.autoNormalize,
+    required this.rules,
     this.loadedTranslation,
     this.loadedSpeaker,
     required this.character,
@@ -110,6 +111,7 @@ class EditorLineCard extends StatefulWidget {
   final bool highlightReference;
   final bool highlightModified;
   final bool autoNormalize;
+  final TranslationRules rules;
   final String? loadedTranslation;
   final String? loadedSpeaker;
   final CharacterProfile? character;
@@ -159,7 +161,7 @@ class _EditorLineCardState extends State<EditorLineCard> {
     if (_lineLimitRejected) setState(() => _lineLimitRejected = false);
     if (edited &&
         widget.autoNormalize &&
-        ScriptDocument.normalizeTranslation(widget.line)) {
+        ScriptDocument.normalizeTranslation(widget.line, rules: widget.rules)) {
       widget.onChanged();
     }
   }
@@ -206,7 +208,7 @@ class _EditorLineCardState extends State<EditorLineCard> {
     final onMoveDown = widget.onMoveDown;
     final onPlayVoice = widget.onPlayVoice;
     final onEditStart = widget.onEditStart;
-    final check = validateLine(line);
+    final check = validateLine(line, rules: widget.rules);
     final longest = longestTranslationLine(line)
         .toStringAsFixed(2)
         .replaceFirst(RegExp(r'\.?0+$'), '');

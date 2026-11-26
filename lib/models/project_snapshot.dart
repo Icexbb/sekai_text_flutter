@@ -22,6 +22,7 @@ class TranslationWorkspaceState {
     this.exportFormat = TranslationExportFormat.v2,
     this.showReference = true,
     this.autoNormalize = true,
+    this.rules = const TranslationRules(),
     this.highlightReference = true,
     this.highlightModified = true,
     Map<String, LoadedTranslation> loaded = const {},
@@ -31,6 +32,7 @@ class TranslationWorkspaceState {
   final TranslationExportFormat exportFormat;
   final bool showReference;
   final bool autoNormalize;
+  final TranslationRules rules;
   final bool highlightReference;
   final bool highlightModified;
   final Map<String, LoadedTranslation> loaded;
@@ -40,6 +42,7 @@ class TranslationWorkspaceState {
     'exportFormat': exportFormat.name,
     'showReference': showReference,
     'autoNormalize': autoNormalize,
+    'translationRules': rules.toJson(),
     'highlightReference': highlightReference,
     'highlightModified': highlightModified,
     'loaded': {
@@ -59,6 +62,7 @@ class TranslationWorkspaceState {
           TranslationExportFormat.v2,
       showReference: json['showReference'] != false,
       autoNormalize: json['autoNormalize'] != false,
+      rules: TranslationRules.fromJson(json['translationRules']),
       highlightReference: json['highlightReference'] != false,
       highlightModified: json['highlightModified'] != false,
       loaded: {

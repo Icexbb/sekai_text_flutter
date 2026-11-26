@@ -223,6 +223,7 @@ extension _EditorTools on _EditorPageState {
         (Icons.file_open_outlined, '导入', _showImportActions),
         (Icons.visibility_outlined, '显示与比较', _showComparisonOptions),
         (Icons.fact_check_outlined, '检查问题', _showIssues),
+        (Icons.rule, '检查与替换规则', _showTranslationRules),
         (Icons.bar_chart, '角色统计', () => _showSpeakerStats(script)),
         (Icons.find_replace, '批量替换译文', _showReplaceDialog),
         (Icons.language, '填充原文', _fillSourceTranslations),

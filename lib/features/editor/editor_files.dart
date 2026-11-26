@@ -137,7 +137,11 @@ extension _EditorFiles on _EditorPageState {
         )
         .length;
     final problems = script.lines
-        .where((line) => !validateLine(line).isValid || _needsReview(line))
+        .where(
+          (line) =>
+              !validateLine(line, rules: _translationRules).isValid ||
+              _needsReview(line),
+        )
         .length;
     final extras =
         script.translationExtras.length + script.referenceExtras.length;
@@ -251,7 +255,7 @@ extension _EditorFiles on _EditorPageState {
       return;
     }
     final issues = script.lines.where((line) {
-      return !validateLine(line).isValid ||
+      return !validateLine(line, rules: _translationRules).isValid ||
           line.mismatch ||
           line.hasReferenceDifference;
     }).toList();
@@ -263,7 +267,7 @@ extension _EditorFiles on _EditorPageState {
       ..writeln('当前译文多出：${script.translationExtras.length} 行')
       ..writeln();
     for (final line in issues) {
-      final check = validateLine(line);
+      final check = validateLine(line, rules: _translationRules);
       buffer
         ..writeln('第 ${line.sourceIndex + 1} 行 · ${line.label}')
         ..writeln('原文：${line.sourceText.replaceAll('\n', r'\N')}')
