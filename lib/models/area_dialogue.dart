@@ -194,10 +194,10 @@ enum AreaDialogueFilter {
       batch => dialogue.batch,
       release => _activity(dialogue.releaseActivity, '无活动关联／未归类'),
       addition => _activity(dialogue.additionActivity, '初始／特殊批次／未归类'),
-      archive => (
-        _archiveDate(chapter.archivePublishedAt),
-        _archiveDate(chapter.archivePublishedAt),
-      ),
+      archive => switch (archiveDay(chapter.archivePublishedAt)?.year) {
+        final int year => ('$year', '$year 年'),
+        null => ('unknown', '年份未知'),
+      },
     };
   }
 
@@ -216,6 +216,6 @@ enum AreaDialogueFilter {
     ).add(const Duration(hours: 9));
   }
 
-  static String _archiveDate(int value) =>
+  static String archiveDate(int value) =>
       archiveDay(value)?.toIso8601String().substring(0, 10) ?? '未设置归档日期';
 }

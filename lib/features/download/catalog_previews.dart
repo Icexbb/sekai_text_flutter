@@ -20,7 +20,7 @@ extension _CatalogPreviews on _DownloadPageState {
         if (dialogue.additionActivity case final activity?)
           '追加（推断）：${activity.label}',
         if (chapter.archivePublishedAt > 0)
-          '归档：${AreaDialogueFilter.archive.option(chapter).$2}',
+          '归档：${AreaDialogueFilter.archiveDate(chapter.archivePublishedAt)}',
       ],
       if (chapter.scriptId.isNotEmpty) '脚本 ${chapter.scriptId}',
       if (chapter.isNextGrade) '后续年级',

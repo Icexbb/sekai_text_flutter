@@ -130,15 +130,25 @@ extension _CatalogSelection on _DownloadPageState {
     return rarities.toList()..sort();
   }
 
-  Map<String, String> get _catalogActionFilters => {
-    if (_category == StoryCategory.area)
-      for (final collection in _catalogCollections)
-        for (final chapter in collection.chapters)
-          if (chapter.areaDialogue != null)
-            _catalogActionMode.option(chapter).$1: _catalogActionMode
-                .option(chapter)
-                .$2,
-  };
+  Map<String, String> get _catalogActionFilters {
+    if (_category != StoryCategory.area) return const {};
+    final options = <String, String>{};
+    for (final collection in _catalogCollections) {
+      for (final chapter in collection.chapters) {
+        if (chapter.areaDialogue == null) continue;
+        final (key, label) = _catalogActionMode.option(chapter);
+        options[key] = label;
+      }
+    }
+    if (_catalogActionMode != AreaDialogueFilter.archive) return options;
+    final unknown = options.remove('unknown');
+    final years = options.keys.toList()
+      ..sort((a, b) => int.parse(b).compareTo(int.parse(a)));
+    return {
+      for (final year in years) year: options[year]!,
+      'unknown': ?unknown,
+    };
+  }
 
   String _eventTypeLabel(String value) => switch (value) {
     'marathon' => '马拉松活动',
