@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+const workbenchFontFamily = 'Noto Sans CJK';
+
 ThemeData workbenchTheme(Brightness brightness) {
   final dark = brightness == Brightness.dark;
   final scheme =
@@ -31,7 +33,12 @@ ThemeData workbenchTheme(Brightness brightness) {
             ? const Color(0xff355067)
             : const Color(0xffc6d6e4),
       );
-  final base = ThemeData(colorScheme: scheme, useMaterial3: true);
+  final base = ThemeData(
+    colorScheme: scheme,
+    useMaterial3: true,
+    fontFamily: workbenchFontFamily,
+  );
+  final text = _withUniformTracking(base.textTheme);
   final border = OutlineInputBorder(
     borderRadius: BorderRadius.circular(10),
     borderSide: BorderSide(color: scheme.outlineVariant),
@@ -40,19 +47,18 @@ ThemeData workbenchTheme(Brightness brightness) {
   return base.copyWith(
     scaffoldBackgroundColor: scheme.surface,
     dividerColor: scheme.outlineVariant,
-    textTheme: base.textTheme.copyWith(
-      headlineMedium: base.textTheme.headlineMedium?.copyWith(
+    primaryTextTheme: _withUniformTracking(base.primaryTextTheme),
+    textTheme: text.copyWith(
+      headlineMedium: text.headlineMedium?.copyWith(
         fontSize: 34,
         fontWeight: FontWeight.w800,
       ),
-      headlineSmall: base.textTheme.headlineSmall?.copyWith(
+      headlineSmall: text.headlineSmall?.copyWith(
         fontSize: 26,
         fontWeight: FontWeight.w700,
       ),
-      titleMedium: base.textTheme.titleMedium?.copyWith(
-        fontWeight: FontWeight.w700,
-      ),
-      bodyMedium: base.textTheme.bodyMedium?.copyWith(height: 1.44),
+      titleMedium: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+      bodyMedium: text.bodyMedium?.copyWith(height: 1.44),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
@@ -93,5 +99,26 @@ ThemeData workbenchTheme(Brightness brightness) {
         borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
       ),
     ),
+  );
+}
+
+TextTheme _withUniformTracking(TextTheme source) {
+  TextStyle? style(TextStyle? value) => value?.copyWith(letterSpacing: 0);
+  return source.copyWith(
+    displayLarge: style(source.displayLarge),
+    displayMedium: style(source.displayMedium),
+    displaySmall: style(source.displaySmall),
+    headlineLarge: style(source.headlineLarge),
+    headlineMedium: style(source.headlineMedium),
+    headlineSmall: style(source.headlineSmall),
+    titleLarge: style(source.titleLarge),
+    titleMedium: style(source.titleMedium),
+    titleSmall: style(source.titleSmall),
+    bodyLarge: style(source.bodyLarge),
+    bodyMedium: style(source.bodyMedium),
+    bodySmall: style(source.bodySmall),
+    labelLarge: style(source.labelLarge),
+    labelMedium: style(source.labelMedium),
+    labelSmall: style(source.labelSmall),
   );
 }

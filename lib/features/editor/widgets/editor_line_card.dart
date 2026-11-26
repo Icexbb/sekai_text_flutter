@@ -273,6 +273,7 @@ class _EditorLineCardState extends State<EditorLineCard> {
               if (line.sourceText.isNotEmpty) ...[
                 Text(
                   line.sourceText,
+                  locale: const Locale('ja'),
                   style: Theme.of(context).textTheme.bodyMedium,
                 ),
                 const SizedBox(height: 10),

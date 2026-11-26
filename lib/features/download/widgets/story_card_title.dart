@@ -24,6 +24,7 @@ class StoryCardTitle extends StatelessWidget {
       children: [
         Text(
           story?.displayTitle ?? '选择故事',
+          locale: story == null ? null : const Locale('ja'),
           style: (eventId == null ? text.titleLarge : text.titleMedium)
               ?.copyWith(
                 color: foreground,

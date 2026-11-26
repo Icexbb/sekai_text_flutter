@@ -90,7 +90,15 @@ class _ChapterChecklistState extends State<ChapterChecklist> {
                         Expanded(
                           child: CheckboxListTile(
                             controlAffinity: ListTileControlAffinity.leading,
-                            title: Text(chapter.title),
+                            contentPadding: const EdgeInsetsDirectional.only(
+                              start: 12,
+                              end: 4,
+                            ),
+                            title: Text(
+                              chapter.title,
+                              locale: const Locale('ja'),
+                              style: Theme.of(context).textTheme.bodyMedium,
+                            ),
                             value: selected,
                             selected: selected,
                             onChanged: (value) =>

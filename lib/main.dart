@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'app/sekai_text_app.dart';
 import 'services.dart';
@@ -13,6 +15,12 @@ export 'features/projects/home_page.dart' show HomePage;
 export 'features/settings/settings_page.dart' show SettingsPage;
 
 void main() {
+  LicenseRegistry.addLicense(() async* {
+    final license = await rootBundle.loadString(
+      'assets/fonts/OFL-NotoSansCJK.txt',
+    );
+    yield LicenseEntryWithLineBreaks(const ['Noto Sans CJK'], license);
+  });
   FlutterError.onError = (details) {
     FlutterError.presentError(details);
     unawaited(

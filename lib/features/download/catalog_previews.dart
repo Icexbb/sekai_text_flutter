@@ -178,7 +178,10 @@ extension _CatalogPreviews on _DownloadPageState {
                                 );
                               }
                               return ListTile(
-                                title: Text(item.displayTitle),
+                                title: Text(
+                                  item.displayTitle,
+                                  locale: const Locale('ja'),
+                                ),
                                 selected: identical(item, selected),
                                 trailing: identical(item, selected)
                                     ? const Icon(Icons.check)

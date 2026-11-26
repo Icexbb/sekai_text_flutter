@@ -64,6 +64,7 @@ class ActivityPickerRow extends StatelessWidget {
                           excludeFromSemantics: true,
                           child: Text(
                             story.displayTitle,
+                            locale: const Locale('ja'),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: style.copyWith(fontWeight: FontWeight.w600),
