@@ -12,7 +12,7 @@ LineCheck validateLine(StoryLine line) {
   final messages = <String>[];
   const normalEnd = '、，。？！~♪☆.—…';
   const unusualEnd = '）」』”';
-  if (line.isDialogue && line.translation.trim().isEmpty) {
+  if (line.isDialogue && line.isUntranslated) {
     messages.add('译文为空');
   }
   final parts = line.translationParts;

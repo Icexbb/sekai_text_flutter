@@ -190,7 +190,7 @@ extension _EditorTools on _EditorPageState {
           (Icons.reorder, '批量重排', () => _showBatchReorder(script)),
         if (script.lines.any(
               (line) =>
-                  line.reference.isNotEmpty ||
+                  line.hasReferenceBody ||
                   line.referenceSpeaker.isNotEmpty ||
                   line.referenceMismatch,
             ) ||

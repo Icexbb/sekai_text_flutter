@@ -334,7 +334,7 @@ void main() {
     expect(find.text('译文超过 1 行 · 校对参考超过 1 行'), findsOneWidget);
     expect(
       tester
-          .widget<TextButton>(find.widgetWithText(TextButton, '采用参考'))
+          .widget<TextButton>(find.widgetWithText(TextButton, '采用参考正文'))
           .onPressed,
       isNull,
     );

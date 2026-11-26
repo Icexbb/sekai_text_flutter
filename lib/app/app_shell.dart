@@ -222,8 +222,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     final hasExisting = reference
         ? script.lines.any(
                 (line) =>
-                    line.reference.isNotEmpty ||
-                    line.referenceSpeaker.isNotEmpty,
+                    line.hasReferenceBody || line.referenceSpeaker.isNotEmpty,
               ) ||
               script.referenceExtras.isNotEmpty
         : script.lines.any(

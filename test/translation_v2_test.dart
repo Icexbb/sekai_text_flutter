@@ -32,6 +32,42 @@ const _translation = r'''
 
 void main() {
   test(
+    'exports untranslated bodies from source and preserves explicit v2 blanks',
+    () {
+      final script = _script();
+      script.lines[1].setBodyState(TranslationBodyState.original);
+      script.lines[2].setBodyState(TranslationBodyState.intentionallyEmpty);
+      final snapshot = script.copy();
+      expect(snapshot.lines.map((line) => line.bodyState), [
+        TranslationBodyState.untranslated,
+        TranslationBodyState.original,
+        TranslationBodyState.intentionallyEmpty,
+      ]);
+      expect(TranslationDocument.export(script), '一歌：原文\n学校\n标题');
+
+      final v2 = TranslationDocument.exportV2(script);
+      final restored = _script();
+      TranslationDocument.applyTo(restored, v2);
+      expect(restored.lines[0].translation, '原文');
+      expect(
+        restored.lines[2].bodyState,
+        TranslationBodyState.intentionallyEmpty,
+      );
+      TranslationDocument.applyTo(restored, v2, asReference: true);
+      expect(restored.lines[2].hasEmptyReference, isTrue);
+      restored.lines[2].translation = '标题译文';
+      TranslationDocument.adoptReference(
+        restored.lines[2],
+        adoptSpeaker: false,
+      );
+      expect(
+        restored.lines[2].bodyState,
+        TranslationBodyState.intentionallyEmpty,
+      );
+    },
+  );
+
+  test(
     'imports reordered v2 entries and round trips escaped multiline text',
     () {
       final script = _script();

@@ -211,7 +211,7 @@ extension _EditorReview on _EditorPageState {
   List<StoryLine> _visibleLines(ScriptDocument script) {
     final query = _search.trim().toLowerCase();
     final hasReference = script.lines.any(
-      (line) => line.reference.isNotEmpty || line.referenceSpeaker.isNotEmpty,
+      (line) => line.hasReferenceBody || line.referenceSpeaker.isNotEmpty,
     );
     return script.lines.where((line) {
       if (identical(line, _editingLine)) return true;
@@ -234,7 +234,7 @@ extension _EditorReview on _EditorPageState {
         _EditorMode.translate => true,
         _EditorMode.proofread =>
           !hasReference ||
-              line.reference.isNotEmpty ||
+              line.hasReferenceBody ||
               line.referenceSpeaker.isNotEmpty ||
               line.mismatch ||
               line.hasReferenceDifference,

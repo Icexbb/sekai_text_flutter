@@ -78,7 +78,8 @@ class ScriptDocument {
   int clearTranslations() {
     var count = 0;
     for (final line in lines) {
-      if (line.translation.isNotEmpty ||
+      if (!line.isUntranslated ||
+          line.translation.isNotEmpty ||
           line.speakerTranslation.isNotEmpty ||
           line.explicitEmptySpeaker ||
           line.translationMismatch) {
@@ -96,12 +97,13 @@ class ScriptDocument {
   int clearReferences() {
     var count = 0;
     for (final line in lines) {
-      if (line.reference.isEmpty &&
+      if (!line.hasReferenceBody &&
           line.referenceSpeaker.isEmpty &&
           !line.referenceMismatch) {
         continue;
       }
       line.reference = '';
+      line.hasEmptyReference = false;
       line.referenceSpeaker = '';
       line.referenceMismatch = false;
       line.mismatch = line.translationMismatch;

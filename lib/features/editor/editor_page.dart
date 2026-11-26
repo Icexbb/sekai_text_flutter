@@ -159,7 +159,7 @@ class _EditorPageState extends State<EditorPage> {
     if (!imported &&
         !script.lines.any(
           (line) =>
-              line.translation.isNotEmpty ||
+              !line.isUntranslated ||
               line.speakerTranslation.isNotEmpty ||
               line.explicitEmptySpeaker,
         )) {
@@ -264,10 +264,7 @@ class _EditorPageState extends State<EditorPage> {
         ? const <StoryLine>[]
         : _visibleLines(script);
     final translatedCount =
-        script?.lines
-            .where((line) => line.translation.trim().isNotEmpty)
-            .length ??
-        0;
+        script?.lines.where((line) => !line.isUntranslated).length ?? 0;
     final issueCount =
         (script?.lines
                 .where(

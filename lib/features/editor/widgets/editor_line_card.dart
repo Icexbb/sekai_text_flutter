@@ -181,7 +181,7 @@ class _EditorLineCardState extends State<EditorLineCard> {
     final compareReference = widget.showReference && widget.highlightReference;
     final loaded = widget.loadedTranslation;
     _translationController
-      ..reference = compareReference && line.reference.isNotEmpty
+      ..reference = compareReference && line.hasReferenceBody
           ? line.reference
           : null
       ..baseline = loaded;
@@ -237,6 +237,21 @@ class _EditorLineCardState extends State<EditorLineCard> {
                       context,
                       title: '第 ${line.sourceIndex + 1} 个事件',
                       actions: [
+                        for (final state in [
+                          TranslationBodyState.untranslated,
+                          TranslationBodyState.intentionallyEmpty,
+                          TranslationBodyState.original,
+                        ])
+                          if (line.bodyState != state)
+                            (
+                              Icons.subject,
+                              state.label,
+                              () {
+                                onEditStart();
+                                line.setBodyState(state);
+                                onChanged();
+                              },
+                            ),
                         (Icons.arrow_upward, '移动到上一事件', onMoveUp),
                         (Icons.arrow_downward, '移动到下一事件', onMoveDown),
                         (Icons.add, '在下方新增对话', onInsertLine),
@@ -250,6 +265,8 @@ class _EditorLineCardState extends State<EditorLineCard> {
               if (isDifferent ||
                   line.mismatch ||
                   line.inserted ||
+                  line.bodyState == TranslationBodyState.intentionallyEmpty ||
+                  line.bodyState == TranslationBodyState.original ||
                   line.closeWindow ||
                   line.shake ||
                   !line.isDialogue)
@@ -258,6 +275,10 @@ class _EditorLineCardState extends State<EditorLineCard> {
                   child: Text(
                     [
                       if (line.inserted) '新增事件',
+                      if (line.bodyState ==
+                              TranslationBodyState.intentionallyEmpty ||
+                          line.bodyState == TranslationBodyState.original)
+                        line.bodyState.label,
                       if (line.effectType == 8) '地点横幅',
                       if (line.effectType == 18) '地点角标',
                       if (line.mismatch) '顺序不一致',
@@ -291,17 +312,17 @@ class _EditorLineCardState extends State<EditorLineCard> {
                 const SizedBox(height: 10),
               ],
               if (widget.showReference &&
-                  (line.reference.isNotEmpty ||
+                  (line.hasReferenceBody ||
                       line.referenceSpeaker.isNotEmpty)) ...[
                 Text(
                   '参考${line.referenceSpeaker.isEmpty ? '' : '（${line.referenceSpeaker}）'}',
                   style: Theme.of(context).textTheme.labelMedium
                       ?.copyWith(color: colorScheme.onSurfaceVariant),
                 ),
-                if (line.reference.isNotEmpty) ...[
+                if (line.hasReferenceBody) ...[
                   Text.rich(
                     translationComparisonSpan(
-                      line.reference,
+                      line.hasEmptyReference ? '有意留空' : line.reference,
                       colors: colorScheme,
                       reference: compareReference
                           ? compareTranslationText(
@@ -322,16 +343,20 @@ class _EditorLineCardState extends State<EditorLineCard> {
                               line,
                               adoptSpeaker: false,
                             );
-                            if (line.referenceSpeaker.trim().isNotEmpty) {
-                              widget.onSpeakerChanged(line.referenceSpeaker);
-                            } else {
-                              onChanged();
-                            }
+                            onChanged();
                           },
                     icon: const Icon(Icons.content_copy_outlined),
-                    label: const Text('采用参考'),
+                    label: const Text('采用参考正文'),
                   ),
                 ],
+                if (line.isDialogue && line.referenceSpeaker.trim().isNotEmpty)
+                  TextButton(
+                    onPressed: () {
+                      onEditStart();
+                      widget.onSpeakerChanged(line.referenceSpeaker);
+                    },
+                    child: const Text('采用参考说话人译名'),
+                  ),
                 const SizedBox(height: 8),
               ],
               if (loaded != null &&

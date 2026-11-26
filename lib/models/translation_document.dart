@@ -163,10 +163,14 @@ class TranslationDocument {
       final value = item.value;
       if (asReference) {
         line.reference = value.text;
+        line.hasEmptyReference = value.text.isEmpty;
         line.referenceSpeaker = value.speaker;
         line.referenceMismatch = false;
       } else {
         line.translation = value.text;
+        if (value.text.isEmpty) {
+          line.setBodyState(TranslationBodyState.intentionallyEmpty);
+        }
         line.speakerTranslation = value.speaker;
         line.explicitEmptySpeaker = line.isDialogue && value.speaker.isEmpty;
         line.translationMismatch = false;
@@ -203,7 +207,7 @@ class TranslationDocument {
       }
       final speaker = line.isDialogue ? '[$name]' : '';
       output.write('\n@${key.first}:$number$speaker\n');
-      final text = _normalizeBody(_splitLines(line.translation));
+      final text = _normalizeBody(_splitLines(line.exportBody));
       if (text.isEmpty) continue;
       for (final part in text.split('\n')) {
         if (_protectedPrefix.hasMatch(part)) output.write(r'\');
@@ -260,6 +264,7 @@ class TranslationDocument {
     for (final line in script.lines) {
       if (asReference) {
         line.referenceMismatch = false;
+        line.hasEmptyReference = false;
       } else {
         line.translationMismatch = false;
       }
@@ -339,8 +344,11 @@ class TranslationDocument {
   }
 
   static void adoptReference(StoryLine line, {bool adoptSpeaker = true}) {
-    if (line.reference.isEmpty) return;
+    if (!line.hasReferenceBody) return;
     line.translation = line.reference;
+    if (line.hasEmptyReference) {
+      line.setBodyState(TranslationBodyState.intentionallyEmpty);
+    }
     if (adoptSpeaker) line.speakerTranslation = line.referenceSpeaker;
     line.proofread = !line.mismatch && !line.hasReferenceSpeakerDifference;
   }
@@ -351,11 +359,14 @@ class TranslationDocument {
   }) {
     final buffer = StringBuffer();
     for (final line in script.lines) {
+      final body = line.bodyState == TranslationBodyState.intentionallyEmpty
+          ? line.sourceText
+          : line.exportBody;
       final text = saveLineBreakMarkers
-          ? line.translation.replaceAll('\n', r'\N').trimRight()
+          ? body.replaceAll('\n', r'\N').trimRight()
           : line.isDialogue
-          ? line.translation.replaceAll('\n', '').trimRight()
-          : line.translation.trimRight();
+          ? body.replaceAll('\n', '').trimRight()
+          : body.trimRight();
       if (line.isDialogue) {
         buffer.writeln('${line.effectiveSpeaker}：$text');
       } else {

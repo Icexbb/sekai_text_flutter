@@ -2,6 +2,17 @@ part of '../models.dart';
 
 enum StoryLineKind { dialogue, scene }
 
+enum TranslationBodyState {
+  untranslated('未译'),
+  intentionallyEmpty('有意留空'),
+  original('沿用原文'),
+  translated('已译');
+
+  const TranslationBodyState(this.label);
+
+  final String label;
+}
+
 class StoryLine {
   StoryLine({
     required this.sourceIndex,
@@ -18,10 +29,12 @@ class StoryLine {
     this.effectType = 0,
     this.inserted = false,
     this.originalNumber,
-    this.translation = '',
+    this._translation = '',
+    this._bodyState,
     this._speakerTranslation = '',
     this.explicitEmptySpeaker = false,
     this.reference = '',
+    this.hasEmptyReference = false,
     this.referenceSpeaker = '',
     this.mismatch = false,
     this.translationMismatch = false,
@@ -55,7 +68,32 @@ class StoryLine {
     return '$type:$number';
   }
 
-  String translation;
+  String _translation;
+  TranslationBodyState? _bodyState;
+
+  String get translation => _translation;
+  set translation(String value) {
+    _translation = value;
+    _bodyState = null;
+  }
+
+  TranslationBodyState get bodyState =>
+      _bodyState ??
+      (translation.trim().isEmpty
+          ? TranslationBodyState.untranslated
+          : TranslationBodyState.translated);
+
+  void setBodyState(TranslationBodyState state) {
+    if (state == TranslationBodyState.translated) return;
+    _translation = state == TranslationBodyState.original ? sourceText : '';
+    _bodyState = state;
+    proofread = false;
+  }
+
+  String get exportBody => isUntranslated ? sourceText : translation;
+
+  bool hasEmptyReference;
+  bool get hasReferenceBody => hasEmptyReference || reference.isNotEmpty;
   String _speakerTranslation;
   bool explicitEmptySpeaker;
   String get speakerTranslation => _speakerTranslation;
@@ -73,7 +111,7 @@ class StoryLine {
 
   bool get isDialogue => kind == StoryLineKind.dialogue;
 
-  bool get isUntranslated => translation.trim().isEmpty;
+  bool get isUntranslated => bodyState == TranslationBodyState.untranslated;
 
   String get label => isDialogue ? speaker : '场景';
 
@@ -101,7 +139,9 @@ class StoryLine {
   List<String> get translationParts => translation.split(_lineBreak);
 
   bool get hasReferenceDifference =>
-      (reference.isNotEmpty && reference != translation) ||
+      (hasReferenceBody &&
+          (reference != translation ||
+              (hasEmptyReference && isUntranslated))) ||
       hasReferenceSpeakerDifference;
 
   Map<String, dynamic> toJson() => {
@@ -120,9 +160,11 @@ class StoryLine {
     'inserted': inserted,
     'originalNumber': originalNumber,
     'translation': translation,
+    'bodyState': bodyState.name,
     'speakerTranslation': speakerTranslation,
     'explicitEmptySpeaker': explicitEmptySpeaker,
     'reference': reference,
+    'hasEmptyReference': hasEmptyReference,
     'referenceSpeaker': referenceSpeaker,
     'mismatch': mismatch,
     'translationMismatch': translationMismatch,
@@ -150,9 +192,13 @@ class StoryLine {
     inserted: json['inserted'] == true,
     originalNumber: json['originalNumber'] as int?,
     translation: '${json['translation'] ?? ''}',
+    bodyState: TranslationBodyState.values
+        .where((state) => state.name == json['bodyState'])
+        .firstOrNull,
     speakerTranslation: '${json['speakerTranslation'] ?? ''}',
     explicitEmptySpeaker: json['explicitEmptySpeaker'] == true,
     reference: '${json['reference'] ?? ''}',
+    hasEmptyReference: json['hasEmptyReference'] == true,
     referenceSpeaker: '${json['referenceSpeaker'] ?? ''}',
     mismatch: json['mismatch'] == true,
     translationMismatch:

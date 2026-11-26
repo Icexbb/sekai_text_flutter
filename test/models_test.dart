@@ -1192,7 +1192,7 @@ void main() {
     expect(script.lines[0].effectiveSpeaker, '星乃一歌');
     expect(script.lines[2].effectiveSpeaker, '星乃一歌');
     expect(script.lines[2].proofread, isFalse);
-    expect(TranslationDocument.export(script), '星乃一歌：\n教室\n星乃一歌：');
+    expect(TranslationDocument.export(script), '星乃一歌：第一句\n教室\n星乃一歌：第二句');
   });
 
   test('does not hide an event mismatch when adopting a reference', () {
