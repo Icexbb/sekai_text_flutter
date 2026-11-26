@@ -60,11 +60,19 @@ class _ChapterChecklistState extends State<ChapterChecklist> {
         if (groups.containsKey(0)) 0,
       ]) {
         final group = groups[year]!;
-        rows.add(year);
+        rows.add(year == 0 ? '年份未知' : '$year 年');
         rows.addAll(widget.descending ? group.reversed : group);
       }
     } else {
-      rows.addAll(chapters);
+      int? previousChapter;
+      for (final chapter in chapters) {
+        final number = chapter.mainChapterNumber;
+        if (number != null && number != previousChapter) {
+          rows.add('第 $number 章');
+          previousChapter = number;
+        }
+        rows.add(chapter);
+      }
     }
     final maxHeight = (MediaQuery.sizeOf(context).height * 0.38).clamp(
       144.0,
@@ -124,7 +132,7 @@ class _ChapterChecklistState extends State<ChapterChecklist> {
                 itemCount: rows.length,
                 itemBuilder: (context, index) {
                   final row = rows[index];
-                  if (row is int) {
+                  if (row is String) {
                     return Semantics(
                       key: ValueKey(row),
                       header: true,
@@ -136,7 +144,7 @@ class _ChapterChecklistState extends State<ChapterChecklist> {
                             vertical: 8,
                           ),
                           child: Text(
-                            row == 0 ? '年份未知' : '$row 年',
+                            row,
                             style: Theme.of(context).textTheme.labelLarge,
                           ),
                         ),
@@ -164,9 +172,14 @@ class _ChapterChecklistState extends State<ChapterChecklist> {
                                 end: 4,
                               ),
                               title: Text(
-                                dialogue == null
-                                    ? chapter.title
-                                    : chapter.areaName,
+                                switch (chapter.mainEpisodeNumber) {
+                                  final int episode =>
+                                    '第 $episode 话 · ${chapter.title}',
+                                  null =>
+                                    dialogue == null
+                                        ? chapter.title
+                                        : chapter.areaName,
+                                },
                                 locale: const Locale('ja'),
                                 style: Theme.of(context).textTheme.bodyMedium,
                               ),

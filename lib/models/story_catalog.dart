@@ -19,6 +19,8 @@ class StoryChapter {
     this.archivePublishedAt = 0,
     this.releaseConditionId = 0,
     this.areaDialogue,
+    this.mainChapterNumber,
+    this.mainEpisodeNumber,
     this.generatedContent,
     this.voiceId = '',
   });
@@ -40,6 +42,8 @@ class StoryChapter {
   final int archivePublishedAt;
   final int releaseConditionId;
   final AreaDialogue? areaDialogue;
+  final int? mainChapterNumber;
+  final int? mainEpisodeNumber;
   final String? generatedContent;
   final String voiceId;
 }
@@ -195,9 +199,10 @@ class StoryCatalog {
       final assetName = '${unit['assetbundleName'] ?? unit['unit'] ?? ''}';
       final chapters = <StoryChapter>[];
       final chapterGroups = _mapList(unit['chapters']);
-      for (final group in chapterGroups) {
+      for (final (chapterIndex, group) in chapterGroups.indexed) {
         final chapterAssetName = '${group['assetbundleName'] ?? assetName}'
             .trim();
+        var episodeNumber = 0;
         for (final episode in _mapList(group['episodes'])) {
           final scenarioId = '${episode['scenarioId'] ?? ''}';
           if (scenarioId.isEmpty) continue;
@@ -209,6 +214,8 @@ class StoryCatalog {
               scenarioId: scenarioId,
               url: source.unitStoryUrl(chapterAssetName, scenarioId),
               prefix: 'mainStory',
+              mainChapterNumber: chapterIndex + 1,
+              mainEpisodeNumber: ++episodeNumber,
               source: source,
             ),
           );
@@ -616,6 +623,8 @@ class StoryCatalog {
     required String prefix,
     required StoryDataSource source,
     List<int> characterIds = const [],
+    int? mainChapterNumber,
+    int? mainEpisodeNumber,
   }) {
     final fileName = _storyFileName(
       prefix: prefix,
@@ -631,6 +640,8 @@ class StoryCatalog {
       fileName: fileName,
       scenarioId: scenarioId,
       characterIds: characterIds,
+      mainChapterNumber: mainChapterNumber,
+      mainEpisodeNumber: mainEpisodeNumber,
     );
   }
 

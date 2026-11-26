@@ -252,7 +252,13 @@ void main() {
           'chapters': [
             {
               'episodes': [
-                {'title': '第 1 话', 'scenarioId': 'unit_story_01'},
+                {'title': '开篇', 'scenarioId': 'unit_story_01'},
+              ],
+            },
+            {
+              'assetbundleName': 'unitstory_02',
+              'episodes': [
+                {'title': '新篇', 'scenarioId': 'unit_story_02'},
               ],
             },
           ],
@@ -305,6 +311,15 @@ void main() {
     );
 
     expect(catalog.mainStories.single.title, 'Leo/need');
+    final mainEpisodes = catalog.mainStories.single.chapters;
+    expect(
+      mainEpisodes.map(
+        (episode) => (episode.mainChapterNumber, episode.mainEpisodeNumber),
+      ),
+      [(1, 1), (2, 1)],
+    );
+    expect(mainEpisodes.last.url, contains('/unitstory_02/'));
+
     expect(catalog.eventStories.single.title, '测试活动');
     expect(catalog.eventStories.single.eventNumber, 1);
     expect(catalog.eventStories.single.eventId, 7);

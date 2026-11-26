@@ -4,11 +4,12 @@ extension _CatalogView on _DownloadPageState {
   Widget _fillCatalogSpace(bool fill, Widget child) =>
       fill ? Expanded(child: child) : child;
 
-  Widget _buildCatalogCard(BuildContext context, {bool fillArea = false}) {
+  Widget _buildCatalogCard(BuildContext context, {bool fillChecklist = false}) {
     final catalog = _catalog;
     final collections = _collections;
     final story = _selectedCollection;
     final isArea = _category == StoryCategory.area;
+    final isMain = _category == StoryCategory.main;
     final chapters = story == null
         ? const <StoryChapter>[]
         : _chaptersFor(story);
@@ -79,7 +80,7 @@ extension _CatalogView on _DownloadPageState {
             ),
           ),
           const SizedBox(height: 10),
-          if (!isArea)
+          if (!isArea && !isMain)
             Row(
               children: [
                 Expanded(
@@ -141,7 +142,7 @@ extension _CatalogView on _DownloadPageState {
             ListTile(title: Text(isArea ? '没有匹配的地图对话' : '没有匹配的故事'))
           else
             _fillCatalogSpace(
-              fillArea,
+              fillChecklist,
               Card(
                 clipBehavior: Clip.antiAlias,
                 child: Column(
@@ -239,10 +240,10 @@ extension _CatalogView on _DownloadPageState {
                       ),
                     if (!isArea) const Divider(height: 1),
                     _fillCatalogSpace(
-                      fillArea,
+                      fillChecklist,
                       ChapterChecklist(
                         key: ValueKey(story?.id),
-                        fillAvailableHeight: fillArea,
+                        fillAvailableHeight: fillChecklist,
                         chapters: chapters,
                         descending: _areaDescending,
                         onSort: isArea

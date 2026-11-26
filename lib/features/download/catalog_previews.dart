@@ -184,21 +184,23 @@ extension _CatalogPreviews on _DownloadPageState {
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                     child: Row(
                       children: [
-                        Expanded(
-                          child: TextField(
-                            decoration: InputDecoration(
-                              labelText: switch (category) {
-                                StoryCategory.event => '搜索活动',
-                                StoryCategory.special => '搜索特殊剧情',
-                                _ => '搜索故事',
-                              },
-                              prefixIcon: const Icon(Icons.search),
-                            ),
-                            onChanged: (value) => refresh(
-                              () => query = value.trim().toLowerCase(),
+                        if (category == StoryCategory.main) const Spacer(),
+                        if (category != StoryCategory.main)
+                          Expanded(
+                            child: TextField(
+                              decoration: InputDecoration(
+                                labelText: switch (category) {
+                                  StoryCategory.event => '搜索活动',
+                                  StoryCategory.special => '搜索特殊剧情',
+                                  _ => '搜索故事',
+                                },
+                                prefixIcon: const Icon(Icons.search),
+                              ),
+                              onChanged: (value) => refresh(
+                                () => query = value.trim().toLowerCase(),
+                              ),
                             ),
                           ),
-                        ),
                         const SizedBox(width: 8),
                         IconButton.outlined(
                           tooltip: descending ? '从高到低，切换为从低到高' : '从低到高，切换为从高到低',

@@ -249,12 +249,13 @@ class _DownloadPageState extends State<DownloadPage> {
           child: LayoutBuilder(
             builder: (context, constraints) {
               if (_panel == _DownloadPanel.catalog &&
-                  _category == StoryCategory.area &&
+                  (_category == StoryCategory.area ||
+                      _category == StoryCategory.main) &&
                   _catalog != null &&
                   constraints.maxHeight >= 300) {
                 return Padding(
                   padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
-                  child: _buildCatalogCard(context, fillArea: true),
+                  child: _buildCatalogCard(context, fillChecklist: true),
                 );
               }
               return ListView(
