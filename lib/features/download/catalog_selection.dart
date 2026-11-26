@@ -27,7 +27,8 @@ extension _CatalogSelection on _DownloadPageState {
   List<StoryChapter> _chaptersFor(StoryCollection collection) {
     final query = _catalogSearch.trim().toLowerCase();
     final collectionMatches =
-        query.isNotEmpty && collection.title.toLowerCase().contains(query);
+        query.isNotEmpty &&
+        collection.catalogLabel.toLowerCase().contains(query);
     return collection.chapters
         .where(_catalogChapterMatches)
         .where(
@@ -42,7 +43,7 @@ extension _CatalogSelection on _DownloadPageState {
   bool _catalogSearchMatchesCollection(StoryCollection collection) {
     final query = _catalogSearch.trim().toLowerCase();
     if (query.isEmpty) return true;
-    return collection.title.toLowerCase().contains(query) ||
+    return collection.catalogLabel.toLowerCase().contains(query) ||
         collection.chapters.any(
           (chapter) => chapter.title.toLowerCase().contains(query),
         );

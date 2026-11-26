@@ -64,6 +64,20 @@ class StoryCollection {
   final int? eventNumber;
   static const eventGroupSize = 50;
 
+  int? get eventId =>
+      category == StoryCategory.event ? int.tryParse(id.split(':').last) : null;
+
+  String get catalogLabel {
+    final number = eventNumber;
+    if (number == null) return title;
+    final id = eventId;
+    return [
+      '# $number',
+      if (id != null && id > 0 && id != number) '活动 ID $id',
+      title,
+    ].join(' · ');
+  }
+
   int? get eventGroupStart {
     final number = eventNumber;
     return number == null
@@ -263,14 +277,9 @@ class StoryCatalog {
     activity.sort((a, b) => activitySortKey(a).compareTo(activitySortKey(b)));
     for (var index = 0; index < activity.length; index++) {
       final collection = activity[index];
-      final eventId = _numericId(collection.id);
-      final indexLabel = '# ${index + 1}';
-      final eventIdLabel = eventId > 0 && eventId != index + 1
-          ? ' · 活动 ID $eventId'
-          : '';
       activity[index] = StoryCollection(
         id: collection.id,
-        title: '$indexLabel$eventIdLabel · ${collection.title}',
+        title: collection.title,
         category: collection.category,
         chapters: collection.chapters,
         characterIds: collection.characterIds,

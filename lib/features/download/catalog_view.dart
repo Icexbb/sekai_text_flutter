@@ -171,7 +171,7 @@ extension _CatalogView on _DownloadPageState {
                         final chosen = await _pickCatalogItem<StoryCollection>(
                           _category == StoryCategory.event ? '搜索活动' : '搜索故事',
                           collections,
-                          (item) => item.title,
+                          (item) => item.catalogLabel,
                           story,
                           groupOf: _category == StoryCategory.event
                               ? (event) => event.eventGroupStart
@@ -203,22 +203,10 @@ extension _CatalogView on _DownloadPageState {
                               const SizedBox(width: 10),
                             ],
                             Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    story?.title ?? '选择故事',
-                                    style: theme.textTheme.titleLarge?.copyWith(
-                                      color: coverInk,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                  if (story != null)
-                                    Text(
-                                      '${chapters.length} 个章节',
-                                      style: TextStyle(color: coverInk),
-                                    ),
-                                ],
+                              child: StoryCardTitle(
+                                story: story,
+                                chapterCount: chapters.length,
+                                foreground: coverInk,
                               ),
                             ),
                             const SizedBox(width: 8),

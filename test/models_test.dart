@@ -305,7 +305,10 @@ void main() {
     );
 
     expect(catalog.mainStories.single.title, 'Leo/need');
-    expect(catalog.eventStories.single.title, '# 1 · 活动 ID 7 · 测试活动');
+    expect(catalog.eventStories.single.title, '测试活动');
+    expect(catalog.eventStories.single.eventNumber, 1);
+    expect(catalog.eventStories.single.eventId, 7);
+    expect(catalog.eventStories.single.catalogLabel, '# 1 · 活动 ID 7 · 测试活动');
     expect(catalog.eventStories.single.chapters.single.title, '第 1 话 · 第一话');
     expect(
       catalog.eventStories.single.chapters.single.url,
