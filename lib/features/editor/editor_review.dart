@@ -226,6 +226,9 @@ extension _EditorReview on _EditorPageState {
           !_onlyProblems || !validateLine(line).isValid || _needsReview(line);
       final untranslated = !_onlyUntranslated || line.isUntranslated;
       final scene = !_sceneOnly || !line.isDialogue;
+      final flashback =
+          !_onlyFlashbacks ||
+          (_flashbacks?.originsOf(line).isNotEmpty ?? false);
       final speaker = _speakerFilter == null || line.speaker == _speakerFilter;
       final mode = switch (_editorMode) {
         _EditorMode.translate => true,
@@ -241,6 +244,7 @@ extension _EditorReview on _EditorPageState {
           problem &&
           untranslated &&
           scene &&
+          flashback &&
           speaker &&
           mode;
     }).toList();

@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../models.dart';
+import '../../../models/text_difference.dart';
 import '../../../services.dart';
 import '../../../shared/widgets/cached_artwork.dart';
 import '../../../shared/widgets/workspace_sheet.dart';
+import 'translation_comparison.dart';
 import 'voice_preview.dart';
 
 ({Color background, Color foreground}) _characterAvatarColors(
@@ -78,6 +80,11 @@ class _CharacterAvatar extends StatelessWidget {
 class EditorLineCard extends StatefulWidget {
   const EditorLineCard({
     required this.line,
+    required this.flashbackOrigins,
+    required this.showReference,
+    required this.highlightReference,
+    this.loadedTranslation,
+    this.loadedSpeaker,
     required this.character,
     required this.onChanged,
     required this.onFocusChanged,
@@ -94,6 +101,11 @@ class EditorLineCard extends StatefulWidget {
   });
 
   final StoryLine line;
+  final List<String> flashbackOrigins;
+  final bool showReference;
+  final bool highlightReference;
+  final String? loadedTranslation;
+  final String? loadedSpeaker;
   final CharacterProfile? character;
   final VoidCallback onChanged;
   final ValueChanged<bool> onFocusChanged;
@@ -112,11 +124,11 @@ class EditorLineCard extends StatefulWidget {
 }
 
 class _EditorLineCardState extends State<EditorLineCard> {
-  late final _translationController = TextEditingController(
+  late final _translationController = TranslationComparisonController(
     text: widget.line.translation,
   );
 
-  late final _speakerController = TextEditingController(
+  late final _speakerController = TranslationComparisonController(
     text: widget.line.speakerTranslation,
   );
   bool _speakerEditStarted = false;
@@ -166,6 +178,18 @@ class _EditorLineCardState extends State<EditorLineCard> {
         lineLimit == 1 && StoryLine.textLineCount(line.translation) == 1;
     final isDifferent = line.hasReferenceDifference;
     final colorScheme = Theme.of(context).colorScheme;
+    final compareReference = widget.showReference && widget.highlightReference;
+    final loaded = widget.loadedTranslation;
+    _translationController
+      ..reference = compareReference && line.reference.isNotEmpty
+          ? line.reference
+          : null
+      ..baseline = loaded;
+    _speakerController
+      ..reference = compareReference && line.referenceSpeaker.isNotEmpty
+          ? line.referenceSpeaker
+          : null
+      ..baseline = widget.loadedSpeaker;
     final background = colorScheme.surfaceContainerLow;
     final avatarColors = _characterAvatarColors(context, character);
     final avatarText =
@@ -249,6 +273,15 @@ class _EditorLineCardState extends State<EditorLineCard> {
                     ),
                   ),
                 ),
+              if (widget.flashbackOrigins.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Text(
+                    '疑似闪回 · ${widget.flashbackOrigins.join('；')}',
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: colorScheme.tertiary),
+                  ),
+                ),
               if (line.sourceText.isNotEmpty) ...[
                 Text(
                   line.sourceText,
@@ -257,16 +290,26 @@ class _EditorLineCardState extends State<EditorLineCard> {
                 ),
                 const SizedBox(height: 10),
               ],
-              if (line.reference.isNotEmpty ||
-                  line.referenceSpeaker.isNotEmpty) ...[
+              if (widget.showReference &&
+                  (line.reference.isNotEmpty ||
+                      line.referenceSpeaker.isNotEmpty)) ...[
                 Text(
                   '参考${line.referenceSpeaker.isEmpty ? '' : '（${line.referenceSpeaker}）'}',
                   style: Theme.of(context).textTheme.labelMedium
                       ?.copyWith(color: colorScheme.onSurfaceVariant),
                 ),
                 if (line.reference.isNotEmpty) ...[
-                  Text(
-                    line.reference,
+                  Text.rich(
+                    translationComparisonSpan(
+                      line.reference,
+                      colors: colorScheme,
+                      reference: compareReference
+                          ? compareTranslationText(
+                              line.translation,
+                              line.reference,
+                            ).baseline
+                          : const [],
+                    ),
                     style: Theme.of(context).textTheme.bodyMedium,
                   ),
                   TextButton.icon(
@@ -289,6 +332,23 @@ class _EditorLineCardState extends State<EditorLineCard> {
                     label: const Text('采用参考'),
                   ),
                 ],
+                const SizedBox(height: 8),
+              ],
+              if (loaded != null &&
+                  loaded.isNotEmpty &&
+                  loaded != line.translation) ...[
+                Text('载入时译文', style: Theme.of(context).textTheme.labelMedium),
+                Text.rich(
+                  translationComparisonSpan(
+                    loaded,
+                    colors: colorScheme,
+                    modified: compareTranslationText(
+                      line.translation,
+                      loaded,
+                    ).baseline,
+                  ),
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
                 const SizedBox(height: 8),
               ],
               if (line.isDialogue) ...[

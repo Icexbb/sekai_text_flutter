@@ -2,6 +2,9 @@ part of 'editor_page.dart';
 
 extension _EditorTools on _EditorPageState {
   Future<void> _showEditorFilters(ScriptDocument script) async {
+    final hasFlashbacks = script.lines.any(
+      (line) => _flashbacks?.originsOf(line).isNotEmpty ?? false,
+    );
     await showWorkspaceSheet<void>(
       context,
       title: '筛选与工作模式',
@@ -56,6 +59,13 @@ extension _EditorTools on _EditorPageState {
                     if (value) _speakerFilter = null;
                   }),
                 ),
+                if (hasFlashbacks)
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('只看疑似闪回'),
+                    value: _onlyFlashbacks,
+                    onChanged: (value) => update(() => _onlyFlashbacks = value),
+                  ),
                 DropdownButtonFormField<String>(
                   key: ValueKey(_speakerFilter),
                   initialValue: _speakerFilter ?? '',
@@ -84,6 +94,7 @@ extension _EditorTools on _EditorPageState {
                         _onlyProblems = false;
                         _onlyUntranslated = false;
                         _sceneOnly = false;
+                        _onlyFlashbacks = false;
                         _speakerFilter = null;
                       }),
                       child: const Text('重置'),
@@ -119,6 +130,47 @@ extension _EditorTools on _EditorPageState {
     );
   }
 
+  Future<void> _showComparisonOptions() async {
+    await showWorkspaceSheet<void>(
+      context,
+      title: '显示与比较',
+      children: [
+        StatefulBuilder(
+          builder: (context, refresh) {
+            void update(VoidCallback change) {
+              if (!mounted) return;
+              _update(change);
+              refresh(() {});
+            }
+
+            return Column(
+              children: [
+                SwitchListTile(
+                  title: const Text('显示参考译文'),
+                  value: _showReference,
+                  onChanged: (value) => update(() => _showReference = value),
+                ),
+                SwitchListTile(
+                  title: const Text('高亮参考差异'),
+                  value: _highlightReference,
+                  onChanged: _showReference
+                      ? (value) => update(() => _highlightReference = value)
+                      : null,
+                ),
+                SwitchListTile(
+                  title: const Text('高亮载入后的修改'),
+                  value: _highlightModified,
+                  onChanged: (value) =>
+                      update(() => _highlightModified = value),
+                ),
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+
   Future<void> _showEditorTools(ScriptDocument script) async {
     await showWorkspaceActions(
       context,
@@ -126,6 +178,7 @@ extension _EditorTools on _EditorPageState {
       actions: [
         (Icons.file_open_outlined, '导入', _showImportActions),
         (Icons.ios_share, '导出译文', () => _export()),
+        (Icons.visibility_outlined, '显示与比较', _showComparisonOptions),
         (Icons.share_outlined, '分享译文', () => _export(share: true)),
         (Icons.fact_check_outlined, '检查问题', _showIssues),
         (Icons.description_outlined, '导出问题报告', _exportIssueReport),

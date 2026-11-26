@@ -36,6 +36,7 @@ class EditorPage extends StatefulWidget {
     this.onScrollChanged,
     this.keyboardOpen = false,
     this.enableFileDrop = false,
+    this.translationLoadRevision = 0,
     super.key,
   });
 
@@ -46,6 +47,7 @@ class EditorPage extends StatefulWidget {
   final ValueChanged<double>? onScrollChanged;
   final bool keyboardOpen;
   final bool enableFileDrop;
+  final int translationLoadRevision;
 
   @override
   State<EditorPage> createState() => _EditorPageState();
@@ -61,6 +63,13 @@ class _EditorPageState extends State<EditorPage> {
   bool _onlyProblems = false;
   bool _onlyUntranslated = false;
   bool _sceneOnly = false;
+  bool _onlyFlashbacks = false;
+  bool _showReference = true;
+  bool _highlightReference = true;
+  bool _highlightModified = true;
+  final _loadedTranslation = <Object, ({String body, String speaker})>{};
+  FlashbackAnalysis? _flashbacks;
+  Map<String, String> _flashbackLabels = const {};
   String? _speakerFilter;
   StoryLine? _editingLine;
   String? _message;
@@ -74,6 +83,8 @@ class _EditorPageState extends State<EditorPage> {
     super.initState();
     _scrollController.addListener(_handleScroll);
     _loadCharacterDirectory();
+    _loadFlashbacks();
+    _captureLoadedTranslation();
     _scheduleScrollRestore();
     if (widget.enableFileDrop) _setFileDropEnabled(true);
   }
@@ -111,6 +122,13 @@ class _EditorPageState extends State<EditorPage> {
       _fileHover = null;
       _setFileDropEnabled(widget.enableFileDrop);
     }
+    if (oldWidget.script != widget.script ||
+        oldWidget.translationLoadRevision != widget.translationLoadRevision) {
+      _captureLoadedTranslation(
+        imported:
+            oldWidget.translationLoadRevision != widget.translationLoadRevision,
+      );
+    }
     if (oldWidget.script != widget.script) {
       unawaited(VoicePlaybackService.stop());
       _searchController.clear();
@@ -119,12 +137,70 @@ class _EditorPageState extends State<EditorPage> {
       _onlyProblems = false;
       _onlyUntranslated = false;
       _sceneOnly = false;
+      _onlyFlashbacks = false;
+      _loadFlashbacks();
       _speakerFilter = null;
       _editorMode = _EditorMode.translate;
       _history.clear();
       _editingLine = null;
       _message = null;
       _scheduleScrollRestore();
+    }
+  }
+
+  Object _loadedKey(StoryLine line) =>
+      line.translationKey ??
+      (line.sourceIndex, line.kind, line.speaker, line.sourceText);
+
+  void _captureLoadedTranslation({bool imported = false}) {
+    _loadedTranslation.clear();
+    final script = widget.script;
+    if (script == null) return;
+    if (!imported &&
+        !script.lines.any(
+          (line) =>
+              line.translation.isNotEmpty ||
+              line.speakerTranslation.isNotEmpty ||
+              line.explicitEmptySpeaker,
+        )) {
+      return;
+    }
+    for (final line in script.lines) {
+      _loadedTranslation[_loadedKey(line)] = (
+        body: line.translation,
+        speaker: line.speakerTranslation,
+      );
+    }
+  }
+
+  void _loadFlashbacks() {
+    final script = widget.script;
+    _flashbackLabels = const {};
+    _flashbacks = script == null ? null : FlashbackAnalysis(script.lines);
+    if (script != null) {
+      final analysis = _flashbacks!;
+      final origins = {
+        for (final line in script.lines) ...analysis.originsOf(line),
+      };
+      if (origins.any(
+        (source) => FlashbackAnalysis.eventSource(source) != null,
+      )) {
+        unawaited(_resolveFlashbackLabels(script, origins));
+      }
+    }
+  }
+
+  Future<void> _resolveFlashbackLabels(
+    ScriptDocument script,
+    Set<String> origins,
+  ) async {
+    try {
+      final labels = await CatalogService.resolveFlashbackSources(origins);
+      if (mounted && identical(widget.script, script) && labels.isNotEmpty) {
+        setState(() => _flashbackLabels = labels);
+      }
+    } catch (_) {
+      // The voice-source hint remains available offline.
     }
   }
 
@@ -203,9 +279,20 @@ class _EditorPageState extends State<EditorPage> {
         (script?.translationExtras.length ?? 0);
     Widget buildLine(BuildContext context, int index) {
       final line = visible[index];
+      final loaded = _highlightModified
+          ? _loadedTranslation[_loadedKey(line)]
+          : null;
       return EditorLineCard(
+        showReference: _showReference,
+        highlightReference: _highlightReference,
+        loadedTranslation: loaded?.body,
+        loadedSpeaker: loaded?.speaker,
         key: ObjectKey(line),
         line: line,
+        flashbackOrigins: [
+          for (final source in _flashbacks?.originsOf(line) ?? const <String>{})
+            _flashbackLabels[source] ?? FlashbackAnalysis.describe(source),
+        ],
         character:
             _characterDirectory?.findBySpeaker(line.speaker) ??
             _characterDirectory?.findByCharacter2dId(line.character2dId),
@@ -265,6 +352,7 @@ class _EditorPageState extends State<EditorPage> {
       _onlyProblems,
       _onlyUntranslated,
       _sceneOnly,
+      _onlyFlashbacks,
       _speakerFilter != null,
     ].where((enabled) => enabled).length;
     final filtersActive =

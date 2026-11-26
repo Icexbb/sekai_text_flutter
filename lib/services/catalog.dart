@@ -86,6 +86,67 @@ class CatalogService {
     );
   }
 
+  static Future<Map<String, String>> resolveFlashbackSources(
+    Set<String> sources,
+  ) async {
+    final remaining = sources
+        .where((source) => FlashbackAnalysis.eventSource(source) != null)
+        .toSet();
+    if (remaining.isEmpty) return {};
+    const types = ['events', 'eventStories', 'actionSets', 'releaseConditions'];
+    final resolved = <String, String>{};
+    final directory = await getApplicationDocumentsDirectory();
+
+    Future<void> resolve(
+      StoryDataSource source, {
+      required bool cachedOnly,
+    }) async {
+      final tables = await Future.wait(
+        types.map((type) async {
+          try {
+            final text = cachedOnly
+                ? await _readValidCache(
+                    File(
+                      '${directory.path}/catalog/${source.cacheKey}_$type.json',
+                    ),
+                  )
+                : await loadRaw(
+                    name: '$type.json',
+                    url: source.indexUrl(type),
+                    cacheKey: source.cacheKey,
+                    refresh: true,
+                  );
+            final data = text == null
+                ? null
+                : jsonDecode(text.replaceFirst('\uFEFF', ''));
+            return data is List ? data : const <dynamic>[];
+          } catch (_) {
+            return const <dynamic>[];
+          }
+        }),
+      );
+      final found = resolveFlashbackEvents(
+        remaining,
+        events: tables[0],
+        eventStories: tables[1],
+        actionSets: tables[2],
+        releaseConditions: tables[3],
+      );
+      resolved.addAll(found);
+      remaining.removeAll(found.keys);
+    }
+
+    for (final source in DownloadSourceService.known) {
+      await resolve(source, cachedOnly: true);
+      if (remaining.isEmpty) return resolved;
+    }
+    for (final source in await DownloadSourceService.ordered()) {
+      await resolve(source, cachedOnly: false);
+      if (remaining.isEmpty) break;
+    }
+    return resolved;
+  }
+
   static Future<String> loadRaw({
     required String name,
     required String url,

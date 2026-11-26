@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 part 'models/story_line.dart';
+part 'models/flashback.dart';
 part 'models/characters.dart';
 part 'models/script_document.dart';
 part 'models/story_source.dart';

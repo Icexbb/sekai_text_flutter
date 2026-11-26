@@ -44,6 +44,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   ScriptDocument? _script;
   ProjectSnapshot? _project;
   var _homeRevision = 0;
+  var _translationLoadRevision = 0;
   Timer? _saveTimer;
   late final ProjectSaveQueue _saveQueue = ProjectSaveQueue(_saveProject);
   Future<void> _incomingFileQueue = Future<void>.value();
@@ -261,7 +262,10 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     );
     _onEdited(script);
     if (mounted) {
-      setState(() => _selectedIndex = 2);
+      setState(() {
+        _selectedIndex = 2;
+        if (!reference) _translationLoadRevision++;
+      });
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(report.summary)));
     }
@@ -452,6 +456,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         active: _selectedIndex == 1,
       ),
       EditorPage(
+        translationLoadRevision: _translationLoadRevision,
         enableFileDrop: _selectedIndex == 2,
         script: _script,
         keyboardOpen: keyboardOpen,
