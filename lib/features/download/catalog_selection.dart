@@ -84,9 +84,12 @@ extension _CatalogSelection on _DownloadPageState {
         chapter.rarity != _catalogRarityFilter) {
       return false;
     }
-    if (_category == StoryCategory.area && _catalogActionFilter.isNotEmpty) {
-      return chapter.areaDialogue != null &&
-          _catalogActionMode.option(chapter).$1 == _catalogActionFilter;
+    if (_category == StoryCategory.area) {
+      final dialogue = chapter.areaDialogue;
+      return dialogue != null &&
+          _areaRange.matches(dialogue) &&
+          (_catalogActionFilter.isEmpty ||
+              _catalogActionMode.option(chapter).$1 == _catalogActionFilter);
     }
     return true;
   }
@@ -253,6 +256,7 @@ extension _CatalogSelection on _DownloadPageState {
       _catalogRarityFilter = '';
       _catalogActionMode = AreaDialogueFilter.type;
       _catalogActionFilter = '';
+      _areaRange = const AreaDialogueRange();
       _catalogGreetByTime = false;
       _selectCollection(_collections.firstOrNull, reset: true);
     });

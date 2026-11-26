@@ -53,6 +53,7 @@ extension _DownloadFileActions on _DownloadPageState {
   }
 
   String _taskStatusLabel(DownloadTaskStatus status) => switch (status) {
+    DownloadTaskStatus.pending => '待下载',
     DownloadTaskStatus.queued => '等待中',
     DownloadTaskStatus.downloading => '上次运行中断',
     DownloadTaskStatus.paused => '已暂停',

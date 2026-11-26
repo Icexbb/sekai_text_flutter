@@ -137,6 +137,14 @@ extension _CatalogView on _DownloadPageState {
             ),
           if (isArea || showCharacterFilters || (_filtersExpanded && canFilter))
             _buildCatalogFilters(context),
+          if (isArea && chapters.isNotEmpty)
+            OutlinedButton.icon(
+              onPressed: _batchSubmitting || _downloading
+                  ? null
+                  : () => _stageAreaResults(chapters),
+              icon: const Icon(Icons.playlist_add),
+              label: Text('全部加入下载列表（${chapters.length}）'),
+            ),
           const SizedBox(height: 18),
           if (collections.isEmpty)
             ListTile(title: Text(isArea ? '没有匹配的地图对话' : '没有匹配的故事'))

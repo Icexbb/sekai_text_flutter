@@ -7,6 +7,7 @@ part 'models/script_document.dart';
 part 'models/story_source.dart';
 part 'models/story_catalog.dart';
 part 'models/area_dialogue.dart';
+part 'models/area_dialogue_range.dart';
 part 'models/project_snapshot.dart';
 part 'models/translation_document.dart';
 part 'models/translation_validation.dart';

@@ -73,6 +73,7 @@ class _DownloadPageState extends State<DownloadPage> {
   bool _areaDescending = false;
   AreaDialogueFilter _catalogActionMode = AreaDialogueFilter.type;
   String _catalogActionFilter = '';
+  AreaDialogueRange _areaRange = const AreaDialogueRange();
   bool _catalogGreetByTime = false;
   String _catalogSearch = '';
   String? _collectionId;
@@ -221,6 +222,7 @@ class _DownloadPageState extends State<DownloadPage> {
     final activeCount = _tasks
         .where(
           (task) =>
+              task.status == DownloadTaskStatus.pending ||
               task.status == DownloadTaskStatus.queued ||
               task.status == DownloadTaskStatus.downloading,
         )
@@ -255,7 +257,12 @@ class _DownloadPageState extends State<DownloadPage> {
                       _category == StoryCategory.main ||
                       _category == StoryCategory.event) &&
                   _catalog != null &&
-                  constraints.maxHeight >= (expandedEventFilters ? 440 : 300)) {
+                  constraints.maxHeight >=
+                      (_category == StoryCategory.area
+                          ? 540
+                          : expandedEventFilters
+                          ? 440
+                          : 300)) {
                 return Padding(
                   padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
                   child: _buildCatalogCard(context, fillChecklist: true),

@@ -15,6 +15,8 @@ class AreaDialogueFilters extends StatelessWidget {
     required this.onPlace,
     required this.onMode,
     required this.onOption,
+    required this.range,
+    required this.onRange,
     super.key,
   });
 
@@ -29,6 +31,8 @@ class AreaDialogueFilters extends StatelessWidget {
   final ValueChanged<int> onPlace;
   final ValueChanged<AreaDialogueFilter> onMode;
   final ValueChanged<String> onOption;
+  final AreaDialogueRange range;
+  final ValueChanged<AreaDialogueRange> onRange;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -59,7 +63,86 @@ class AreaDialogueFilters extends StatelessWidget {
           ),
         ],
       ),
+      ExpansionTile(
+        title: const Text('编号范围'),
+        subtitle: range.isActive
+            ? Text(
+                range.error ??
+                    '${range.start.isEmpty ? '不限' : range.start} 至 ${range.end.isEmpty ? '不限' : range.end}',
+              )
+            : null,
+        children: [
+          _field(
+            '编号类型',
+            range.field,
+            const {
+              AreaDialogueNumber.actionId: 'ID',
+              AreaDialogueNumber.talkId: 'TalkId',
+            },
+            (field) => onRange(
+              AreaDialogueRange(
+                field: field,
+                start: range.start,
+                end: range.end,
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: _rangeField(
+                  '起始编号',
+                  range.start,
+                  (value) => onRange(
+                    AreaDialogueRange(
+                      field: range.field,
+                      start: value,
+                      end: range.end,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _rangeField(
+                  '结束编号',
+                  range.end,
+                  (value) => onRange(
+                    AreaDialogueRange(
+                      field: range.field,
+                      start: range.start,
+                      end: value,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (range.error case final error?)
+            Text(
+              error,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          if (range.isActive)
+            TextButton(
+              onPressed: () => onRange(AreaDialogueRange(field: range.field)),
+              child: const Text('清除范围'),
+            ),
+        ],
+      ),
     ],
+  );
+
+  Widget _rangeField(
+    String label,
+    String value,
+    ValueChanged<String> onChanged,
+  ) => _AreaRangeField(
+    label: label,
+    value: value,
+    numeric: range.field == AreaDialogueNumber.actionId,
+    onChanged: onChanged,
   );
 
   Widget _field<T>(
@@ -82,5 +165,47 @@ class AreaDialogueFilters extends StatelessWidget {
     onChanged: (value) {
       if (value != null) onChanged(value);
     },
+  );
+}
+
+class _AreaRangeField extends StatefulWidget {
+  const _AreaRangeField({
+    required this.label,
+    required this.value,
+    required this.numeric,
+    required this.onChanged,
+  });
+
+  final String label;
+  final String value;
+  final bool numeric;
+  final ValueChanged<String> onChanged;
+
+  @override
+  State<_AreaRangeField> createState() => _AreaRangeFieldState();
+}
+
+class _AreaRangeFieldState extends State<_AreaRangeField> {
+  late final _controller = TextEditingController(text: widget.value);
+
+  @override
+  void didUpdateWidget(covariant _AreaRangeField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_controller.text != widget.value) _controller.text = widget.value;
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => TextField(
+    controller: _controller,
+    keyboardType: widget.numeric ? TextInputType.number : TextInputType.text,
+    textCapitalization: TextCapitalization.characters,
+    onChanged: widget.onChanged,
+    decoration: InputDecoration(labelText: widget.label),
   );
 }

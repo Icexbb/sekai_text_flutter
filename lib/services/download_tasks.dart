@@ -54,6 +54,31 @@ class DownloadTaskService {
     return task;
   });
 
+  static Future<int> stageChapters(List<StoryChapter> chapters) =>
+      _withWriteLock(() async {
+        final tasks = await list();
+        final existing = {for (final task in tasks) (task.url, task.fileName)};
+        final created = <DownloadTaskRecord>[];
+        final now = DateTime.now();
+        for (final chapter in chapters) {
+          final url = chapter.url.trim();
+          if (url.isEmpty || !existing.add((url, chapter.fileName))) continue;
+          FileService.validateUrl(url);
+          created.add(
+            DownloadTaskRecord(
+              id: '${now.microsecondsSinceEpoch}-${created.length}',
+              url: url,
+              fileName: chapter.fileName,
+              title: chapter.title,
+              status: DownloadTaskStatus.pending,
+              updatedAt: now,
+            ),
+          );
+        }
+        if (created.isNotEmpty) await _save([...created, ...tasks]);
+        return created.length;
+      });
+
   static Future<DownloadedFile> run(
     DownloadTaskRecord task, {
     DownloadCancellationToken? cancellationToken,

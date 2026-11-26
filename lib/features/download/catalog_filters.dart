@@ -14,6 +14,11 @@ extension _CatalogFilters on _DownloadPageState {
         place: _catalogAreaFilter,
         mode: _catalogActionMode,
         option: _catalogActionFilter,
+        range: _areaRange,
+        onRange: (range) => _update(() {
+          _areaRange = range;
+          _resetCatalogSelection();
+        }),
         onCharacter: (value) => _setCatalogFilters(character: value),
         onPlace: (value) => _setCatalogFilters(area: value),
         onMode: (mode) =>

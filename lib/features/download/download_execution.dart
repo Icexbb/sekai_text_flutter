@@ -1,6 +1,51 @@
 part of 'download_page.dart';
 
 extension _DownloadExecution on _DownloadPageState {
+  Future<void> _stageAreaResults(List<StoryChapter> chapters) async {
+    if (_batchSubmitting || _downloading || chapters.isEmpty) return;
+    _update(() => _batchSubmitting = true);
+    try {
+      final count = await DownloadTaskService.stageChapters(chapters);
+      await _refreshTasks();
+      if (mounted) {
+        _update(() {
+          _panel = _DownloadPanel.tasks;
+          _message = count == 0 ? '匹配条目已在下载列表中' : '已加入 $count 条待下载任务';
+        });
+      }
+    } catch (error) {
+      if (mounted) _update(() => _message = '加入下载列表失败：$error');
+    } finally {
+      if (mounted) _update(() => _batchSubmitting = false);
+    }
+  }
+
+  Future<void> _startPendingTasks() async {
+    if (_batchSubmitting || _downloading) return;
+    final pending = _tasks
+        .where((task) => task.status == DownloadTaskStatus.pending)
+        .toList();
+    _update(() => _batchSubmitting = true);
+    try {
+      var submitted = 0;
+      for (final task in pending) {
+        if (await DownloadTaskService.enqueueInBackground(task)) submitted++;
+      }
+      await _refreshTasks();
+      await _refreshFiles();
+      if (mounted) {
+        _update(
+          () => _message =
+              '已处理 $submitted 条下载，失败 ${pending.length - submitted} 条',
+        );
+      }
+    } catch (error) {
+      if (mounted) _update(() => _message = '下载失败：$error');
+    } finally {
+      if (mounted) _update(() => _batchSubmitting = false);
+    }
+  }
+
   Future<void> _downloadSelectedChapters() async {
     if (_downloading || _batchSubmitting) return;
     final chapters = _selectedChapters;

@@ -21,6 +21,14 @@ extension _DownloadLists on _DownloadPageState {
             ),
         ],
       ),
+      if (_tasks.any((task) => task.status == DownloadTaskStatus.pending))
+        FilledButton.icon(
+          onPressed: _batchSubmitting || _downloading
+              ? null
+              : _startPendingTasks,
+          icon: const Icon(Icons.download_outlined),
+          label: const Text('下载全部待处理任务'),
+        ),
       const SizedBox(height: 8),
       ..._tasks.map(
         (task) => Card(

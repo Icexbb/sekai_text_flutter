@@ -1,6 +1,7 @@
 part of '../services.dart';
 
 enum DownloadTaskStatus {
+  pending,
   queued,
   downloading,
   paused,
