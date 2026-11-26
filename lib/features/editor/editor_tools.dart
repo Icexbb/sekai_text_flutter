@@ -43,7 +43,7 @@ extension _EditorTools on _EditorPageState {
                 ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('只看待处理差异'),
+                  title: const Text('只看差异'),
                   value: _onlyDiff,
                   onChanged: (value) => update(() => _onlyDiff = value),
                 ),
@@ -129,8 +129,6 @@ extension _EditorTools on _EditorPageState {
         (Icons.share_outlined, '分享译文', () => _export(share: true)),
         (Icons.fact_check_outlined, '检查问题', _showIssues),
         (Icons.description_outlined, '导出问题报告', _exportIssueReport),
-        if (script.lines.any((line) => line.reference.isNotEmpty))
-          (Icons.done_all, '确认全部参考行', _confirmAllReference),
         (Icons.bar_chart, '角色统计', () => _showSpeakerStats(script)),
         (Icons.find_replace, '批量替换译文', _showReplaceDialog),
         (Icons.language, '填充原文', _fillSourceTranslations),

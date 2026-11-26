@@ -18,8 +18,7 @@ part 'editor_tools.dart';
 
 enum _EditorMode {
   translate('翻译'),
-  proofread('校对'),
-  agreement('待确认');
+  proofread('校对');
 
   const _EditorMode(this.label);
 
@@ -202,8 +201,6 @@ class _EditorPageState extends State<EditorPage> {
             0) +
         (script?.referenceExtras.length ?? 0) +
         (script?.translationExtras.length ?? 0);
-    final proofreadCount =
-        script?.lines.where((line) => line.proofread).length ?? 0;
     Widget buildLine(BuildContext context, int index) {
       final line = visible[index];
       return EditorLineCard(
@@ -231,7 +228,11 @@ class _EditorPageState extends State<EditorPage> {
         onSpeakerChanged: (value) {
           final current = widget.script;
           if (current == null) return;
-          current.replaceSpeakerTranslations(line.speaker, value);
+          if (line.speaker.trim().isEmpty) {
+            line.speakerTranslation = value.trim();
+          } else {
+            current.replaceSpeakerTranslations(line.speaker, value);
+          }
           setState(() {});
           widget.onEdited?.call(current);
         },
@@ -307,7 +308,7 @@ class _EditorPageState extends State<EditorPage> {
             child: Align(
               alignment: Alignment.centerLeft,
               child: Text(
-                '已译 $translatedCount / ${script.lines.length} · 已确认 $proofreadCount · 问题 $issueCount',
+                '已译 $translatedCount / ${script.lines.length} · 问题 $issueCount',
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.bodySmall,

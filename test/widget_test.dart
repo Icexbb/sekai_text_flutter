@@ -249,7 +249,7 @@ void main() {
       ),
     );
     await _filterUntranslated(tester);
-    final field = find.byType(TextFormField);
+    final field = find.widgetWithText(TextFormField, '译文');
     await tester.tap(field);
     await tester.pump();
     tester.view.viewInsets = const FakeViewPadding(bottom: 315);
@@ -267,38 +267,91 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('edits an event in one field and rejects a fourth line', (
+  testWidgets(
+    'shows the reference above the translation field and rejects a fourth line',
+    (tester) async {
+      final line = StoryLine(
+        sourceIndex: 0,
+        kind: StoryLineKind.dialogue,
+        speaker: 'ミク',
+        sourceText: '原文一\n原文二',
+        reference: '参考一。\n参考二。\n参考三。',
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: EditorPage(
+              script: ScriptDocument(name: 'event.json', lines: [line]),
+              onScriptChanged: (_) async {},
+            ),
+          ),
+        ),
+      );
+      final field = find.widgetWithText(TextFormField, '译文');
+      expect(field, findsOneWidget);
+      expect(find.text('原文一\n原文二'), findsOneWidget);
+      expect(
+        tester.getBottomLeft(find.text('参考一。\n参考二。\n参考三。')).dy,
+        lessThan(tester.getTopLeft(field).dy),
+      );
+      expect(find.text('确认此行'), findsNothing);
+      await tester.enterText(field, '合成一行。');
+      await tester.pump();
+      expect(line.translation, '合成一行。');
+      await tester.enterText(field, '一。\n二。\n三。');
+      await tester.pump();
+      expect(line.translation, '一。\n二。\n三。');
+      await tester.enterText(field, '一。\n二。\n三。\n四。');
+      await tester.pump();
+      expect(line.translation, '一。\n二。\n三。');
+    },
+  );
+
+  testWidgets('synchronizes speaker translations and undoes them together', (
     tester,
   ) async {
-    final line = StoryLine(
-      sourceIndex: 0,
-      kind: StoryLineKind.dialogue,
-      speaker: 'ミク',
-      sourceText: '原文一\n原文二',
-      reference: '参考一。\n参考二。\n参考三。',
+    addTearDown(tester.view.reset);
+    tester.view
+      ..physicalSize = const Size(800, 1400)
+      ..devicePixelRatio = 1;
+    final script = ScriptDocument(
+      name: 'speaker.json',
+      lines: [
+        for (final (index, speaker) in ['ミク', 'ミク', 'リン'].indexed)
+          StoryLine(
+            sourceIndex: index,
+            kind: StoryLineKind.dialogue,
+            speaker: speaker,
+            sourceText: '原文',
+          ),
+      ],
     );
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: EditorPage(
-            script: ScriptDocument(name: 'event.json', lines: [line]),
-            onScriptChanged: (_) async {},
-          ),
+          body: EditorPage(script: script, onScriptChanged: (_) async {}),
         ),
       ),
     );
-    final field = find.byType(TextFormField);
-    expect(field, findsOneWidget);
-    expect(find.text('原文一\n原文二'), findsOneWidget);
-    await tester.enterText(field, '合成一行。');
+    final speakers = find.widgetWithText(TextFormField, '说话人译名');
+    expect(speakers, findsNWidgets(3));
+    await tester.enterText(speakers.first, '初音 未来');
     await tester.pump();
-    expect(line.translation, '合成一行。');
-    await tester.enterText(field, '一。\n二。\n三。');
+    expect(script.lines.map((line) => line.speakerTranslation), [
+      '初音 未来',
+      '初音 未来',
+      '',
+    ]);
+    expect(
+      tester.widget<TextFormField>(speakers.at(1)).controller!.text,
+      '初音 未来',
+    );
+    await tester.tap(find.byTooltip('撤销'));
     await tester.pump();
-    expect(line.translation, '一。\n二。\n三。');
-    await tester.enterText(field, '一。\n二。\n三。\n四。');
-    await tester.pump();
-    expect(line.translation, '一。\n二。\n三。');
+    expect(
+      script.lines.every((line) => line.speakerTranslation.isEmpty),
+      isTrue,
+    );
   });
 
   testWidgets('refreshes an edited line after undo restores the model', (
@@ -330,7 +383,7 @@ void main() {
     );
     await tester.pump();
 
-    final translationField = find.byType(TextFormField).last;
+    final translationField = find.widgetWithText(TextFormField, '译文');
     await tester.tap(translationField);
     await tester.enterText(translationField, '新译文。');
     await tester.pump();

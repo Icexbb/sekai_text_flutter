@@ -116,9 +116,22 @@ class _EditorLineCardState extends State<EditorLineCard> {
     text: widget.line.translation,
   );
 
+  late final _speakerController = TextEditingController(
+    text: widget.line.speakerTranslation,
+  );
+  bool _speakerEditStarted = false;
+
   @override
   void didUpdateWidget(covariant EditorLineCard oldWidget) {
     super.didUpdateWidget(oldWidget);
+    final speaker = widget.line.speakerTranslation;
+    if (_speakerController.text != speaker &&
+        _speakerController.text.trim() != speaker) {
+      _speakerController.value = TextEditingValue(
+        text: speaker,
+        selection: TextSelection.collapsed(offset: speaker.length),
+      );
+    }
     final text = widget.line.translation;
     if (_translationController.text != text) {
       _translationController.value = TextEditingValue(
@@ -128,42 +141,9 @@ class _EditorLineCardState extends State<EditorLineCard> {
     }
   }
 
-  Future<void> _editSpeaker() async {
-    final line = widget.line;
-    var name = line.speakerTranslation;
-    final value = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('角色译名 · ${line.speaker}'),
-        content: TextFormField(
-          initialValue: name,
-          autofocus: true,
-          decoration: const InputDecoration(labelText: '应用到该角色的所有对话'),
-          onChanged: (value) => name = value,
-          onFieldSubmitted: (value) => Navigator.pop(context, value),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('取消'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, name),
-            child: const Text('保存'),
-          ),
-        ],
-      ),
-    );
-    if (!mounted || widget.line != line || value == null) return;
-    if (value.trim() == line.speakerTranslation && !line.explicitEmptySpeaker) {
-      return;
-    }
-    widget.onEditStart();
-    widget.onSpeakerChanged(value);
-  }
-
   @override
   void dispose() {
+    _speakerController.dispose();
     _translationController.dispose();
     super.dispose();
   }
@@ -212,7 +192,7 @@ class _EditorLineCardState extends State<EditorLineCard> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      '${line.sourceIndex + 1} · ${line.isDialogue ? line.effectiveSpeaker : line.label}',
+                      '${line.sourceIndex + 1} · ${line.label}',
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.titleSmall,
@@ -230,8 +210,6 @@ class _EditorLineCardState extends State<EditorLineCard> {
                       context,
                       title: '第 ${line.sourceIndex + 1} 个事件',
                       actions: [
-                        if (line.isDialogue)
-                          (Icons.badge_outlined, '修改角色译名', _editSpeaker),
                         (Icons.arrow_upward, '移动到上一事件', onMoveUp),
                         (Icons.arrow_downward, '移动到下一事件', onMoveDown),
                         (Icons.add, '在下方新增对话', onInsertLine),
@@ -247,7 +225,6 @@ class _EditorLineCardState extends State<EditorLineCard> {
                   line.inserted ||
                   line.closeWindow ||
                   line.shake ||
-                  line.proofread ||
                   !line.isDialogue)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
@@ -261,7 +238,6 @@ class _EditorLineCardState extends State<EditorLineCard> {
                       if (line.hasReferenceSpeakerDifference) '参考角色名不同',
                       if (line.closeWindow) '结束对话框',
                       if (line.shake) '震动',
-                      if (line.proofread) '已确认',
                     ].join(' · '),
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: line.mismatch
@@ -277,6 +253,62 @@ class _EditorLineCardState extends State<EditorLineCard> {
                   style: Theme.of(context).textTheme.bodyMedium,
                 ),
                 const SizedBox(height: 10),
+              ],
+              if (line.reference.isNotEmpty ||
+                  line.referenceSpeaker.isNotEmpty) ...[
+                Text(
+                  '参考${line.referenceSpeaker.isEmpty ? '' : '（${line.referenceSpeaker}）'}',
+                  style: Theme.of(context).textTheme.labelMedium
+                      ?.copyWith(color: colorScheme.onSurfaceVariant),
+                ),
+                if (line.reference.isNotEmpty) ...[
+                  Text(
+                    line.reference,
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                  TextButton.icon(
+                    onPressed:
+                        StoryLine.textLineCount(line.reference) >
+                            StoryLine.maxTranslationLines
+                        ? null
+                        : () {
+                            onEditStart();
+                            TranslationDocument.adoptReference(
+                              line,
+                              adoptSpeaker: false,
+                            );
+                            if (line.referenceSpeaker.trim().isNotEmpty) {
+                              widget.onSpeakerChanged(line.referenceSpeaker);
+                            } else {
+                              onChanged();
+                            }
+                          },
+                    icon: const Icon(Icons.content_copy_outlined),
+                    label: const Text('采用参考'),
+                  ),
+                ],
+                const SizedBox(height: 8),
+              ],
+              if (line.isDialogue) ...[
+                Focus(
+                  skipTraversal: true,
+                  onFocusChange: (focused) {
+                    if (!focused) _speakerEditStarted = false;
+                  },
+                  child: TextFormField(
+                    controller: _speakerController,
+                    textInputAction: TextInputAction.next,
+                    decoration: const InputDecoration(labelText: '说话人译名'),
+                    onChanged: (value) {
+                      if (!_speakerEditStarted) {
+                        onEditStart();
+                        _speakerEditStarted = true;
+                      }
+                      widget.onSpeakerChanged(value);
+                    },
+                  ),
+                ),
+                const SizedBox(height: 8),
               ],
               TextFormField(
                 controller: _translationController,
@@ -316,44 +348,6 @@ class _EditorLineCardState extends State<EditorLineCard> {
                   helperText: '最多 ${StoryLine.maxTranslationLines} 行',
                 ),
               ),
-              if (line.reference.isNotEmpty) ...[
-                const Divider(),
-                Text(
-                  '参考${line.referenceSpeaker.isEmpty ? '' : '（${line.referenceSpeaker}）'}\n${line.reference}',
-                  style: Theme.of(context).textTheme.bodyMedium,
-                ),
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    TextButton.icon(
-                      onPressed:
-                          StoryLine.textLineCount(line.reference) >
-                              StoryLine.maxTranslationLines
-                          ? null
-                          : () {
-                              onEditStart();
-                              TranslationDocument.adoptReference(line);
-                              onChanged();
-                            },
-                      icon: const Icon(Icons.content_copy_outlined),
-                      label: const Text('采用参考'),
-                    ),
-                    TextButton.icon(
-                      onPressed: () {
-                        onEditStart();
-                        line.proofread = !line.proofread;
-                        onChanged();
-                      },
-                      icon: Icon(
-                        line.proofread
-                            ? Icons.verified
-                            : Icons.check_circle_outline,
-                      ),
-                      label: Text(line.proofread ? '取消确认' : '确认此行'),
-                    ),
-                  ],
-                ),
-              ],
               if (!check.isValid)
                 Text(
                   check.messages.join(' · '),

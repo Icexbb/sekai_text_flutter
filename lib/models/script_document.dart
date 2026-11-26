@@ -162,7 +162,9 @@ class ScriptDocument {
     final normalizedValue = value.trim();
     var count = 0;
     for (final line in lines) {
-      if (!line.isDialogue || line.speaker != normalizedSpeaker) continue;
+      if (!line.isDialogue || line.speaker.trim() != normalizedSpeaker) {
+        continue;
+      }
       if (line.speakerTranslation == normalizedValue &&
           !line.explicitEmptySpeaker) {
         continue;

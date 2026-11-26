@@ -145,9 +145,7 @@ extension _EditorReview on _EditorPageState {
   }
 
   bool _needsReview(StoryLine line) =>
-      line.mismatch ||
-      line.hasReferenceDifference ||
-      (line.reference.isNotEmpty && !line.proofread);
+      line.mismatch || line.hasReferenceDifference;
 
   Future<void> _showIssues() async {
     final script = widget.script;
@@ -159,7 +157,6 @@ extension _EditorReview on _EditorPageState {
         ...check.messages,
         if (line.mismatch) '角色/顺序不一致',
         if (line.hasReferenceDifference) '与参考译文不同',
-        if (line.reference.isNotEmpty && !line.proofread) '尚未确认',
       ];
       if (messages.isNotEmpty) issues.add(MapEntry(line, messages));
     }
@@ -213,7 +210,9 @@ extension _EditorReview on _EditorPageState {
 
   List<StoryLine> _visibleLines(ScriptDocument script) {
     final query = _search.trim().toLowerCase();
-    final hasReference = script.lines.any((line) => line.reference.isNotEmpty);
+    final hasReference = script.lines.any(
+      (line) => line.reference.isNotEmpty || line.referenceSpeaker.isNotEmpty,
+    );
     return script.lines.where((line) {
       if (identical(line, _editingLine)) return true;
       final matchesQuery =
@@ -233,9 +232,9 @@ extension _EditorReview on _EditorPageState {
         _EditorMode.proofread =>
           !hasReference ||
               line.reference.isNotEmpty ||
+              line.referenceSpeaker.isNotEmpty ||
               line.mismatch ||
               line.hasReferenceDifference,
-        _EditorMode.agreement => !hasReference || _needsReview(line),
       };
       return matchesQuery &&
           differs &&
@@ -253,22 +252,6 @@ extension _EditorReview on _EditorPageState {
         if (line.isDialogue) line.speaker,
     }.toList()..sort();
     return names;
-  }
-
-  void _confirmAllReference() {
-    final script = widget.script;
-    if (script == null) return;
-    final pending = script.lines
-        .where((line) => line.reference.isNotEmpty && !line.proofread)
-        .toList();
-    if (pending.isNotEmpty) _recordHistory();
-    var count = 0;
-    for (final line in pending) {
-      line.proofread = true;
-      count++;
-    }
-    widget.onEdited?.call(script);
-    _update(() => _message = count == 0 ? '没有待确认的参考行' : '已确认 $count 行');
   }
 
   void _insertLineAfter(StoryLine line) {

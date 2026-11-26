@@ -338,10 +338,10 @@ class TranslationDocument {
     );
   }
 
-  static void adoptReference(StoryLine line) {
+  static void adoptReference(StoryLine line, {bool adoptSpeaker = true}) {
     if (line.reference.isEmpty) return;
     line.translation = line.reference;
-    line.speakerTranslation = line.referenceSpeaker;
+    if (adoptSpeaker) line.speakerTranslation = line.referenceSpeaker;
     line.proofread = !line.mismatch && !line.hasReferenceSpeakerDifference;
   }
 

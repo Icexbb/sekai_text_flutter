@@ -197,8 +197,7 @@ extension _EditorFiles on _EditorPageState {
     final issues = script.lines.where((line) {
       return !validateLine(line).isValid ||
           line.mismatch ||
-          line.hasReferenceDifference ||
-          (line.reference.isNotEmpty && !line.proofread);
+          line.hasReferenceDifference;
     }).toList();
     final buffer = StringBuffer()
       ..writeln('Sekai Text 校对问题报告')
@@ -215,7 +214,7 @@ extension _EditorFiles on _EditorPageState {
         ..writeln('译文：${line.translation.replaceAll('\n', r'\N')}')
         ..writeln('参考：${line.reference.replaceAll('\n', r'\N')}')
         ..writeln(
-          '问题：${[...check.messages, if (line.mismatch) '角色/顺序不一致', if (line.hasReferenceDifference) '与参考译文不同', if (line.reference.isNotEmpty && !line.proofread) '尚未确认'].join('；')}',
+          '问题：${[...check.messages, if (line.mismatch) '角色/顺序不一致', if (line.hasReferenceDifference) '与参考译文不同'].join('；')}',
         )
         ..writeln();
     }
