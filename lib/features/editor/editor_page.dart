@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -41,6 +42,8 @@ class EditorPage extends StatefulWidget {
     this.translationLoadRevision = 0,
     this.translationSync = defaultTranslationSync,
     this.onTranslationSyncChanged,
+    this.translationWorkspace,
+    this.onTranslationWorkspaceChanged,
     super.key,
   });
 
@@ -54,6 +57,8 @@ class EditorPage extends StatefulWidget {
   final int translationLoadRevision;
   final TranslationSyncOptions translationSync;
   final ValueChanged<TranslationSyncOptions>? onTranslationSyncChanged;
+  final TranslationWorkspaceState? translationWorkspace;
+  final ValueChanged<TranslationWorkspaceState>? onTranslationWorkspaceChanged;
 
   @override
   State<EditorPage> createState() => _EditorPageState();
@@ -74,7 +79,8 @@ class _EditorPageState extends State<EditorPage> {
   bool _showReference = true;
   bool _highlightReference = true;
   bool _highlightModified = true;
-  final _loadedTranslation = <Object, ({String body, String speaker})>{};
+  final _loadedTranslation = <String, LoadedTranslation>{};
+  String? _activeLineKey;
   FlashbackAnalysis? _flashbacks;
   Map<String, String> _flashbackLabels = const {};
   String? _speakerFilter;
@@ -93,7 +99,7 @@ class _EditorPageState extends State<EditorPage> {
     _scrollController.addListener(_handleScroll);
     _loadCharacterDirectory();
     _loadFlashbacks();
-    _captureLoadedTranslation();
+    _restoreTranslationWorkspace();
     _scheduleScrollRestore();
     if (widget.enableFileDrop) _setFileDropEnabled(true);
   }
@@ -112,6 +118,11 @@ class _EditorPageState extends State<EditorPage> {
         _scrollController.position.maxScrollExtent,
       );
       _scrollController.jumpTo(target);
+      final line = _navigationLine;
+      final script = widget.script;
+      if (target == 0 && line != null && script != null) {
+        unawaited(_revealLine(script, line));
+      }
     });
   }
 
@@ -131,13 +142,6 @@ class _EditorPageState extends State<EditorPage> {
       _fileHover = null;
       _setFileDropEnabled(widget.enableFileDrop);
     }
-    if (oldWidget.script != widget.script ||
-        oldWidget.translationLoadRevision != widget.translationLoadRevision) {
-      _captureLoadedTranslation(
-        imported:
-            oldWidget.translationLoadRevision != widget.translationLoadRevision,
-      );
-    }
     if (oldWidget.script != widget.script) {
       unawaited(VoicePlaybackService.stop());
       _searchController.clear();
@@ -155,14 +159,56 @@ class _EditorPageState extends State<EditorPage> {
       _navigationLine = null;
       _translationSync = widget.translationSync;
       _navigationRequest++;
+      _restoreTranslationWorkspace();
       _message = null;
       _scheduleScrollRestore();
     }
+    if (oldWidget.translationLoadRevision != widget.translationLoadRevision) {
+      _captureLoadedTranslation(imported: true);
+      _saveTranslationWorkspace();
+    }
   }
 
-  Object _loadedKey(StoryLine line) =>
+  String _loadedKey(StoryLine line) =>
       line.translationKey ??
-      (line.sourceIndex, line.kind, line.speaker, line.sourceText);
+      jsonEncode([
+        line.sourceIndex,
+        line.kind.name,
+        line.speaker,
+        line.sourceText,
+      ]);
+
+  void _restoreTranslationWorkspace() {
+    final workspace = widget.translationWorkspace;
+    _activeLineKey = workspace?.lineKey;
+    _showReference = workspace?.showReference ?? true;
+    _highlightReference = workspace?.highlightReference ?? true;
+    _highlightModified = workspace?.highlightModified ?? true;
+    _loadedTranslation.clear();
+    if (workspace == null) {
+      _captureLoadedTranslation();
+    } else {
+      _loadedTranslation.addAll(workspace.loaded);
+    }
+    final script = widget.script;
+    final key = _activeLineKey;
+    if (script == null || key == null) return;
+    _navigationLine = script.lines
+        .where((line) => _loadedKey(line) == key)
+        .firstOrNull;
+  }
+
+  void _saveTranslationWorkspace() {
+    widget.onTranslationWorkspaceChanged?.call(
+      TranslationWorkspaceState(
+        lineKey: _activeLineKey,
+        showReference: _showReference,
+        highlightReference: _highlightReference,
+        highlightModified: _highlightModified,
+        loaded: _loadedTranslation,
+      ),
+    );
+  }
 
   void _captureLoadedTranslation({bool imported = false}) {
     _loadedTranslation.clear();
@@ -217,6 +263,7 @@ class _EditorPageState extends State<EditorPage> {
   }
 
   void _recordHistory() {
+    _saveTranslationWorkspace();
     final script = widget.script;
     if (script != null) _history.capture(script);
   }
@@ -310,6 +357,11 @@ class _EditorPageState extends State<EditorPage> {
           if (!mounted || widget.script != script) return;
           if (focused) {
             setState(() => _editingLine = line);
+            final key = _loadedKey(line);
+            if (_activeLineKey != key) {
+              _activeLineKey = key;
+              _saveTranslationWorkspace();
+            }
           } else if (identical(_editingLine, line)) {
             setState(() => _editingLine = null);
           }

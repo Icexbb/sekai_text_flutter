@@ -12,6 +12,57 @@ typedef TranslationSyncOptions = ({bool scenes, bool speakers});
 
 const defaultTranslationSync = (scenes: true, speakers: true);
 
+typedef LoadedTranslation = ({String body, String speaker});
+
+class TranslationWorkspaceState {
+  TranslationWorkspaceState({
+    this.lineKey,
+    this.showReference = true,
+    this.highlightReference = true,
+    this.highlightModified = true,
+    Map<String, LoadedTranslation> loaded = const {},
+  }) : loaded = Map.unmodifiable(loaded);
+
+  final String? lineKey;
+  final bool showReference;
+  final bool highlightReference;
+  final bool highlightModified;
+  final Map<String, LoadedTranslation> loaded;
+
+  Map<String, dynamic> toJson() => {
+    'lineKey': lineKey,
+    'showReference': showReference,
+    'highlightReference': highlightReference,
+    'highlightModified': highlightModified,
+    'loaded': {
+      for (final entry in loaded.entries)
+        entry.key: {'body': entry.value.body, 'speaker': entry.value.speaker},
+    },
+  };
+
+  factory TranslationWorkspaceState.fromJson(Map<String, dynamic> json) {
+    final values = json['loaded'];
+    return TranslationWorkspaceState(
+      lineKey: json['lineKey'] is String ? json['lineKey'] as String : null,
+      showReference: json['showReference'] != false,
+      highlightReference: json['highlightReference'] != false,
+      highlightModified: json['highlightModified'] != false,
+      loaded: {
+        if (values is Map)
+          for (final entry in values.entries)
+            if (entry.key is String &&
+                entry.value is Map &&
+                entry.value['body'] is String &&
+                entry.value['speaker'] is String)
+              entry.key as String: (
+                body: entry.value['body'] as String,
+                speaker: entry.value['speaker'] as String,
+              ),
+      },
+    );
+  }
+}
+
 class ProjectSnapshot {
   ProjectSnapshot({
     required String id,
@@ -20,6 +71,7 @@ class ProjectSnapshot {
     required this.updatedAt,
     this.scrollOffset = 0,
     this.translationSync = defaultTranslationSync,
+    this.translationWorkspace,
   }) : id = _safeProjectId(id);
 
   final String id;
@@ -28,6 +80,7 @@ class ProjectSnapshot {
   final DateTime updatedAt;
   final double scrollOffset;
   final TranslationSyncOptions translationSync;
+  final TranslationWorkspaceState? translationWorkspace;
 
   factory ProjectSnapshot.create(ScriptDocument script) => ProjectSnapshot(
     id: DateTime.now().microsecondsSinceEpoch.toString(),
@@ -40,6 +93,7 @@ class ProjectSnapshot {
     ScriptDocument nextScript, {
     double? scrollOffset,
     TranslationSyncOptions? translationSync,
+    TranslationWorkspaceState? translationWorkspace,
   }) => ProjectSnapshot(
     id: id,
     name: name,
@@ -47,6 +101,7 @@ class ProjectSnapshot {
     updatedAt: DateTime.now(),
     scrollOffset: scrollOffset ?? this.scrollOffset,
     translationSync: translationSync ?? this.translationSync,
+    translationWorkspace: translationWorkspace ?? this.translationWorkspace,
   );
 
   ProjectSnapshot withScrollOffset(double offset) => ProjectSnapshot(
@@ -56,6 +111,7 @@ class ProjectSnapshot {
     updatedAt: DateTime.now(),
     scrollOffset: offset < 0 ? 0 : offset,
     translationSync: translationSync,
+    translationWorkspace: translationWorkspace,
   );
 
   Map<String, dynamic> toJson() => {
@@ -69,6 +125,7 @@ class ProjectSnapshot {
     'scrollOffset': scrollOffset,
     'syncSceneTranslations': translationSync.scenes,
     'syncSpeakerTranslations': translationSync.speakers,
+    'translationWorkspace': translationWorkspace?.toJson(),
   };
 
   static bool isSnapshotJson(Map<String, dynamic> json) =>
@@ -144,6 +201,11 @@ class ProjectSnapshot {
       script: script,
       updatedAt: DateTime.tryParse('${json['updatedAt']}') ?? DateTime.now(),
       scrollOffset: _doubleValue(json['scrollOffset']),
+      translationWorkspace: json['translationWorkspace'] is Map
+          ? TranslationWorkspaceState.fromJson(
+              Map<String, dynamic>.from(json['translationWorkspace'] as Map),
+            )
+          : null,
       translationSync: (
         scenes: json['syncSceneTranslations'] != false,
         speakers: json['syncSpeakerTranslations'] != false,

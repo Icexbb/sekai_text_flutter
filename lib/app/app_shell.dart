@@ -300,6 +300,16 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     _onEdited(project.script);
   }
 
+  void _onTranslationWorkspaceChanged(TranslationWorkspaceState workspace) {
+    final project = _project;
+    if (project == null) return;
+    _project = project.withScript(
+      project.script,
+      translationWorkspace: workspace,
+    );
+    _onEdited(project.script);
+  }
+
   void _onScrollChanged(double offset) {
     final project = _project;
     if (project == null || (project.scrollOffset - offset).abs() < 1) return;
@@ -465,6 +475,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         translationLoadRevision: _translationLoadRevision,
         translationSync: _project?.translationSync ?? defaultTranslationSync,
         onTranslationSyncChanged: _onTranslationSyncChanged,
+        translationWorkspace: _project?.translationWorkspace,
+        onTranslationWorkspaceChanged: _onTranslationWorkspaceChanged,
         enableFileDrop: _selectedIndex == 2,
         script: _script,
         keyboardOpen: keyboardOpen,

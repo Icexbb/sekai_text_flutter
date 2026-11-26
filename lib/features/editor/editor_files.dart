@@ -79,7 +79,10 @@ extension _EditorFiles on _EditorPageState {
         asReference: reference,
         beforeApply: _recordHistory,
       );
-      if (!reference) _captureLoadedTranslation(imported: true);
+      if (!reference) {
+        _captureLoadedTranslation(imported: true);
+        _saveTranslationWorkspace();
+      }
       widget.onEdited?.call(script);
       _update(() => _message = report.summary);
     } catch (error) {

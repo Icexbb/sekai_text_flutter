@@ -139,6 +139,7 @@ extension _EditorTools on _EditorPageState {
               if (!mounted) return;
               _update(change);
               refresh(() {});
+              _saveTranslationWorkspace();
             }
 
             return Column(

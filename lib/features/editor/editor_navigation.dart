@@ -69,6 +69,8 @@ extension _EditorNavigation on _EditorPageState {
           ? '已显示全部条目，定位到第 ${target.sourceIndex + 1} 条'
           : null;
     });
+    _activeLineKey = _loadedKey(target);
+    _saveTranslationWorkspace();
     await WidgetsBinding.instance.endOfFrame;
     // Lazy, variable-height cards only have an exact offset once laid out.
     // Bound each estimate by positions already found before or after the row.
