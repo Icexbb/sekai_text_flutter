@@ -28,7 +28,7 @@ class StoryCardTitle extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          story?.title ?? '选择故事',
+          story?.displayTitle ?? '选择故事',
           style: (eventId == null ? text.titleLarge : text.titleMedium)
               ?.copyWith(
                 color: foreground,

@@ -505,6 +505,18 @@ void main() {
     expect(collection.chapters.single.characterIds, [21]);
   });
 
+  test('removes legacy event prefixes from the display name', () {
+    const story = StoryCollection(
+      id: 'event:227',
+      title: '# 224 · 活动 ID 227 · Leo/need Memories',
+      category: StoryCategory.event,
+      chapters: [],
+      eventNumber: 224,
+    );
+    expect(story.displayTitle, 'Leo/need Memories');
+    expect(story.catalogLabel, '# 224 · 活动 ID 227 · Leo/need Memories');
+  });
+
   test('groups activities by their catalog number in ranges of fifty', () {
     const groupStarts = {1: 1, 50: 1, 51: 51, 100: 51, 101: 101, 224: 201};
     for (final entry in groupStarts.entries) {

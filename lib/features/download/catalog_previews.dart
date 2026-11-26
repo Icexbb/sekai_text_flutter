@@ -38,7 +38,7 @@ extension _CatalogPreviews on _DownloadPageState {
     var trained = false;
     await showWorkspaceSheet<void>(
       context,
-      title: story.title,
+      title: story.displayTitle,
       children: [
         StatefulBuilder(
           builder: (context, refresh) => Column(
@@ -65,7 +65,7 @@ extension _CatalogPreviews on _DownloadPageState {
                 child: CachedArtwork(
                   urls: _artworkUrls(story, trained: trained),
                   fit: BoxFit.contain,
-                  label: story.title,
+                  label: story.displayTitle,
                   fallback: const Center(child: Text('暂未载入图片')),
                 ),
               ),

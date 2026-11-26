@@ -67,6 +67,21 @@ class StoryCollection {
   int? get eventId =>
       category == StoryCategory.event ? int.tryParse(id.split(':').last) : null;
 
+  String get displayTitle {
+    final number = eventNumber;
+    final id = eventId;
+    if (number == null || id == null) return title;
+    final prefix = RegExp(
+      r'^\s*(?:(?:#\s*'
+      '$number'
+      r'|活动\s*ID\s*'
+      '$id'
+      r')\s*[·・]\s*)+',
+    );
+    final name = title.replaceFirst(prefix, '');
+    return name.isEmpty ? title : name;
+  }
+
   String get catalogLabel {
     final number = eventNumber;
     if (number == null) return title;
@@ -74,7 +89,7 @@ class StoryCollection {
     return [
       '# $number',
       if (id != null && id > 0 && id != number) '活动 ID $id',
-      title,
+      displayTitle,
     ].join(' · ');
   }
 
