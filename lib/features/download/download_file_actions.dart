@@ -2,6 +2,7 @@ part of 'download_page.dart';
 
 extension _DownloadFileActions on _DownloadPageState {
   Future<void> _resumeTask(DownloadTaskRecord task) async {
+    if (_batchSubmitting) return;
     await _runTask(task, successMessage: '已完成下载：${task.fileName}');
   }
 

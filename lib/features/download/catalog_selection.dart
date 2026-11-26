@@ -133,11 +133,24 @@ extension _CatalogSelection on _DownloadPageState {
 
   void _resetCatalogSelection() {
     final collections = _collections;
-    _collectionId = collections.isEmpty ? null : collections.first.id;
-    final chapters = collections.isEmpty
+    final story =
+        collections.where((item) => item.id == _collectionId).firstOrNull ??
+        collections.firstOrNull;
+    _selectCollection(story);
+  }
+
+  void _selectCollection(StoryCollection? story, {bool reset = false}) {
+    final changed = reset || _collectionId != story?.id;
+    _collectionId = story?.id;
+    final chapters = story == null
         ? const <StoryChapter>[]
-        : _chaptersFor(collections.first);
-    _chapterId = chapters.isEmpty ? null : chapters.first.id;
+        : _chaptersFor(story);
+    if (changed) {
+      _checkedChapterIds.clear();
+      if (chapters.isNotEmpty) _checkedChapterIds.add(chapters.first.id);
+    } else {
+      _checkedChapterIds.retainAll(chapters.map((chapter) => chapter.id));
+    }
   }
 
   void _setCatalogFilters({
@@ -166,14 +179,12 @@ extension _CatalogSelection on _DownloadPageState {
     return _collections.isEmpty ? null : _collections.first;
   }
 
-  StoryChapter? get _selectedChapter {
+  List<StoryChapter> get _selectedChapters {
     final collection = _selectedCollection;
-    if (collection == null) return null;
-    for (final chapter in _chaptersFor(collection)) {
-      if (chapter.id == _chapterId) return chapter;
-    }
-    final chapters = _chaptersFor(collection);
-    return chapters.isEmpty ? null : chapters.first;
+    if (collection == null) return const [];
+    return _chaptersFor(collection)
+        .where((chapter) => _checkedChapterIds.contains(chapter.id))
+        .toList();
   }
 
   void _sourceChanged() => unawaited(_loadCatalog());
@@ -188,21 +199,8 @@ extension _CatalogSelection on _DownloadPageState {
       final catalog = await CatalogService.load(refresh: refresh);
       if (!mounted || revision != _catalogRevision) return;
       _update(() {
-        final previousStory = _collectionId;
-        final previousChapter = _chapterId;
         _catalog = catalog;
-        final collections = _collections;
-        final story =
-            collections.where((item) => item.id == previousStory).firstOrNull ??
-            collections.firstOrNull;
-        final chapters = story == null
-            ? const <StoryChapter>[]
-            : _chaptersFor(story);
-        _collectionId = story?.id;
-        _chapterId =
-            (chapters.where((item) => item.id == previousChapter).firstOrNull ??
-                    chapters.firstOrNull)
-                ?.id;
+        _resetCatalogSelection();
         _message = null;
       });
     } catch (error) {
@@ -217,8 +215,6 @@ extension _CatalogSelection on _DownloadPageState {
   }
 
   void _selectCategory(StoryCategory category) {
-    final collections =
-        _catalog?.forCategory(category) ?? const <StoryCollection>[];
     _update(() {
       _category = category;
       _catalogSearch = '';
@@ -229,10 +225,7 @@ extension _CatalogSelection on _DownloadPageState {
       _catalogRarityFilter = '';
       _catalogActionFilter = '';
       _catalogGreetByTime = false;
-      _collectionId = collections.isEmpty ? null : collections.first.id;
-      _chapterId = collections.isEmpty || collections.first.chapters.isEmpty
-          ? null
-          : collections.first.chapters.first.id;
+      _selectCollection(_collections.firstOrNull, reset: true);
     });
   }
 }

@@ -8,6 +8,7 @@ import '../../services.dart';
 import '../../shared/widgets/cached_artwork.dart';
 import '../../shared/widgets/workspace_sheet.dart';
 import 'widgets/catalog_tabs.dart';
+import 'widgets/chapter_checklist.dart';
 
 part 'catalog_filters.dart';
 part 'catalog_previews.dart';
@@ -55,6 +56,7 @@ class _DownloadPageState extends State<DownloadPage> {
   List<DownloadTaskRecord> _tasks = const [];
   String? _message;
   bool _downloading = false;
+  bool _batchSubmitting = false;
   bool _catalogLoading = false;
   StoryCatalog? _catalog;
   StoryCategory _category = StoryCategory.main;
@@ -66,7 +68,7 @@ class _DownloadPageState extends State<DownloadPage> {
   bool _catalogGreetByTime = false;
   String _catalogSearch = '';
   String? _collectionId;
-  String? _chapterId;
+  final _checkedChapterIds = <String>{};
   DownloadCancellationToken? _downloadToken;
   DownloadTaskRecord? _activeTask;
   double? _downloadProgress;
@@ -205,6 +207,9 @@ class _DownloadPageState extends State<DownloadPage> {
   @override
   Widget build(BuildContext context) {
     final keyboardOpen = widget.keyboardOpen;
+    final chapterCount = _panel == _DownloadPanel.catalog
+        ? _selectedChapters.length
+        : 0;
     final activeCount = _tasks
         .where(
           (task) =>
@@ -246,7 +251,8 @@ class _DownloadPageState extends State<DownloadPage> {
         ),
         if (!keyboardOpen &&
             (_downloading ||
-                (_panel == _DownloadPanel.catalog && _selectedChapter != null)))
+                (_panel == _DownloadPanel.catalog &&
+                    _selectedCollection != null)))
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
             child: SizedBox(
@@ -254,11 +260,23 @@ class _DownloadPageState extends State<DownloadPage> {
               child: FilledButton.icon(
                 onPressed: _downloading
                     ? (_downloadToken == null ? null : _cancelDownload)
-                    : _downloadChapter,
+                    : _batchSubmitting || chapterCount == 0
+                    ? null
+                    : _downloadSelectedChapters,
                 icon: Icon(
                   _downloading ? Icons.pause : Icons.download_outlined,
                 ),
-                label: Text(_downloading ? '暂停下载' : '下载并打开章节'),
+                label: Text(
+                  _downloading
+                      ? '暂停下载'
+                      : _batchSubmitting
+                      ? '正在处理章节…'
+                      : switch (chapterCount) {
+                          0 => '请勾选章节',
+                          1 => '下载并打开章节',
+                          _ => '下载所选 $chapterCount 个章节',
+                        },
+                ),
               ),
             ),
           ),

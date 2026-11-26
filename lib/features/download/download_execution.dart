@@ -1,12 +1,27 @@
 part of 'download_page.dart';
 
 extension _DownloadExecution on _DownloadPageState {
-  Future<void> _downloadChapter() async {
-    final chapter = _selectedChapter;
-    if (chapter == null) {
-      _update(() => _message = '当前目录没有可下载的章节');
-      return;
+  Future<void> _downloadSelectedChapters() async {
+    if (_downloading || _batchSubmitting) return;
+    final chapters = _selectedChapters;
+    if (chapters.isEmpty) return;
+    _update(() => _batchSubmitting = true);
+    try {
+      if (chapters.length == 1) {
+        await _downloadChapter(chapters.single);
+      } else {
+        await _downloadChapterBatch(chapters);
+      }
+    } catch (error) {
+      if (mounted) _update(() => _message = '下载失败：$error');
+    } finally {
+      if (mounted) _update(() => _batchSubmitting = false);
     }
+  }
+
+  Future<void> _downloadChapter(StoryChapter chapter) async {
+    final origin = _catalog?.source;
+    final story = _selectedCollection;
     if (chapter.generatedContent != null) {
       await _downloadGeneratedChapter(chapter, openScript: true);
       return;
@@ -17,8 +32,6 @@ extension _DownloadExecution on _DownloadPageState {
       title: chapter.title,
     );
     if (!mounted) return;
-    final origin = _catalog?.source;
-    final story = _selectedCollection;
     await _runTask(
       task,
       openScript: true,
@@ -89,61 +102,68 @@ extension _DownloadExecution on _DownloadPageState {
     }
   }
 
-  Future<void> _downloadAllChapters() async {
-    final collection = _selectedCollection;
-    if (collection == null || collection.chapters.isEmpty) {
-      _update(() => _message = '当前故事没有可下载章节');
-      return;
-    }
-    if (_chaptersFor(collection)
-        .every((chapter) => chapter.generatedContent != null)) {
-      var generated = 0;
-      for (final chapter in _chaptersFor(collection)) {
+  Future<void> _downloadChapterBatch(List<StoryChapter> chapters) async {
+    final existing = await DownloadTaskService.list();
+    var submitted = 0;
+    var generated = 0;
+    var skipped = 0;
+    var failed = 0;
+    for (final chapter in chapters) {
+      try {
         final content = chapter.generatedContent;
-        if (content == null) continue;
-        try {
+        if (content != null) {
           await FileService.saveGeneratedJson(
             fileName: chapter.fileName,
             content: content,
           );
           generated++;
-        } catch (_) {
-          // The final status message reports the successfully generated files.
+          continue;
         }
-      }
-      await _refreshFiles();
-      if (mounted) _update(() => _message = '已生成 $generated 个主界面语音剧本');
-      return;
-    }
-    final existing = await DownloadTaskService.list();
-    var added = 0;
-    var skipped = 0;
-    for (final chapter in _chaptersFor(collection)) {
-      final previous = existing.where(
-        (task) => task.url == chapter.url && task.fileName == chapter.fileName,
-      );
-      final task = previous.isEmpty
-          ? await DownloadTaskService.enqueue(
+        final previous = existing
+            .where(
+              (task) =>
+                  task.url == chapter.url && task.fileName == chapter.fileName,
+            )
+            .firstOrNull;
+        if (previous?.status == DownloadTaskStatus.completed ||
+            previous?.status == DownloadTaskStatus.downloading) {
+          skipped++;
+          continue;
+        }
+        final task =
+            previous ??
+            await DownloadTaskService.enqueue(
               url: chapter.url,
               fileName: chapter.fileName,
               title: chapter.title,
-            )
-          : previous.first;
-      if (task.status == DownloadTaskStatus.completed) {
-        skipped++;
-        continue;
-      }
-      if (await DownloadTaskService.enqueueInBackground(task)) {
-        added++;
+            );
+        if (await DownloadTaskService.enqueueInBackground(task)) {
+          submitted++;
+        } else {
+          failed++;
+        }
+      } catch (_) {
+        failed++;
       }
     }
     await _refreshTasks();
-    if (mounted) {
-      _update(() {
-        _panel = _DownloadPanel.tasks;
-        _message = '已加入 $added 个后台下载任务，跳过 $skipped 个已完成章节';
-      });
-    }
+    await _refreshFiles();
+    if (!mounted) return;
+    final summary = [
+      if (submitted > 0)
+        BackgroundDownloadService.supportsNative
+            ? '已提交 $submitted 个下载任务'
+            : '已下载 $submitted 个章节',
+      if (generated > 0) '已生成 $generated 个剧本',
+      if (skipped > 0) '跳过 $skipped 个已完成或下载中的章节',
+      if (failed > 0) '失败 $failed 个',
+    ].join('，');
+    _update(() {
+      _panel = submitted == 0 && generated > 0
+          ? _DownloadPanel.files
+          : _DownloadPanel.tasks;
+      _message = summary;
+    });
   }
 
   void _cancelDownload() {

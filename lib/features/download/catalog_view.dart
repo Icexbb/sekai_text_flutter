@@ -5,15 +5,9 @@ extension _CatalogView on _DownloadPageState {
     final catalog = _catalog;
     final collections = _collections;
     final story = _selectedCollection;
-    final chapter = _selectedChapter;
     final chapters = story == null
         ? const <StoryChapter>[]
         : _chaptersFor(story);
-    final visibleChapters = chapters.length <= 4
-        ? chapters
-        : chapter != null && chapters.indexOf(chapter) >= 4
-        ? [...chapters.take(3), chapter]
-        : chapters.take(4).toList();
     final artwork = story == null ? const <Uri>[] : _artworkUrls(story);
 
     final theme = Theme.of(context);
@@ -189,10 +183,7 @@ extension _CatalogView on _DownloadPageState {
                         if (!mounted || chosen == null || _catalog != catalog) {
                           return;
                         }
-                        _update(() {
-                          _collectionId = chosen.id;
-                          _chapterId = _chaptersFor(chosen).firstOrNull?.id;
-                        });
+                        _update(() => _selectCollection(chosen));
                       },
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(16, 16, 12, 14),
@@ -241,79 +232,31 @@ extension _CatalogView on _DownloadPageState {
                     ),
                   ),
                   const Divider(height: 1),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 6, 8, 0),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text('章节', style: theme.textTheme.titleSmall),
-                        ),
-                        if (chapters.length > visibleChapters.length)
-                          TextButton(
-                            onPressed: () async {
-                              final chosen =
-                                  await _pickCatalogItem<StoryChapter>(
-                                    '搜索章节',
-                                    chapters,
-                                    (item) => item.title,
-                                    chapter,
-                                  );
-                              if (!mounted ||
-                                  chosen == null ||
-                                  _selectedCollection != story) {
-                                return;
-                              }
-                              _update(() => _chapterId = chosen.id);
-                            },
-                            child: const Text('查看全部'),
-                          ),
-                      ],
+                  ChapterChecklist(
+                    key: ValueKey(story?.id),
+                    chapters: chapters,
+                    selectedIds: _checkedChapterIds,
+                    onToggle: (id, selected) => _update(() {
+                      if (selected) {
+                        _checkedChapterIds.add(id);
+                      } else {
+                        _checkedChapterIds.remove(id);
+                      }
+                    }),
+                    onToggleAll: (selected) => _update(() {
+                      _checkedChapterIds.clear();
+                      if (selected) {
+                        _checkedChapterIds.addAll(
+                          chapters.map((chapter) => chapter.id),
+                        );
+                      }
+                    }),
+                    onDetails: (item) => showWorkspaceSheet<void>(
+                      context,
+                      title: item.title,
+                      children: [_buildSelectedChapterDetails(context, item)],
                     ),
                   ),
-                  if (chapters.isEmpty) const ListTile(title: Text('暂无章节')),
-                  for (final item in visibleChapters)
-                    ListTile(
-                      minTileHeight: 48,
-                      title: Text(
-                        item.title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      selected: item.id == chapter?.id,
-                      selectedTileColor: colors.surfaceContainer,
-                      leading: Icon(
-                        item.id == chapter?.id
-                            ? Icons.radio_button_checked
-                            : Icons.radio_button_unchecked,
-                        size: 19,
-                      ),
-                      trailing: item.id == chapter?.id
-                          ? IconButton(
-                              tooltip: '章节信息',
-                              icon: const Icon(Icons.info_outline, size: 20),
-                              onPressed: () => showWorkspaceSheet<void>(
-                                context,
-                                title: item.title,
-                                children: [
-                                  _buildSelectedChapterDetails(context, item),
-                                ],
-                              ),
-                            )
-                          : null,
-                      onTap: () => _update(() => _chapterId = item.id),
-                    ),
-                  if (chapters.length > 1)
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-                        child: TextButton.icon(
-                          onPressed: _downloading ? null : _downloadAllChapters,
-                          icon: const Icon(Icons.playlist_add),
-                          label: const Text('下载全部章节'),
-                        ),
-                      ),
-                    ),
                 ],
               ),
             ),

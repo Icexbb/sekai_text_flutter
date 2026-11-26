@@ -55,13 +55,17 @@ extension _DownloadLists on _DownloadPageState {
                     _activeTask?.id != task.id)
                   IconButton(
                     tooltip: '继续下载',
-                    onPressed: _downloading ? null : () => _resumeTask(task),
+                    onPressed: _downloading || _batchSubmitting
+                        ? null
+                        : () => _resumeTask(task),
                     icon: const Icon(Icons.play_arrow_outlined),
                   ),
                 if (_activeTask?.id != task.id)
                   IconButton(
                     tooltip: '移除任务记录',
-                    onPressed: _downloading ? null : () => _removeTask(task),
+                    onPressed: _downloading || _batchSubmitting
+                        ? null
+                        : () => _removeTask(task),
                     icon: const Icon(Icons.delete_outline),
                   ),
               ],
