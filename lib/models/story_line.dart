@@ -91,6 +91,8 @@ class StoryLine {
       referenceSpeaker.trim() != effectiveSpeaker;
 
   static const maxTranslationLines = 3;
+
+  int get translationLineLimit => isDialogue ? maxTranslationLines : 1;
   static final _lineBreak = RegExp(r'\r\n|[\r\n]');
 
   static int textLineCount(String text) =>

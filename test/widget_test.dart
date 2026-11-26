@@ -307,6 +307,52 @@ void main() {
     },
   );
 
+  testWidgets('limits scenes to one line and flags existing multiline text', (
+    tester,
+  ) async {
+    final scene = StoryLine(
+      sourceIndex: 0,
+      kind: StoryLineKind.scene,
+      speaker: '场景',
+      sourceText: '场景原文',
+      translation: '旧场景\n旧第二行',
+      reference: '参考场景\n参考第二行',
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: EditorPage(
+            script: ScriptDocument(name: 'scene.json', lines: [scene]),
+            onScriptChanged: (_) async {},
+          ),
+        ),
+      ),
+    );
+
+    final field = find.widgetWithText(TextFormField, '场景译文');
+    expect(scene.translation, '旧场景\n旧第二行');
+    expect(find.text('译文超过 1 行 · 校对参考超过 1 行'), findsOneWidget);
+    expect(
+      tester
+          .widget<TextButton>(find.widgetWithText(TextButton, '采用参考'))
+          .onPressed,
+      isNull,
+    );
+    await tester.enterText(field, '地点');
+    await tester.pump();
+    expect(
+      tester
+          .widget<TextField>(
+            find.descendant(of: field, matching: find.byType(TextField)),
+          )
+          .maxLines,
+      1,
+    );
+    await tester.enterText(field, '地点\n第二行');
+    await tester.pump();
+    expect(StoryLine.textLineCount(scene.translation), 1);
+  });
+
   testWidgets('synchronizes speaker translations and undoes them together', (
     tester,
   ) async {

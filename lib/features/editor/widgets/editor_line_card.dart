@@ -161,6 +161,9 @@ class _EditorLineCardState extends State<EditorLineCard> {
     final onPlayVoice = widget.onPlayVoice;
     final onEditStart = widget.onEditStart;
     final check = validateLine(line);
+    final lineLimit = line.translationLineLimit;
+    final singleLineField =
+        lineLimit == 1 && StoryLine.textLineCount(line.translation) == 1;
     final isDifferent = line.hasReferenceDifference;
     final colorScheme = Theme.of(context).colorScheme;
     final background = colorScheme.surfaceContainerLow;
@@ -268,8 +271,7 @@ class _EditorLineCardState extends State<EditorLineCard> {
                   ),
                   TextButton.icon(
                     onPressed:
-                        StoryLine.textLineCount(line.reference) >
-                            StoryLine.maxTranslationLines
+                        StoryLine.textLineCount(line.reference) > lineLimit
                         ? null
                         : () {
                             onEditStart();
@@ -312,15 +314,17 @@ class _EditorLineCardState extends State<EditorLineCard> {
               ],
               TextFormField(
                 controller: _translationController,
-                minLines: 2,
-                maxLines: StoryLine.maxTranslationLines,
-                keyboardType: TextInputType.multiline,
+                minLines: line.isDialogue ? 2 : 1,
+                maxLines: singleLineField ? 1 : StoryLine.maxTranslationLines,
+                keyboardType: line.isDialogue
+                    ? TextInputType.multiline
+                    : TextInputType.text,
                 onTap: onEditStart,
                 inputFormatters: [
                   TextInputFormatter.withFunction((previous, next) {
                     if (!next.composing.isCollapsed) return next;
                     final lines = StoryLine.textLineCount(next.text);
-                    if (lines <= StoryLine.maxTranslationLines ||
+                    if (lines <= lineLimit ||
                         lines <= StoryLine.textLineCount(line.translation)) {
                       return next;
                     }
@@ -334,8 +338,7 @@ class _EditorLineCardState extends State<EditorLineCard> {
                   }),
                 ],
                 onChanged: (text) {
-                  if (StoryLine.textLineCount(text) >
-                          StoryLine.maxTranslationLines &&
+                  if (StoryLine.textLineCount(text) > lineLimit &&
                       StoryLine.textLineCount(text) >
                           StoryLine.textLineCount(line.translation)) {
                     return;

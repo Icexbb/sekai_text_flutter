@@ -16,11 +16,11 @@ LineCheck validateLine(StoryLine line) {
     messages.add('译文为空');
   }
   final parts = line.translationParts;
-  if (parts.length > StoryLine.maxTranslationLines) {
-    messages.add('译文超过 ${StoryLine.maxTranslationLines} 行');
+  if (parts.length > line.translationLineLimit) {
+    messages.add('译文超过 ${line.translationLineLimit} 行');
   }
-  if (StoryLine.textLineCount(line.reference) > StoryLine.maxTranslationLines) {
-    messages.add('校对参考超过 ${StoryLine.maxTranslationLines} 行');
+  if (StoryLine.textLineCount(line.reference) > line.translationLineLimit) {
+    messages.add('校对参考超过 ${line.translationLineLimit} 行');
   }
   for (var index = 0; index < parts.length; index++) {
     final text = parts[index].trim();
