@@ -54,6 +54,7 @@ class StoryCollection {
     this.artworkBundle = '',
     this.hasTrainedArtwork = false,
     this.startAt,
+    this.releaseAt,
     this.endAt,
     this.cardTitle = '',
   });
@@ -106,6 +107,7 @@ class StoryCollection {
   final String artworkBundle;
   final bool hasTrainedArtwork;
   final DateTime? startAt;
+  final DateTime? releaseAt;
   final DateTime? endAt;
   final String cardTitle;
 
@@ -348,8 +350,8 @@ class StoryCatalog {
             title: title.isEmpty ? storyId : title,
             category: StoryCategory.special,
             chapters: chapters,
-            startAt: _specialStoryTime(story['startAt']),
-            endAt: _specialStoryTime(story['endAt']),
+            startAt: _catalogTime(story['startAt']),
+            endAt: _catalogTime(story['endAt']),
           ),
         );
       }
@@ -383,6 +385,7 @@ class StoryCatalog {
           StoryCollection(
             id: 'character:$cardId',
             title: _cardStoryTitle(card, characterId),
+            releaseAt: _catalogTime(card['releaseAt']),
             cardTitle: '${card['prefix'] ?? ''}'.trim(),
             category: StoryCategory.character,
             characterIds: [characterId],
@@ -789,7 +792,7 @@ class StoryCatalog {
         .toList();
   }
 
-  static DateTime? _specialStoryTime(dynamic value) {
+  static DateTime? _catalogTime(dynamic value) {
     final milliseconds = _intValue(value);
     if (milliseconds <= 0 || milliseconds > 8640000000000000) return null;
     return DateTime.fromMillisecondsSinceEpoch(milliseconds);

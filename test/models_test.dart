@@ -563,6 +563,7 @@ void main() {
       2,
     ]);
     expect(catalog.characterStories.first.title, '星乃一歌 · # 101');
+    expect(catalog.characterStories.first.releaseAt, isNull);
     expect(StoryCategory.character.label, '角色剧情');
     expect(StoryCatalog.characterLabel(6), '桐谷遥');
   });
@@ -651,6 +652,10 @@ void main() {
     expect(catalog.characterStories, hasLength(3));
     final birthday = catalog.characterStories.last;
     expect(birthday.cardTitle, 'お誕生日おめでとう');
+    expect(
+      birthday.releaseAt,
+      DateTime.fromMillisecondsSinceEpoch(1606741200000),
+    );
     expect(birthday.characterIds, [2]);
     expect(birthday.cardRarity, 'rarity_birthday');
     expect(birthday.cardNumber, '3');

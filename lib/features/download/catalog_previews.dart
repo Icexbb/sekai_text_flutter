@@ -106,29 +106,48 @@ extension _CatalogPreviews on _DownloadPageState {
         (story: item, characterId: characterId, rarity: rarity),
       );
 
+      var descending = activities || special || characters;
       int? groupOf(StoryCollection item) => switch (category) {
         StoryCategory.event => item.eventGroupStart,
         StoryCategory.special => item.startAt?.year ?? -1,
+        StoryCategory.character => item.releaseAt?.year ?? -1,
         _ => null,
       };
-      final orderedItems = special
-          ? (items.indexed.toList()..sort((a, b) {
-                  final time = (b.$2.startAt?.millisecondsSinceEpoch ?? 0)
-                      .compareTo(a.$2.startAt?.millisecondsSinceEpoch ?? 0);
-                  return time == 0 ? a.$1.compareTo(b.$1) : time;
-                }))
-                .map((item) => item.$2)
-                .toList()
-          : items;
-      final groups = <int>{for (final item in orderedItems) ?groupOf(item)};
-      String groupLabel(int group) => special
+      int? sortValue((int, StoryCollection) entry) => switch (category) {
+        StoryCategory.event => entry.$2.eventNumber,
+        StoryCategory.special => entry.$2.startAt?.millisecondsSinceEpoch,
+        StoryCategory.character => entry.$2.releaseAt?.millisecondsSinceEpoch,
+        _ => entry.$1,
+      };
+      final sortedItems = items.indexed.toList()
+        ..sort((a, b) {
+          final first = sortValue(a);
+          final second = sortValue(b);
+          if (first == second) return a.$1.compareTo(b.$1);
+          if (first == null) return 1;
+          if (second == null) return -1;
+          return first.compareTo(second);
+        });
+      String groupLabel(int group) => special || characters
           ? (group == -1 ? '年份未知' : '$group 年')
           : '#$group–#${group + StoryCollection.eventGroupSize - 1}';
       return StatefulBuilder(
         builder: (context, refresh) {
+          final orderedItems = descending
+              ? [
+                  ...sortedItems.reversed.where(
+                    (entry) => sortValue(entry) != null,
+                  ),
+                  ...sortedItems.where((entry) => sortValue(entry) == null),
+                ]
+              : sortedItems;
+          final groups = <int>{
+            if (activities || special)
+              for (final (_, item) in orderedItems) ?groupOf(item),
+          };
           final rows = <({int? heading, StoryCollection? item})>[];
           int? previousGroup;
-          for (final item in orderedItems) {
+          for (final (_, item) in orderedItems) {
             final group = groupOf(item);
             if (selectedGroup != 0 && group != selectedGroup) continue;
             if (characterId != 0 && !item.characterIds.contains(characterId)) {
@@ -157,17 +176,35 @@ extension _CatalogPreviews on _DownloadPageState {
                 children: [
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                    child: TextField(
-                      decoration: InputDecoration(
-                        labelText: switch (category) {
-                          StoryCategory.event => '搜索活动',
-                          StoryCategory.special => '搜索特殊剧情',
-                          _ => '搜索故事',
-                        },
-                        prefixIcon: const Icon(Icons.search),
-                      ),
-                      onChanged: (value) =>
-                          refresh(() => query = value.trim().toLowerCase()),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            decoration: InputDecoration(
+                              labelText: switch (category) {
+                                StoryCategory.event => '搜索活动',
+                                StoryCategory.special => '搜索特殊剧情',
+                                _ => '搜索故事',
+                              },
+                              prefixIcon: const Icon(Icons.search),
+                            ),
+                            onChanged: (value) => refresh(
+                              () => query = value.trim().toLowerCase(),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        IconButton.outlined(
+                          tooltip: descending ? '从高到低，切换为从低到高' : '从低到高，切换为从高到低',
+                          onPressed: () =>
+                              refresh(() => descending = !descending),
+                          icon: Icon(
+                            descending
+                                ? Icons.arrow_downward
+                                : Icons.arrow_upward,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   if (characters)
@@ -208,12 +245,13 @@ extension _CatalogPreviews on _DownloadPageState {
                               selectedGroup,
                               characterId,
                               rarity,
+                              descending,
                             )),
                             itemCount: rows.length,
                             itemBuilder: (context, index) {
                               final row = rows[index];
                               if (row.heading case final heading?) {
-                                if (special) {
+                                if (special || characters) {
                                   final theme = Theme.of(context);
                                   return Semantics(
                                     header: true,
