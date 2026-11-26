@@ -91,6 +91,8 @@ class EditorLineCard extends StatefulWidget {
     required this.onInsertLine,
     required this.onRemoveLine,
     required this.onMergeLine,
+    required this.onShowContext,
+    required this.highlighted,
     required this.onMoveUp,
     required this.onMoveDown,
     required this.onPlayVoice,
@@ -112,6 +114,8 @@ class EditorLineCard extends StatefulWidget {
   final VoidCallback onInsertLine;
   final VoidCallback onRemoveLine;
   final VoidCallback onMergeLine;
+  final VoidCallback onShowContext;
+  final bool highlighted;
   final VoidCallback onMoveUp;
   final VoidCallback onMoveDown;
   final ValueChanged<String> onPlayVoice;
@@ -190,7 +194,9 @@ class _EditorLineCardState extends State<EditorLineCard> {
           ? line.referenceSpeaker
           : null
       ..baseline = widget.loadedSpeaker;
-    final background = colorScheme.surfaceContainerLow;
+    final background = widget.highlighted
+        ? colorScheme.secondaryContainer
+        : colorScheme.surfaceContainerLow;
     final avatarColors = _characterAvatarColors(context, character);
     final avatarText =
         character?.avatarLabel ??
@@ -252,6 +258,11 @@ class _EditorLineCardState extends State<EditorLineCard> {
                                 onChanged();
                               },
                             ),
+                        (
+                          Icons.view_agenda_outlined,
+                          '查看上下文',
+                          widget.onShowContext,
+                        ),
                         (Icons.arrow_upward, '移动到上一事件', onMoveUp),
                         (Icons.arrow_downward, '移动到下一事件', onMoveDown),
                         (Icons.add, '在下方新增对话', onInsertLine),

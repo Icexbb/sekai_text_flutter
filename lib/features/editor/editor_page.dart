@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
 import '../../models.dart';
@@ -13,6 +14,7 @@ import 'widgets/voice_preview.dart';
 
 part 'editor_drop.dart';
 part 'editor_files.dart';
+part 'editor_navigation.dart';
 part 'editor_review.dart';
 part 'editor_tools.dart';
 
@@ -72,6 +74,8 @@ class _EditorPageState extends State<EditorPage> {
   Map<String, String> _flashbackLabels = const {};
   String? _speakerFilter;
   StoryLine? _editingLine;
+  StoryLine? _navigationLine;
+  int _navigationRequest = 0;
   String? _message;
   bool _busy = false;
   CharacterDirectory? _characterDirectory;
@@ -143,6 +147,8 @@ class _EditorPageState extends State<EditorPage> {
       _editorMode = _EditorMode.translate;
       _history.clear();
       _editingLine = null;
+      _navigationLine = null;
+      _navigationRequest++;
       _message = null;
       _scheduleScrollRestore();
     }
@@ -284,7 +290,8 @@ class _EditorPageState extends State<EditorPage> {
         highlightReference: _highlightReference,
         loadedTranslation: loaded?.body,
         loadedSpeaker: loaded?.speaker,
-        key: ObjectKey(line),
+        key: _EditorLineKey(line),
+        highlighted: identical(_navigationLine, line),
         line: line,
         flashbackOrigins: [
           for (final source in _flashbacks?.originsOf(line) ?? const <String>{})
@@ -304,6 +311,7 @@ class _EditorPageState extends State<EditorPage> {
         onInsertLine: () => _insertLineAfter(line),
         onRemoveLine: () => _removeLine(line),
         onMergeLine: () => _mergeLine(line),
+        onShowContext: () => _revealLine(script!, line, showContext: true),
         onMoveUp: () => _moveLine(line, -1),
         onMoveDown: () => _moveLine(line, 1),
         onPlayVoice: (id) => _playVoice(id, line.voiceVolume),
@@ -390,14 +398,25 @@ class _EditorPageState extends State<EditorPage> {
         if (!keyboardOpen)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                '已译 $translatedCount / ${script.lines.length} · 问题 $issueCount',
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '已译 $translatedCount / ${script.lines.length} · 问题 $issueCount',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => _jumpNext(script, warning: false),
+                  child: const Text('下一未译'),
+                ),
+                TextButton(
+                  onPressed: () => _jumpNext(script, warning: true),
+                  child: const Text('下一提示'),
+                ),
+              ],
             ),
           ),
         if (!keyboardOpen || _searchFocus.hasFocus)
@@ -415,6 +434,7 @@ class _EditorPageState extends State<EditorPage> {
                     decoration: InputDecoration(
                       prefixIcon: const Icon(Icons.search),
                       labelText: '搜索角色或文本',
+                      hintText: '也可输入条目编号',
                       suffixIcon: _search.isEmpty
                           ? null
                           : IconButton(
@@ -466,7 +486,7 @@ class _EditorPageState extends State<EditorPage> {
             itemCount: visible.isEmpty ? 1 : visible.length,
             findChildIndexCallback: (key) {
               final index = visible.indexOf(
-                (key as ObjectKey).value as StoryLine,
+                (key as _EditorLineKey).value as StoryLine,
               );
               return index < 0 ? null : index;
             },

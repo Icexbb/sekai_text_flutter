@@ -88,15 +88,8 @@ extension _EditorTools on _EditorPageState {
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
                     TextButton(
-                      onPressed: () => update(() {
-                        _editorMode = _EditorMode.translate;
-                        _onlyDiff = false;
-                        _onlyProblems = false;
-                        _onlyUntranslated = false;
-                        _sceneOnly = false;
-                        _onlyFlashbacks = false;
-                        _speakerFilter = null;
-                      }),
+                      onPressed: () =>
+                          update(() => _resetLineFilters(clearSearch: false)),
                       child: const Text('重置'),
                     ),
                     const SizedBox(width: 8),

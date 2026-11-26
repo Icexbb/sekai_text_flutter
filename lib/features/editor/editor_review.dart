@@ -210,6 +210,7 @@ extension _EditorReview on _EditorPageState {
 
   List<StoryLine> _visibleLines(ScriptDocument script) {
     final query = _search.trim().toLowerCase();
+    final number = int.tryParse(query.replaceFirst(RegExp(r'^#'), ''));
     final hasReference = script.lines.any(
       (line) => line.hasReferenceBody || line.referenceSpeaker.isNotEmpty,
     );
@@ -217,6 +218,7 @@ extension _EditorReview on _EditorPageState {
       if (identical(line, _editingLine)) return true;
       final matchesQuery =
           query.isEmpty ||
+          number == line.sourceIndex + 1 ||
           '${line.speaker} ${line.speakerTranslation} ${line.reference} '
                   '${line.sourceText} ${line.translation}'
               .toLowerCase()
