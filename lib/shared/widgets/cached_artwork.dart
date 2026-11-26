@@ -11,6 +11,8 @@ class CachedArtwork extends StatefulWidget {
     this.fit = BoxFit.cover,
     this.label,
     this.cacheWidth,
+    this.width,
+    this.height,
   });
 
   final List<Uri> urls;
@@ -18,6 +20,8 @@ class CachedArtwork extends StatefulWidget {
   final BoxFit fit;
   final String? label;
   final int? cacheWidth;
+  final double? width;
+  final double? height;
 
   @override
   State<CachedArtwork> createState() => _CachedArtworkState();
@@ -53,6 +57,8 @@ class _CachedArtworkState extends State<CachedArtwork> {
         bytes,
         fit: widget.fit,
         cacheWidth: widget.cacheWidth,
+        width: widget.width,
+        height: widget.height,
         semanticLabel: widget.label,
         excludeFromSemantics: widget.label == null,
         errorBuilder: (context, error, stackTrace) => widget.fallback,

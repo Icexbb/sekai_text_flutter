@@ -47,8 +47,10 @@ class CharacterImageService {
   static const imageBaseUrl =
       'https://raw.githubusercontent.com/Sekai-World/sekai-viewer/dev/src/assets/chara_icons';
 
-  static Uri? avatarUri(CharacterProfile profile) {
-    if (profile.id < 1 || profile.id > 26) return null;
-    return Uri.parse('$imageBaseUrl/chr_ts_${profile.id}.png');
+  static Uri? avatarUri(CharacterProfile profile) => avatarUriForId(profile.id);
+
+  static Uri? avatarUriForId(int id) {
+    if (id < 1 || id > 26) return null;
+    return Uri.parse('$imageBaseUrl/chr_ts_$id.png');
   }
 }

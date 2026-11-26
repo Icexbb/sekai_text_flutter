@@ -208,11 +208,14 @@ enum AreaDialogueFilter {
       ? ('unknown', unknown)
       : ('${activity.id}', activity.label);
 
-  static String _archiveDate(int value) {
-    if (value <= 0 || value > 253402268399999) return '未设置归档日期';
+  static DateTime? archiveDay(int value) {
+    if (value <= 0 || value > 253402268399999) return null;
     return DateTime.fromMillisecondsSinceEpoch(
       value,
       isUtc: true,
-    ).add(const Duration(hours: 9)).toIso8601String().substring(0, 10);
+    ).add(const Duration(hours: 9));
   }
+
+  static String _archiveDate(int value) =>
+      archiveDay(value)?.toIso8601String().substring(0, 10) ?? '未设置归档日期';
 }

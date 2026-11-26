@@ -18,9 +18,23 @@ extension _CatalogSelection on _DownloadPageState {
   List<StoryCollection> get _collections {
     final collections = _catalogCollections;
     if (_category == StoryCategory.area) {
-      return collections
-          .where((place) => _chaptersFor(place).isNotEmpty)
-          .toList();
+      final chapters =
+          [
+            for (final place in collections)
+              ...place.chapters.where(_catalogChapterMatches),
+          ]..sort(
+            (a, b) =>
+                a.areaDialogue!.actionId.compareTo(b.areaDialogue!.actionId),
+          );
+      return [
+        if (chapters.isNotEmpty)
+          StoryCollection(
+            id: 'area:filtered',
+            title: '地图对话',
+            category: StoryCategory.area,
+            chapters: chapters,
+          ),
+      ];
     }
     return collections
         .where((collection) => _eventTypeMatches(collection))
@@ -40,7 +54,7 @@ extension _CatalogSelection on _DownloadPageState {
           (chapter) =>
               query.isEmpty ||
               collectionMatches ||
-              _chapterSearchMatches(chapter, query),
+              chapter.title.toLowerCase().contains(query),
         )
         .toList();
   }
@@ -50,23 +64,8 @@ extension _CatalogSelection on _DownloadPageState {
     if (query.isEmpty) return true;
     return collection.catalogLabel.toLowerCase().contains(query) ||
         collection.chapters.any(
-          (chapter) => _chapterSearchMatches(chapter, query),
+          (chapter) => chapter.title.toLowerCase().contains(query),
         );
-  }
-
-  bool _chapterSearchMatches(StoryChapter chapter, String query) {
-    final dialogue = chapter.areaDialogue;
-    return chapter.title.toLowerCase().contains(query) ||
-        (dialogue != null &&
-            [
-              dialogue.talkId ?? '',
-              '${dialogue.actionId}',
-              chapter.scenarioId,
-              for (final id in chapter.characterIds)
-                StoryCatalog.characterLabel(id),
-              for (final mode in AreaDialogueFilter.values)
-                mode.option(chapter).$2,
-            ].any((value) => value.toLowerCase().contains(query)));
   }
 
   bool _eventTypeMatches(StoryCollection collection) =>

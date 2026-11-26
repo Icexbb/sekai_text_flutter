@@ -51,9 +51,12 @@ extension _DownloadExecution on _DownloadPageState {
       if (source.cacheKey == origin.cacheKey) continue;
       try {
         final catalog = await CatalogService.load(source: source);
+        final storyId = story.category == StoryCategory.area
+            ? 'area:${chapter.areaId}'
+            : story.id;
         final sameStory = catalog
             .forCategory(story.category)
-            .where((item) => item.id == story.id)
+            .where((item) => item.id == storyId)
             .firstOrNull;
         final matches = sameStory?.chapters.where(
           (item) =>

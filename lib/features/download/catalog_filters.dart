@@ -4,33 +4,36 @@ extension _CatalogFilters on _DownloadPageState {
   Widget _buildCatalogFilters(BuildContext context) {
     final characterIds = _catalogCharacterIds;
     final eventTypes = _catalogEventTypes;
-    final areas = _catalogAreas.entries.toList()
-      ..sort((a, b) => a.key.compareTo(b.key));
     final rarities = _catalogRarities;
-    final actionFilters = _catalogActionFilters;
+    if (_category == StoryCategory.area) {
+      return AreaDialogueFilters(
+        characters: characterIds,
+        places: _catalogAreas,
+        options: _catalogActionFilters,
+        character: _catalogCharacterFilter,
+        place: _catalogAreaFilter,
+        mode: _catalogActionMode,
+        option: _catalogActionFilter,
+        onCharacter: (value) => _setCatalogFilters(character: value),
+        onPlace: (value) => _setCatalogFilters(area: value),
+        onMode: (mode) =>
+            _setCatalogFilters(actionMode: mode, actionFilter: ''),
+        onOption: (value) => _setCatalogFilters(actionFilter: value),
+      );
+    }
     final hasFilters =
-        characterIds.isNotEmpty ||
-        eventTypes.isNotEmpty ||
-        areas.isNotEmpty ||
-        rarities.isNotEmpty ||
-        actionFilters.isNotEmpty;
+        characterIds.isNotEmpty || eventTypes.isNotEmpty || rarities.isNotEmpty;
     final characterPage = _category == StoryCategory.character;
     if (!hasFilters && !characterPage) return const SizedBox.shrink();
 
     final characterValue = characterIds.contains(_catalogCharacterFilter)
         ? _catalogCharacterFilter
         : 0;
-    final areaValue = areas.any((entry) => entry.key == _catalogAreaFilter)
-        ? _catalogAreaFilter
-        : 0;
     final eventTypeValue = eventTypes.contains(_catalogEventTypeFilter)
         ? _catalogEventTypeFilter
         : '';
     final rarityValue = rarities.contains(_catalogRarityFilter)
         ? _catalogRarityFilter
-        : '';
-    final actionFilterValue = actionFilters.containsKey(_catalogActionFilter)
-        ? _catalogActionFilter
         : '';
     final roleFilter = DropdownButtonFormField<int>(
       key: ValueKey(('character', characterValue)),
@@ -121,68 +124,6 @@ extension _CatalogFilters on _DownloadPageState {
                     ],
                     onChanged: (value) =>
                         _setCatalogFilters(eventType: value ?? ''),
-                  ),
-                ),
-              if (areas.isNotEmpty)
-                SizedBox(
-                  width: 230,
-                  child: DropdownButtonFormField<int>(
-                    initialValue: areaValue,
-                    isExpanded: true,
-                    decoration: const InputDecoration(labelText: '地点'),
-                    items: [
-                      const DropdownMenuItem<int>(
-                        value: 0,
-                        child: Text('全部地点'),
-                      ),
-                      ...areas.map(
-                        (entry) => DropdownMenuItem<int>(
-                          value: entry.key,
-                          child: Text(entry.value),
-                        ),
-                      ),
-                    ],
-                    onChanged: (value) => _setCatalogFilters(area: value ?? 0),
-                  ),
-                ),
-              if (actionFilters.isNotEmpty)
-                SizedBox(
-                  width: 230,
-                  child: DropdownButtonFormField<AreaDialogueFilter>(
-                    key: ValueKey(_catalogActionMode),
-                    initialValue: _catalogActionMode,
-                    isExpanded: true,
-                    decoration: const InputDecoration(labelText: '筛选方式'),
-                    items: [
-                      for (final mode in AreaDialogueFilter.values)
-                        DropdownMenuItem(value: mode, child: Text(mode.label)),
-                    ],
-                    onChanged: (mode) =>
-                        _setCatalogFilters(actionMode: mode, actionFilter: ''),
-                  ),
-                ),
-              if (actionFilters.isNotEmpty)
-                SizedBox(
-                  width: 230,
-                  child: DropdownButtonFormField<String>(
-                    key: ValueKey((_catalogActionMode, actionFilterValue)),
-                    initialValue: actionFilterValue,
-                    isExpanded: true,
-                    decoration: const InputDecoration(labelText: '筛选条件'),
-                    items: [
-                      const DropdownMenuItem(value: '', child: Text('全部')),
-                      for (final entry in actionFilters.entries)
-                        DropdownMenuItem(
-                          value: entry.key,
-                          child: Text(
-                            entry.value,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                    ],
-                    onChanged: (value) =>
-                        _setCatalogFilters(actionFilter: value ?? ''),
                   ),
                 ),
               if (rarities.isNotEmpty)

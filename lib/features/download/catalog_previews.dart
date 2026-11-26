@@ -161,12 +161,6 @@ extension _CatalogPreviews on _DownloadPageState {
             }
             if (rarity.isNotEmpty && item.cardRarity != rarity) continue;
             if (!item.catalogLabel.toLowerCase().contains(query) &&
-                !(category == StoryCategory.area &&
-                    item.chapters.any(
-                      (chapter) =>
-                          _catalogChapterMatches(chapter) &&
-                          _chapterSearchMatches(chapter, query),
-                    )) &&
                 !(characters &&
                     cardRarityLabel(item.cardRarity)
                         .toLowerCase()
@@ -196,7 +190,6 @@ extension _CatalogPreviews on _DownloadPageState {
                               labelText: switch (category) {
                                 StoryCategory.event => '搜索活动',
                                 StoryCategory.special => '搜索特殊剧情',
-                                StoryCategory.area => '搜索地点或对话',
                                 _ => '搜索故事',
                               },
                               prefixIcon: const Icon(Icons.search),
@@ -335,9 +328,6 @@ extension _CatalogPreviews on _DownloadPageState {
                                   item.displayTitle,
                                   locale: const Locale('ja'),
                                 ),
-                                subtitle: category == StoryCategory.area
-                                    ? Text('${_chaptersFor(item).length} 条对话')
-                                    : null,
                                 selected: identical(item, selected),
                                 trailing: identical(item, selected)
                                     ? const Icon(Icons.check)

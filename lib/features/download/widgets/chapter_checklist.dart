@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../models.dart';
+import 'area_dialogue_cast.dart';
 
 class ChapterChecklist extends StatefulWidget {
   const ChapterChecklist({
@@ -42,6 +43,27 @@ class _ChapterChecklistState extends State<ChapterChecklist> {
         .where((chapter) => widget.selectedIds.contains(chapter.id))
         .length;
     final dialogues = widget.onSort != null;
+    final rows = <Object>[];
+    if (dialogues) {
+      final groups = <int, List<StoryChapter>>{};
+      for (final chapter in chapters) {
+        final year =
+            AreaDialogueFilter.archiveDay(chapter.archivePublishedAt)?.year ??
+            0;
+        (groups[year] ??= []).add(chapter);
+      }
+      final years = groups.keys.where((year) => year != 0).toList()..sort();
+      for (final year in [
+        ...(widget.descending ? years.reversed : years),
+        if (groups.containsKey(0)) 0,
+      ]) {
+        final group = groups[year]!;
+        rows.add(year);
+        rows.addAll(widget.descending ? group.reversed : group);
+      }
+    } else {
+      rows.addAll(chapters);
+    }
     final allSelected = chapters.isNotEmpty && count == chapters.length;
     return Column(
       children: [
@@ -57,7 +79,7 @@ class _ChapterChecklistState extends State<ChapterChecklist> {
               ),
               if (widget.onSort != null)
                 IconButton(
-                  tooltip: widget.descending ? '切换为编号升序' : '切换为编号降序',
+                  tooltip: widget.descending ? '切换为年份升序' : '切换为年份降序',
                   onPressed: widget.onSort,
                   icon: Icon(
                     widget.descending
@@ -91,9 +113,29 @@ class _ChapterChecklistState extends State<ChapterChecklist> {
                 primary: false,
                 shrinkWrap: true,
                 padding: const EdgeInsets.only(right: 8),
-                itemCount: chapters.length,
+                itemCount: rows.length,
                 itemBuilder: (context, index) {
-                  final chapter = chapters[index];
+                  final row = rows[index];
+                  if (row is int) {
+                    return Semantics(
+                      header: true,
+                      child: ColoredBox(
+                        color: Theme.of(context).colorScheme.surfaceContainer,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 8,
+                          ),
+                          child: Text(
+                            row == 0 ? '年份未知' : '$row 年',
+                            style: Theme.of(context).textTheme.labelLarge,
+                          ),
+                        ),
+                      ),
+                    );
+                  }
+                  final chapter = row as StoryChapter;
+                  final dialogue = chapter.areaDialogue;
                   final selected = widget.selectedIds.contains(chapter.id);
                   return Material(
                     key: ValueKey(chapter.id),
@@ -110,22 +152,37 @@ class _ChapterChecklistState extends State<ChapterChecklist> {
                               end: 4,
                             ),
                             title: Text(
-                              chapter.title,
+                              dialogue == null
+                                  ? chapter.title
+                                  : chapter.areaName,
                               locale: const Locale('ja'),
                               style: Theme.of(context).textTheme.bodyMedium,
                             ),
-                            subtitle: chapter.areaDialogue == null
+                            subtitle: dialogue == null
                                 ? null
-                                : Text(
-                                    [
-                                      if (chapter.areaDialogue!.talkId
-                                          case final id?)
-                                        '#$id',
-                                      AreaDialogueFilter.type
-                                          .option(chapter)
-                                          .$2,
-                                      chapter.areaDialogue!.batch.$2,
-                                    ].join(' · '),
+                                : Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        [
+                                          if (dialogue.talkId case final id?)
+                                            '#$id'
+                                          else
+                                            'ID ${dialogue.actionId}',
+                                          AreaDialogueFilter.type
+                                              .option(chapter)
+                                              .$2,
+                                          dialogue.batch.$2,
+                                        ].join(' · '),
+                                      ),
+                                      if (chapter.characterIds.isNotEmpty) ...[
+                                        const SizedBox(height: 4),
+                                        AreaDialogueCast(
+                                          characterIds: chapter.characterIds,
+                                        ),
+                                      ],
+                                    ],
                                   ),
                             value: selected,
                             selected: selected,

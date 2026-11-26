@@ -59,4 +59,59 @@ void main() {
     await tester.pump();
     expect(selected, isEmpty);
   });
+  testWidgets(
+    'groups map dialogue by archive year and shows names without avatars',
+    (tester) async {
+      final chapters = [
+        for (final (id, timestamp) in [
+          (1, DateTime.utc(2024, 12, 31, 15).millisecondsSinceEpoch),
+          (2, DateTime.utc(2024, 1, 1).millisecondsSinceEpoch),
+        ])
+          StoryChapter(
+            id: '$id',
+            title: '地图对话',
+            areaName: '地点 $id',
+            assetName: '',
+            url: '',
+            fileName: '',
+            archivePublishedAt: timestamp,
+            characterIds: const [99],
+            areaDialogue: AreaDialogue(
+              actionId: id,
+              talkId: '000$id',
+              batch: ('other', '其他'),
+            ),
+          ),
+      ];
+      var descending = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: StatefulBuilder(
+              builder: (context, update) => ChapterChecklist(
+                chapters: chapters,
+                selectedIds: const {},
+                onToggle: (_, _) {},
+                onToggleAll: (_) {},
+                onDetails: (_) {},
+                descending: descending,
+                onSort: () => update(() => descending = !descending),
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(find.text('角色99'), findsNWidgets(2));
+      expect(
+        tester.getTopLeft(find.text('2024 年')).dy,
+        lessThan(tester.getTopLeft(find.text('2025 年')).dy),
+      );
+      await tester.tap(find.byTooltip('切换为年份降序'));
+      await tester.pump();
+      expect(
+        tester.getTopLeft(find.text('2025 年')).dy,
+        lessThan(tester.getTopLeft(find.text('2024 年')).dy),
+      );
+    },
+  );
 }
