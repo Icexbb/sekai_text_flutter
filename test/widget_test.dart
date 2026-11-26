@@ -75,6 +75,7 @@ void main() {
       {"ScenarioId":"episode","Snippets":[{"Action":1}],
        "TalkData":[{"WindowDisplayName":"一歌","Body":"原文"}]}
     ''');
+    script.lines.single.setBodyState(TranslationBodyState.intentionallyEmpty);
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -88,6 +89,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('TXT v2（推荐）'), findsOneWidget);
     expect(find.text(r'旧 TXT（保留 \N）'), findsOneWidget);
+    expect(find.text('未译回退 0 条 · 有意留空 1 条'), findsOneWidget);
+    final legacy = find.text(r'旧 TXT（保留 \N）');
+    await tester.ensureVisible(legacy);
+    await tester.tap(legacy);
+    await tester.pumpAndSettle();
+    expect(find.text('旧 TXT 会将有意留空的正文回退为原文。'), findsOneWidget);
+    final label = find.widgetWithText(ChoiceChip, '校对');
+    await tester.ensureVisible(label);
+    await tester.tap(label);
+    await tester.pumpAndSettle();
+    expect(find.text('【校对】episode_zh.txt'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

@@ -27,6 +27,7 @@ void main() {
         translationWorkspace: TranslationWorkspaceState(
           lineKey: 'dialog:12',
           showReference: false,
+          exportFormat: TranslationExportFormat.legacy,
           loaded: {'dialog:12': (body: '最初载入。', speaker: '')},
         ),
       );
@@ -48,6 +49,10 @@ void main() {
       expect(find.text('最初载入。'), findsOneWidget);
       expect(find.text('校对参考。'), findsNothing);
       expect(restored.translationWorkspace?.lineKey, 'dialog:12');
+      expect(
+        restored.translationWorkspace?.exportFormat,
+        TranslationExportFormat.legacy,
+      );
     },
   );
 

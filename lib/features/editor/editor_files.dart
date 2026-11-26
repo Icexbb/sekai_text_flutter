@@ -119,58 +119,111 @@ extension _EditorFiles on _EditorPageState {
     final script = widget.script;
     if (script == null || _busy) return;
     final unavailable = script.translationV2UnavailableReason;
-    final format = await showDialog<_TranslationExportFormat>(
+    var format =
+        unavailable != null && _exportFormat == TranslationExportFormat.v2
+        ? TranslationExportFormat.legacy
+        : _exportFormat;
+    final formats = {
+      if (unavailable == null) TranslationExportFormat.v2: 'TXT v2（推荐）',
+      TranslationExportFormat.legacy: r'旧 TXT（保留 \N）',
+      TranslationExportFormat.legacyWithoutMarkers: r'旧 TXT（不保存 \N）',
+    };
+    final untranslated = script.lines
+        .where((line) => line.isUntranslated)
+        .length;
+    final empty = script.lines
+        .where(
+          (line) => line.bodyState == TranslationBodyState.intentionallyEmpty,
+        )
+        .length;
+    final problems = script.lines
+        .where((line) => !validateLine(line).isValid || _needsReview(line))
+        .length;
+    final extras =
+        script.translationExtras.length + script.referenceExtras.length;
+    final base =
+        '${script.name.replaceFirst(RegExp(r'\.(?:json|asset)$', caseSensitive: false), '')}_zh';
+    final existing = RegExp(r'^【([^】]+)】').firstMatch(base);
+    final stem = existing == null ? base : base.substring(existing.end);
+    var label = existing?.group(1) ?? '';
+    String fileName() => '${label.isEmpty ? '' : '【$label】'}$stem.txt';
+
+    final accepted = await showDialog<bool>(
       context: context,
-      builder: (context) => SimpleDialog(
-        title: Text(share ? '分享译文' : '导出译文'),
-        children: [
-          if (unavailable == null)
-            SimpleDialogOption(
-              onPressed: () =>
-                  Navigator.pop(context, _TranslationExportFormat.v2),
-              child: const Text('TXT v2（推荐）'),
-            )
-          else
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
-              child: Text(unavailable),
-            ),
-          SimpleDialogOption(
-            onPressed: () =>
-                Navigator.pop(context, _TranslationExportFormat.legacy),
-            child: const Text(r'旧 TXT（保留 \N）'),
+      builder: (context) => StatefulBuilder(
+        builder: (context, refresh) => AlertDialog(
+          title: Text(share ? '分享译文' : '导出译文'),
+          scrollable: true,
+          content: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('未译回退 $untranslated 条 · 有意留空 $empty 条'),
+              Text('有提示 $problems 条${extras == 0 ? '' : ' · 多余条目 $extras 条'}'),
+              if (format != TranslationExportFormat.v2 && empty > 0)
+                const Text('旧 TXT 会将有意留空的正文回退为原文。'),
+              if (unavailable != null) Text(unavailable),
+              for (final option in formats.entries)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(option.value),
+                  selected: format == option.key,
+                  trailing: format == option.key
+                      ? const Icon(Icons.check)
+                      : null,
+                  onTap: () => refresh(() => format = option.key),
+                ),
+              Wrap(
+                spacing: 6,
+                children: [
+                  for (final tag in const ['', '翻译', '校对', '合意'])
+                    ChoiceChip(
+                      label: Text(tag.isEmpty ? '无标签' : tag),
+                      selected: tag == label,
+                      onSelected: (_) => refresh(() => label = tag),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(fileName()),
+            ],
           ),
-          SimpleDialogOption(
-            onPressed: () => Navigator.pop(
-              context,
-              _TranslationExportFormat.legacyWithoutMarkers,
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('取消'),
             ),
-            child: const Text(r'旧 TXT（不保存 \N）'),
-          ),
-        ],
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(share ? '继续分享' : '继续导出'),
+            ),
+          ],
+        ),
       ),
     );
-    if (!mounted || format == null || widget.script != script || _busy) return;
+    if (!mounted || accepted != true || widget.script != script || _busy) {
+      return;
+    }
+    _exportFormat = format;
+    _saveTranslationWorkspace();
     _update(() => _busy = true);
     try {
-      final content = format == _TranslationExportFormat.v2
+      final content = format == TranslationExportFormat.v2
           ? TranslationDocument.exportV2(script)
           : TranslationDocument.export(
               script,
-              saveLineBreakMarkers: format == _TranslationExportFormat.legacy,
+              saveLineBreakMarkers: format == TranslationExportFormat.legacy,
             );
-      final fileName =
-          '${script.name.replaceFirst(RegExp(r'\.json$'), '')}_zh.txt';
       if (share) {
-        await FileService.shareTextFile(fileName: fileName, content: content);
+        await FileService.shareTextFile(fileName: fileName(), content: content);
         if (mounted) _update(() => _message = '已打开系统分享面板');
       } else {
         final path = await FileService.saveTextFile(
-          fileName: fileName,
+          fileName: fileName(),
           content: content,
         );
         if (mounted) {
-          _update(() => _message = path == null ? '已取消导出' : '已导出翻译文件');
+          _update(() => _message = path == null ? '已取消导出' : '已导出译文 TXT');
         }
       }
     } catch (error) {

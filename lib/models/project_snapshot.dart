@@ -14,9 +14,12 @@ const defaultTranslationSync = (scenes: true, speakers: true);
 
 typedef LoadedTranslation = ({String body, String speaker});
 
+enum TranslationExportFormat { v2, legacy, legacyWithoutMarkers }
+
 class TranslationWorkspaceState {
   TranslationWorkspaceState({
     this.lineKey,
+    this.exportFormat = TranslationExportFormat.v2,
     this.showReference = true,
     this.highlightReference = true,
     this.highlightModified = true,
@@ -24,6 +27,7 @@ class TranslationWorkspaceState {
   }) : loaded = Map.unmodifiable(loaded);
 
   final String? lineKey;
+  final TranslationExportFormat exportFormat;
   final bool showReference;
   final bool highlightReference;
   final bool highlightModified;
@@ -31,6 +35,7 @@ class TranslationWorkspaceState {
 
   Map<String, dynamic> toJson() => {
     'lineKey': lineKey,
+    'exportFormat': exportFormat.name,
     'showReference': showReference,
     'highlightReference': highlightReference,
     'highlightModified': highlightModified,
@@ -44,6 +49,11 @@ class TranslationWorkspaceState {
     final values = json['loaded'];
     return TranslationWorkspaceState(
       lineKey: json['lineKey'] is String ? json['lineKey'] as String : null,
+      exportFormat:
+          TranslationExportFormat.values
+              .where((format) => format.name == json['exportFormat'])
+              .firstOrNull ??
+          TranslationExportFormat.v2,
       showReference: json['showReference'] != false,
       highlightReference: json['highlightReference'] != false,
       highlightModified: json['highlightModified'] != false,

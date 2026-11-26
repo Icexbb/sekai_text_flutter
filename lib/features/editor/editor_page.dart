@@ -28,8 +28,6 @@ enum _EditorMode {
   final String label;
 }
 
-enum _TranslationExportFormat { v2, legacy, legacyWithoutMarkers }
-
 class EditorPage extends StatefulWidget {
   const EditorPage({
     required this.script,
@@ -76,6 +74,7 @@ class _EditorPageState extends State<EditorPage> {
   bool _sceneOnly = false;
   bool _onlyFlashbacks = false;
   late TranslationSyncOptions _translationSync = widget.translationSync;
+  TranslationExportFormat _exportFormat = TranslationExportFormat.v2;
   bool _showReference = true;
   bool _highlightReference = true;
   bool _highlightModified = true;
@@ -181,6 +180,7 @@ class _EditorPageState extends State<EditorPage> {
   void _restoreTranslationWorkspace() {
     final workspace = widget.translationWorkspace;
     _activeLineKey = workspace?.lineKey;
+    _exportFormat = workspace?.exportFormat ?? TranslationExportFormat.v2;
     _showReference = workspace?.showReference ?? true;
     _highlightReference = workspace?.highlightReference ?? true;
     _highlightModified = workspace?.highlightModified ?? true;
@@ -202,6 +202,7 @@ class _EditorPageState extends State<EditorPage> {
     widget.onTranslationWorkspaceChanged?.call(
       TranslationWorkspaceState(
         lineKey: _activeLineKey,
+        exportFormat: _exportFormat,
         showReference: _showReference,
         highlightReference: _highlightReference,
         highlightModified: _highlightModified,
