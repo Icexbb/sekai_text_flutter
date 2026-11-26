@@ -246,14 +246,28 @@ class _DownloadPageState extends State<DownloadPage> {
             ),
           ),
         Expanded(
-          child: ListView(
-            key: PageStorageKey(_panel),
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            padding: const EdgeInsets.fromLTRB(12, 10, 12, 16),
-            children: switch (_panel) {
-              _DownloadPanel.catalog => [_buildCatalogCard(context)],
-              _DownloadPanel.tasks => _buildDownloadTasks(),
-              _DownloadPanel.files => _buildDownloadedFiles(),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              if (_panel == _DownloadPanel.catalog &&
+                  _category == StoryCategory.area &&
+                  _catalog != null &&
+                  constraints.maxHeight >= 300) {
+                return Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+                  child: _buildCatalogCard(context, fillArea: true),
+                );
+              }
+              return ListView(
+                key: PageStorageKey(_panel),
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 16),
+                children: switch (_panel) {
+                  _DownloadPanel.catalog => [_buildCatalogCard(context)],
+                  _DownloadPanel.tasks => _buildDownloadTasks(),
+                  _DownloadPanel.files => _buildDownloadedFiles(),
+                },
+              );
             },
           ),
         ),

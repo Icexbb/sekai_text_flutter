@@ -12,11 +12,13 @@ class ChapterChecklist extends StatefulWidget {
     required this.onDetails,
     this.onSort,
     this.descending = false,
+    this.fillAvailableHeight = false,
     super.key,
   });
 
   final VoidCallback? onSort;
   final bool descending;
+  final bool fillAvailableHeight;
   final List<StoryChapter> chapters;
   final Set<String> selectedIds;
   final void Function(String id, bool selected) onToggle;
@@ -70,7 +72,7 @@ class _ChapterChecklistState extends State<ChapterChecklist> {
     );
     // Long lists use a tight viewport so scrolling does not resize the
     // checklist or trigger layout of its enclosing download panel.
-    final boundedViewport = chapters.length >= 8;
+    final boundedViewport = widget.fillAvailableHeight || chapters.length >= 8;
     final allSelected = chapters.isNotEmpty && count == chapters.length;
     return Column(
       children: [
@@ -105,15 +107,16 @@ class _ChapterChecklistState extends State<ChapterChecklist> {
         if (chapters.isEmpty)
           const ListTile(title: Text('暂无章节'))
         else
-          ConstrainedBox(
-            constraints: BoxConstraints(
-              minHeight: boundedViewport ? maxHeight : 0,
-              maxHeight: maxHeight,
-            ),
+          _viewport(
+            maxHeight: maxHeight,
+            bounded: boundedViewport,
             child: Scrollbar(
               controller: _scrollController,
               thumbVisibility: true,
               child: ListView.builder(
+                // Each keyed row owns its semantics. Avoid extra indexed
+                // wrappers around rows as they enter and leave the viewport.
+                addSemanticIndexes: !dialogues,
                 controller: _scrollController,
                 primary: false,
                 shrinkWrap: !boundedViewport,
@@ -123,6 +126,7 @@ class _ChapterChecklistState extends State<ChapterChecklist> {
                   final row = rows[index];
                   if (row is int) {
                     return Semantics(
+                      key: ValueKey(row),
                       header: true,
                       child: ColoredBox(
                         color: Theme.of(context).colorScheme.surfaceContainer,
@@ -142,65 +146,80 @@ class _ChapterChecklistState extends State<ChapterChecklist> {
                   final chapter = row as StoryChapter;
                   final dialogue = chapter.areaDialogue;
                   final selected = widget.selectedIds.contains(chapter.id);
-                  return Material(
+                  return Semantics(
                     key: ValueKey(chapter.id),
-                    color: selected
-                        ? Theme.of(context).colorScheme.surfaceContainer
-                        : Colors.transparent,
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: CheckboxListTile(
-                            controlAffinity: ListTileControlAffinity.leading,
-                            contentPadding: const EdgeInsetsDirectional.only(
-                              start: 12,
-                              end: 4,
-                            ),
-                            title: Text(
-                              dialogue == null
-                                  ? chapter.title
-                                  : chapter.areaName,
-                              locale: const Locale('ja'),
-                              style: Theme.of(context).textTheme.bodyMedium,
-                            ),
-                            subtitle: dialogue == null
-                                ? null
-                                : Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        [
-                                          if (dialogue.talkId case final id?)
-                                            '#$id'
-                                          else
-                                            'ID ${dialogue.actionId}',
-                                          AreaDialogueFilter.type
-                                              .option(chapter)
-                                              .$2,
-                                          dialogue.batch.$2,
-                                        ].join(' · '),
-                                      ),
-                                      if (chapter.characterIds.isNotEmpty) ...[
-                                        const SizedBox(height: 4),
-                                        AreaDialogueCast(
-                                          characterIds: chapter.characterIds,
+                    container: dialogues,
+                    explicitChildNodes: dialogues,
+                    child: Material(
+                      color: selected
+                          ? Theme.of(context).colorScheme.surfaceContainer
+                          : Colors.transparent,
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: CheckboxListTile(
+                              controlAffinity: ListTileControlAffinity.leading,
+                              contentPadding: const EdgeInsetsDirectional.only(
+                                start: 12,
+                                end: 4,
+                              ),
+                              title: Text(
+                                dialogue == null
+                                    ? chapter.title
+                                    : chapter.areaName,
+                                locale: const Locale('ja'),
+                                style: Theme.of(context).textTheme.bodyMedium,
+                              ),
+                              subtitle: dialogue == null
+                                  ? null
+                                  : Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          [
+                                            if (dialogue.talkId case final id?)
+                                              '#$id'
+                                            else
+                                              'ID ${dialogue.actionId}',
+                                            AreaDialogueFilter.type
+                                                .option(chapter)
+                                                .$2,
+                                            dialogue.batch.$2,
+                                          ].join(' · '),
                                         ),
+                                        if (chapter
+                                            .characterIds
+                                            .isNotEmpty) ...[
+                                          const SizedBox(height: 4),
+                                          Semantics(
+                                            label: chapter.characterIds
+                                                .map(
+                                                  StoryCatalog.characterLabel,
+                                                )
+                                                .join('、'),
+                                            excludeSemantics: true,
+                                            child: AreaDialogueCast(
+                                              characterIds:
+                                                  chapter.characterIds,
+                                            ),
+                                          ),
+                                        ],
                                       ],
-                                    ],
-                                  ),
-                            value: selected,
-                            selected: selected,
-                            onChanged: (value) =>
-                                widget.onToggle(chapter.id, value == true),
+                                    ),
+                              value: selected,
+                              selected: selected,
+                              onChanged: (value) =>
+                                  widget.onToggle(chapter.id, value == true),
+                            ),
                           ),
-                        ),
-                        IconButton(
-                          tooltip: dialogues ? '对话信息' : '章节信息',
-                          icon: const Icon(Icons.info_outline, size: 20),
-                          onPressed: () => widget.onDetails(chapter),
-                        ),
-                      ],
+                          IconButton(
+                            tooltip: dialogues ? '对话信息' : '章节信息',
+                            icon: const Icon(Icons.info_outline, size: 20),
+                            onPressed: () => widget.onDetails(chapter),
+                          ),
+                        ],
+                      ),
                     ),
                   );
                 },
@@ -210,4 +229,18 @@ class _ChapterChecklistState extends State<ChapterChecklist> {
       ],
     );
   }
+
+  Widget _viewport({
+    required double maxHeight,
+    required bool bounded,
+    required Widget child,
+  }) => widget.fillAvailableHeight
+      ? Expanded(child: child)
+      : ConstrainedBox(
+          constraints: BoxConstraints(
+            minHeight: bounded ? maxHeight : 0,
+            maxHeight: maxHeight,
+          ),
+          child: child,
+        );
 }

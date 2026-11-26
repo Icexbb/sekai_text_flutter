@@ -1,7 +1,10 @@
 part of 'download_page.dart';
 
 extension _CatalogView on _DownloadPageState {
-  Widget _buildCatalogCard(BuildContext context) {
+  Widget _fillCatalogSpace(bool fill, Widget child) =>
+      fill ? Expanded(child: child) : child;
+
+  Widget _buildCatalogCard(BuildContext context, {bool fillArea = false}) {
     final catalog = _catalog;
     final collections = _collections;
     final story = _selectedCollection;
@@ -137,130 +140,143 @@ extension _CatalogView on _DownloadPageState {
           if (collections.isEmpty)
             ListTile(title: Text(isArea ? '没有匹配的地图对话' : '没有匹配的故事'))
           else
-            Card(
-              clipBehavior: Clip.antiAlias,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (story != null &&
-                      story.category != StoryCategory.event &&
-                      artwork.isNotEmpty)
-                    InkWell(
-                      onTap: () => _showArtwork(story),
-                      child: Semantics(
-                        button: true,
-                        label: '预览故事图片',
-                        child: AspectRatio(
-                          aspectRatio: story.category == StoryCategory.event
-                              ? 2.8
-                              : 2.2,
-                          child: CachedArtwork(
-                            urls: artwork,
-                            cacheWidth: 960,
-                            fallback: ColoredBox(
-                              color: cover,
-                              child: Icon(
-                                Icons.auto_stories_outlined,
-                                color: coverInk,
+            _fillCatalogSpace(
+              fillArea,
+              Card(
+                clipBehavior: Clip.antiAlias,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (story != null &&
+                        story.category != StoryCategory.event &&
+                        artwork.isNotEmpty)
+                      InkWell(
+                        onTap: () => _showArtwork(story),
+                        child: Semantics(
+                          button: true,
+                          label: '预览故事图片',
+                          child: AspectRatio(
+                            aspectRatio: story.category == StoryCategory.event
+                                ? 2.8
+                                : 2.2,
+                            child: CachedArtwork(
+                              urls: artwork,
+                              cacheWidth: 960,
+                              fallback: ColoredBox(
+                                color: cover,
+                                child: Icon(
+                                  Icons.auto_stories_outlined,
+                                  color: coverInk,
+                                ),
                               ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                  if (!isArea)
-                    Material(
-                      color: cover,
-                      child: InkWell(
-                        onTap: () async {
-                          final chosen = await _pickStory(
-                            showCharacterFilters
-                                ? _catalogCollections
-                                      .where(_catalogSearchMatchesCollection)
-                                      .toList()
-                                : collections,
-                            story,
-                            category: _category,
-                          );
-                          if (!mounted ||
-                              chosen == null ||
-                              _catalog != catalog) {
-                            return;
-                          }
-                          _update(() {
-                            if (showCharacterFilters) {
-                              _catalogCharacterFilter = chosen.characterId;
-                              _catalogRarityFilter = chosen.rarity;
+                    if (!isArea)
+                      Material(
+                        color: cover,
+                        child: InkWell(
+                          onTap: () async {
+                            final chosen = await _pickStory(
+                              showCharacterFilters
+                                  ? _catalogCollections
+                                        .where(_catalogSearchMatchesCollection)
+                                        .toList()
+                                  : collections,
+                              story,
+                              category: _category,
+                            );
+                            if (!mounted ||
+                                chosen == null ||
+                                _catalog != catalog) {
+                              return;
                             }
-                            _selectCollection(chosen.story);
-                          });
-                        },
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 16, 12, 14),
-                          child: Row(
-                            children: [
-                              if (story != null &&
-                                  story.category == StoryCategory.event &&
-                                  artwork.isNotEmpty) ...[
-                                InkWell(
-                                  onTap: () => _showArtwork(story),
-                                  child: Semantics(
-                                    button: true,
-                                    label: '放大活动横幅',
-                                    child: _eventBanner(artwork),
+                            _update(() {
+                              if (showCharacterFilters) {
+                                _catalogCharacterFilter = chosen.characterId;
+                                _catalogRarityFilter = chosen.rarity;
+                              }
+                              _selectCollection(chosen.story);
+                            });
+                          },
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 16, 12, 14),
+                            child: Row(
+                              children: [
+                                if (story != null &&
+                                    story.category == StoryCategory.event &&
+                                    artwork.isNotEmpty) ...[
+                                  InkWell(
+                                    onTap: () => _showArtwork(story),
+                                    child: Semantics(
+                                      button: true,
+                                      label: '放大活动横幅',
+                                      child: _eventBanner(artwork),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                ],
+                                Expanded(
+                                  child: StoryCardTitle(
+                                    story: story,
+                                    chapterCount: chapters.length,
+                                    foreground: coverInk,
                                   ),
                                 ),
-                                const SizedBox(width: 10),
-                              ],
-                              Expanded(
-                                child: StoryCardTitle(
-                                  story: story,
-                                  chapterCount: chapters.length,
-                                  foreground: coverInk,
+                                const SizedBox(width: 8),
+                                Tooltip(
+                                  message: '选择故事',
+                                  child: Icon(
+                                    Icons.expand_more,
+                                    color: coverInk,
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(width: 8),
-                              Tooltip(
-                                message: '选择故事',
-                                child: Icon(Icons.expand_more, color: coverInk),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                       ),
+                    if (!isArea) const Divider(height: 1),
+                    _fillCatalogSpace(
+                      fillArea,
+                      ChapterChecklist(
+                        key: ValueKey(story?.id),
+                        fillAvailableHeight: fillArea,
+                        chapters: chapters,
+                        descending: _areaDescending,
+                        onSort: isArea
+                            ? () => _update(
+                                () => _areaDescending = !_areaDescending,
+                              )
+                            : null,
+                        selectedIds: _checkedChapterIds,
+                        onToggle: (id, selected) => _update(() {
+                          if (selected) {
+                            _checkedChapterIds.add(id);
+                          } else {
+                            _checkedChapterIds.remove(id);
+                          }
+                        }),
+                        onToggleAll: (selected) => _update(() {
+                          _checkedChapterIds.clear();
+                          if (selected) {
+                            _checkedChapterIds.addAll(
+                              chapters.map((chapter) => chapter.id),
+                            );
+                          }
+                        }),
+                        onDetails: (item) => showWorkspaceSheet<void>(
+                          context,
+                          title: item.title,
+                          children: [
+                            _buildSelectedChapterDetails(context, item),
+                          ],
+                        ),
+                      ),
                     ),
-                  if (!isArea) const Divider(height: 1),
-                  ChapterChecklist(
-                    key: ValueKey(story?.id),
-                    chapters: chapters,
-                    descending: _areaDescending,
-                    onSort: isArea
-                        ? () =>
-                              _update(() => _areaDescending = !_areaDescending)
-                        : null,
-                    selectedIds: _checkedChapterIds,
-                    onToggle: (id, selected) => _update(() {
-                      if (selected) {
-                        _checkedChapterIds.add(id);
-                      } else {
-                        _checkedChapterIds.remove(id);
-                      }
-                    }),
-                    onToggleAll: (selected) => _update(() {
-                      _checkedChapterIds.clear();
-                      if (selected) {
-                        _checkedChapterIds.addAll(
-                          chapters.map((chapter) => chapter.id),
-                        );
-                      }
-                    }),
-                    onDetails: (item) => showWorkspaceSheet<void>(
-                      context,
-                      title: item.title,
-                      children: [_buildSelectedChapterDetails(context, item)],
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
         ],

@@ -7,7 +7,8 @@ void main() {
   testWidgets('scrolls through all chapters and selects more than one', (
     tester,
   ) async {
-    final chapters = List.generate(20, (index) {
+    final semantics = tester.ensureSemantics();
+    final chapters = List.generate(100, (index) {
       final id = '${index + 1}';
       return StoryChapter(
         id: id,
@@ -24,6 +25,7 @@ void main() {
           body: StatefulBuilder(
             builder: (context, update) => ChapterChecklist(
               chapters: chapters,
+              fillAvailableHeight: true,
               selectedIds: selected,
               onToggle: (id, checked) => update(() {
                 if (checked) {
@@ -46,23 +48,26 @@ void main() {
     );
 
     expect(tester.widget<ListView>(find.byType(ListView)).shrinkWrap, isFalse);
+    expect(tester.getSize(find.byType(ListView)).height, greaterThan(320));
     await tester.tap(find.text('章节 1'));
     await tester.pump();
     await tester.scrollUntilVisible(find.text('章节 20'), 220);
     await tester.tap(find.text('章节 20'));
     await tester.pump();
     expect(selected, {'1', '20'});
-    expect(find.text('章节  2/20'), findsOneWidget);
+    expect(find.text('章节  2/100'), findsOneWidget);
     await tester.tap(find.text('全选'));
     await tester.pump();
-    expect(selected, hasLength(20));
+    expect(selected, hasLength(100));
     await tester.tap(find.text('取消全选'));
     await tester.pump();
     expect(selected, isEmpty);
+    semantics.dispose();
   });
   testWidgets(
     'groups map dialogue by archive year and shows names without avatars',
     (tester) async {
+      final semantics = tester.ensureSemantics();
       final chapters = [
         for (final (id, timestamp) in [
           (1, DateTime.utc(2024, 12, 31, 15).millisecondsSinceEpoch),
@@ -113,6 +118,7 @@ void main() {
         tester.getTopLeft(find.text('2025 年')).dy,
         lessThan(tester.getTopLeft(find.text('2024 年')).dy),
       );
+      semantics.dispose();
     },
   );
 }
