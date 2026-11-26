@@ -57,6 +57,8 @@ class DownloadPage extends StatefulWidget {
 class _DownloadPageState extends State<DownloadPage> {
   _DownloadPanel _panel = _DownloadPanel.catalog;
   bool _filtersExpanded = false;
+  DownloadConflictPolicy _conflictPolicy = DownloadConflictPolicy.skip;
+  var _conflictPolicyChanged = false;
   final _catalogSearchController = TextEditingController();
   List<DownloadedFile> _files = const [];
   List<DownloadTaskRecord> _tasks = const [];
@@ -87,10 +89,30 @@ class _DownloadPageState extends State<DownloadPage> {
   @override
   void initState() {
     super.initState();
+    unawaited(_loadConflictPolicy());
     _refreshFiles();
     _refreshTasks();
     DownloadSourceService.setting.addListener(_sourceChanged);
     unawaited(_loadCatalog());
+  }
+
+  Future<void> _loadConflictPolicy() async {
+    final policy = await SettingsService.loadDownloadConflictPolicy();
+    if (mounted && !_conflictPolicyChanged) {
+      setState(() => _conflictPolicy = policy);
+    }
+  }
+
+  Future<void> _setConflictPolicy(DownloadConflictPolicy policy) async {
+    setState(() {
+      _conflictPolicyChanged = true;
+      _conflictPolicy = policy;
+    });
+    try {
+      await SettingsService.saveDownloadConflictPolicy(policy);
+    } catch (_) {
+      if (mounted) setState(() => _message = '未能保存同名文件设置');
+    }
   }
 
   @override
@@ -146,6 +168,25 @@ class _DownloadPageState extends State<DownloadPage> {
                         ),
                     ],
                   ),
+                ),
+                PopupMenuButton<DownloadConflictPolicy>(
+                  tooltip:
+                      '同名文件：${_conflictPolicy == DownloadConflictPolicy.skip ? '跳过' : '替换'}',
+                  iconColor: headerText,
+                  icon: const Icon(Icons.more_vert),
+                  initialValue: _conflictPolicy,
+                  enabled: !_downloading && !_batchSubmitting,
+                  onSelected: _setConflictPolicy,
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(
+                      value: DownloadConflictPolicy.skip,
+                      child: Text('同名文件：跳过'),
+                    ),
+                    PopupMenuItem(
+                      value: DownloadConflictPolicy.replace,
+                      child: Text('同名文件：替换'),
+                    ),
+                  ],
                 ),
                 if (_panel == _DownloadPanel.catalog)
                   IconButton(

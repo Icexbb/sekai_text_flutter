@@ -38,6 +38,7 @@ class DownloadTaskService {
     required String url,
     required String fileName,
     required String title,
+    DownloadConflictPolicy conflictPolicy = DownloadConflictPolicy.skip,
   }) => _withWriteLock(() async {
     FileService.validateUrl(url);
     final task = DownloadTaskRecord(
@@ -46,6 +47,7 @@ class DownloadTaskService {
       fileName: fileName,
       title: title,
       status: DownloadTaskStatus.queued,
+      conflictPolicy: conflictPolicy,
       updatedAt: DateTime.now(),
     );
     final tasks = await list();
@@ -54,30 +56,38 @@ class DownloadTaskService {
     return task;
   });
 
-  static Future<int> stageChapters(List<StoryChapter> chapters) =>
-      _withWriteLock(() async {
-        final tasks = await list();
-        final existing = {for (final task in tasks) (task.url, task.fileName)};
-        final created = <DownloadTaskRecord>[];
-        final now = DateTime.now();
-        for (final chapter in chapters) {
-          final url = chapter.url.trim();
-          if (url.isEmpty || !existing.add((url, chapter.fileName))) continue;
-          FileService.validateUrl(url);
-          created.add(
-            DownloadTaskRecord(
-              id: '${now.microsecondsSinceEpoch}-${created.length}',
-              url: url,
-              fileName: chapter.fileName,
-              title: chapter.title,
-              status: DownloadTaskStatus.pending,
-              updatedAt: now,
-            ),
-          );
-        }
-        if (created.isNotEmpty) await _save([...created, ...tasks]);
-        return created.length;
-      });
+  static Future<int> stageChapters(
+    List<StoryChapter> chapters, {
+    DownloadConflictPolicy conflictPolicy = DownloadConflictPolicy.skip,
+  }) => _withWriteLock(() async {
+    final tasks = await list();
+    final existing = {
+      for (final task in tasks)
+        if (task.status != DownloadTaskStatus.completed ||
+            conflictPolicy == DownloadConflictPolicy.skip)
+          (task.url, task.fileName),
+    };
+    final created = <DownloadTaskRecord>[];
+    final now = DateTime.now();
+    for (final chapter in chapters) {
+      final url = chapter.url.trim();
+      if (url.isEmpty || !existing.add((url, chapter.fileName))) continue;
+      FileService.validateUrl(url);
+      created.add(
+        DownloadTaskRecord(
+          id: '${now.microsecondsSinceEpoch}-${created.length}',
+          url: url,
+          fileName: chapter.fileName,
+          title: chapter.title,
+          status: DownloadTaskStatus.pending,
+          conflictPolicy: conflictPolicy,
+          updatedAt: now,
+        ),
+      );
+    }
+    if (created.isNotEmpty) await _save([...created, ...tasks]);
+    return created.length;
+  });
 
   static Future<DownloadedFile> run(
     DownloadTaskRecord task, {
@@ -91,7 +101,12 @@ class DownloadTaskService {
     task.updatedAt = DateTime.now();
     await _update(task);
     try {
-      final downloaded = BackgroundDownloadService.supportsNative
+      final replace = task.conflictPolicy == DownloadConflictPolicy.replace;
+      final existing = await FileService.existingDownload(task.fileName);
+      final reuse = existing != null && !replace;
+      var downloaded = reuse
+          ? existing
+          : BackgroundDownloadService.supportsNative && !replace
           ? await BackgroundDownloadService.download(
               task,
               cancellationToken: cancellationToken,
@@ -104,19 +119,31 @@ class DownloadTaskService {
           : await FileService.downloadText(
               url: task.url,
               fileName: task.fileName,
+              stagingId: replace ? task.id : null,
               cancellationToken: cancellationToken,
               onProgress: (progress) {
                 if (progress != null) task.progress = progress;
                 onProgress?.call(progress);
               },
             );
-      if (validate != null) {
-        try {
-          await validate(downloaded);
-        } catch (_) {
-          await FileService.deleteDownload(downloaded);
-          rethrow;
+      try {
+        if (validate != null) await validate(downloaded);
+        if (replace) {
+          if (cancellationToken?.isCancelled ?? false) {
+            throw const DownloadCancelledException();
+          }
+          downloaded = await FileService._publishDownload(downloaded);
         }
+      } catch (_) {
+        if (!reuse) {
+          if (replace) {
+            final staged = File(downloaded.path);
+            if (await staged.exists()) await staged.delete();
+          } else {
+            await FileService.deleteDownload(downloaded);
+          }
+        }
+        rethrow;
       }
       task.status = DownloadTaskStatus.completed;
       task.progress = 1;
@@ -135,7 +162,11 @@ class DownloadTaskService {
   }
 
   static Future<bool> enqueueInBackground(DownloadTaskRecord task) async {
-    if (!BackgroundDownloadService.supportsNative) {
+    final alreadyExists =
+        await FileService.existingDownload(task.fileName) != null;
+    if (!BackgroundDownloadService.supportsNative ||
+        task.conflictPolicy == DownloadConflictPolicy.replace ||
+        alreadyExists) {
       try {
         await run(task);
         return true;

@@ -5,7 +5,10 @@ extension _DownloadExecution on _DownloadPageState {
     if (_batchSubmitting || _downloading || chapters.isEmpty) return;
     _update(() => _batchSubmitting = true);
     try {
-      final count = await DownloadTaskService.stageChapters(chapters);
+      final count = await DownloadTaskService.stageChapters(
+        chapters,
+        conflictPolicy: _conflictPolicy,
+      );
       await _refreshTasks();
       if (mounted) {
         _update(() {
@@ -130,11 +133,15 @@ extension _DownloadExecution on _DownloadPageState {
       final downloaded = await FileService.saveGeneratedJson(
         fileName: chapter.fileName,
         content: content,
+        conflictPolicy: _conflictPolicy,
       );
       await _refreshFiles();
       if (openScript && mounted) {
         await widget.onScriptDownloaded(
-          ScriptDocument.fromJsonText(downloaded.name, content),
+          ScriptDocument.fromJsonText(
+            downloaded.name,
+            await File(downloaded.path).readAsString(),
+          ),
         );
       }
       if (mounted) _update(() => _message = '已生成并打开：${chapter.title}');
@@ -156,13 +163,19 @@ extension _DownloadExecution on _DownloadPageState {
     var generated = 0;
     var skipped = 0;
     var failed = 0;
+    final names = <String>{};
     for (final chapter in chapters) {
       try {
+        if (!names.add(FileService.sanitizeFileName(chapter.fileName))) {
+          skipped++;
+          continue;
+        }
         final content = chapter.generatedContent;
         if (content != null) {
           await FileService.saveGeneratedJson(
             fileName: chapter.fileName,
             content: content,
+            conflictPolicy: _conflictPolicy,
           );
           generated++;
           continue;
@@ -173,17 +186,24 @@ extension _DownloadExecution on _DownloadPageState {
                   task.url == chapter.url && task.fileName == chapter.fileName,
             )
             .firstOrNull;
-        if (previous?.status == DownloadTaskStatus.completed ||
-            previous?.status == DownloadTaskStatus.downloading) {
+        if (previous?.status == DownloadTaskStatus.downloading ||
+            (previous?.status == DownloadTaskStatus.completed &&
+                _conflictPolicy == DownloadConflictPolicy.skip &&
+                await FileService.existingDownload(chapter.fileName) != null)) {
           skipped++;
           continue;
         }
         final task =
-            previous ??
+            (previous != null &&
+                    previous.status != DownloadTaskStatus.completed &&
+                    previous.conflictPolicy == _conflictPolicy
+                ? previous
+                : null) ??
             await DownloadTaskService.enqueue(
               url: chapter.url,
               fileName: chapter.fileName,
               title: chapter.title,
+              conflictPolicy: _conflictPolicy,
             );
         if (await DownloadTaskService.enqueueInBackground(task)) {
           submitted++;
@@ -225,11 +245,14 @@ extension _DownloadExecution on _DownloadPageState {
     required String url,
     required String fileName,
     required String title,
+    DownloadConflictPolicy? conflictPolicy,
   }) async {
+    final policy = conflictPolicy ?? _conflictPolicy;
     final existing = (await DownloadTaskService.list()).where(
       (task) =>
           task.url == url.trim() &&
           task.fileName == fileName &&
+          task.conflictPolicy == policy &&
           task.status != DownloadTaskStatus.completed,
     );
     return existing.isEmpty
@@ -237,6 +260,7 @@ extension _DownloadExecution on _DownloadPageState {
             url: url,
             fileName: fileName,
             title: title,
+            conflictPolicy: policy,
           )
         : existing.first;
   }
@@ -297,6 +321,7 @@ extension _DownloadExecution on _DownloadPageState {
             url: alternative.url,
             fileName: alternative.fileName,
             title: alternative.title,
+            conflictPolicy: task.conflictPolicy,
           );
           if (!mounted || token.isCancelled) {
             throw const DownloadCancelledException();

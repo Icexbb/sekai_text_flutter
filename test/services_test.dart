@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:convert';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:sekai_text_flutter/models.dart';
@@ -134,6 +135,59 @@ void main() {
     expect(restored.status, DownloadTaskStatus.queued);
     expect(restored.title, '第一章');
     expect(restored.fileName, 'one.json');
+  });
+
+  test('uses the stored conflict policy and preserves generated files when skipping', () async {
+    final binding = TestWidgetsFlutterBinding.ensureInitialized();
+    final directory = await Directory.systemTemp.createTemp('sekai-conflict-');
+    const channel = MethodChannel('plugins.flutter.io/path_provider');
+    binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      channel,
+      (_) async => directory.path,
+    );
+    addTearDown(() async {
+      binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, null);
+      await directory.delete(recursive: true);
+    });
+    await SettingsService.saveDownloadConflictPolicy(
+      DownloadConflictPolicy.replace,
+    );
+    expect(
+      await SettingsService.loadDownloadConflictPolicy(),
+      DownloadConflictPolicy.replace,
+    );
+    final first = await FileService.saveGeneratedJson(
+      fileName: 'same.json',
+      content: '{"old":true}',
+    );
+    final skipped = await FileService.saveGeneratedJson(
+      fileName: 'same.json',
+      content: '{"new":true}',
+    );
+    expect(skipped.path, first.path);
+    expect(await File(first.path).readAsString(), '{"old":true}');
+    final task = await DownloadTaskService.enqueue(
+      url: 'https://example.invalid/same.json',
+      fileName: 'same.json',
+      title: '同名文件',
+    );
+    final reused = await DownloadTaskService.run(task);
+    expect(reused.path, first.path);
+    expect(task.status, DownloadTaskStatus.completed);
+    await expectLater(
+      DownloadTaskService.run(
+        task,
+        validate: (_) async => throw const FormatException('不是剧本'),
+      ),
+      throwsFormatException,
+    );
+    expect(await File(first.path).readAsString(), '{"old":true}');
+    await FileService.saveGeneratedJson(
+      fileName: 'same.json',
+      content: '{"new":true}',
+      conflictPolicy: DownloadConflictPolicy.replace,
+    );
+    expect(await File(first.path).readAsString(), '{"new":true}');
   });
 
   test('sanitizes filenames before handing them to a downloader', () {

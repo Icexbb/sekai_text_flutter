@@ -42,6 +42,17 @@ class SettingsService {
     DownloadSourceService.setting.value = name;
   }
 
+  static Future<DownloadConflictPolicy> loadDownloadConflictPolicy() async {
+    final settings = await _read();
+    return settings['downloadConflictPolicy'] == 'replace'
+        ? DownloadConflictPolicy.replace
+        : DownloadConflictPolicy.skip;
+  }
+
+  static Future<void> saveDownloadConflictPolicy(
+    DownloadConflictPolicy policy,
+  ) => _update('downloadConflictPolicy', policy.name);
+
   static Future<String?> loadThemeMode() async {
     final settings = await _read();
     return settings['themeMode'] is String

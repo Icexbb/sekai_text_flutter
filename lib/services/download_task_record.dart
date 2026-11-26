@@ -1,5 +1,7 @@
 part of '../services.dart';
 
+enum DownloadConflictPolicy { skip, replace }
+
 enum DownloadTaskStatus {
   pending,
   queued,
@@ -18,6 +20,7 @@ class DownloadTaskRecord {
     required this.title,
     required this.status,
     required this.updatedAt,
+    this.conflictPolicy = DownloadConflictPolicy.skip,
     this.error,
     this.progress,
   });
@@ -26,6 +29,7 @@ class DownloadTaskRecord {
   final String url;
   final String fileName;
   final String title;
+  final DownloadConflictPolicy conflictPolicy;
   DownloadTaskStatus status;
   DateTime updatedAt;
   String? error;
@@ -37,6 +41,7 @@ class DownloadTaskRecord {
     'fileName': fileName,
     'title': title,
     'status': status.name,
+    'conflictPolicy': conflictPolicy.name,
     'updatedAt': updatedAt.toIso8601String(),
     'error': error,
     'progress': progress,
@@ -54,6 +59,9 @@ class DownloadTaskRecord {
       fileName: '${json['fileName'] ?? 'script.json'}',
       title: '${json['title'] ?? ''}',
       status: status,
+      conflictPolicy: json['conflictPolicy'] == 'replace'
+          ? DownloadConflictPolicy.replace
+          : DownloadConflictPolicy.skip,
       updatedAt: DateTime.tryParse('${json['updatedAt']}') ?? DateTime.now(),
       error: json['error'] == null ? null : '${json['error']}',
       progress: _progressValue(json['progress']),

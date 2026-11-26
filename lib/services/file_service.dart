@@ -137,15 +137,35 @@ class FileService {
     );
   }
 
+  static Future<DownloadedFile?> existingDownload(String fileName) async {
+    final directory = await getApplicationDocumentsDirectory();
+    final name = _safeFileName(fileName);
+    final file = File('${directory.path}/downloads/$name');
+    return await file.exists()
+        ? DownloadedFile(name: name, path: file.path)
+        : null;
+  }
+
+  static Future<DownloadedFile> _publishDownload(DownloadedFile staged) async {
+    final directory = await getApplicationDocumentsDirectory();
+    final path = '${directory.path}/downloads/${staged.name}';
+    await File(staged.path).rename(path);
+    return DownloadedFile(name: staged.name, path: path);
+  }
+
   static Future<DownloadedFile> downloadText({
     required String url,
     String? fileName,
+    String? stagingId,
     DownloadCancellationToken? cancellationToken,
     void Function(double? progress)? onProgress,
   }) async {
     final uri = validateUrl(url);
     final directory = await getApplicationDocumentsDirectory();
-    final downloadDirectory = Directory('${directory.path}/downloads');
+    final base = '${directory.path}/downloads';
+    final downloadDirectory = Directory(
+      stagingId == null ? base : '$base/.staging-${_safeFileName(stagingId)}',
+    );
     await downloadDirectory.create(recursive: true);
     final safeName = _safeFileName(
       fileName ??
@@ -191,13 +211,25 @@ class FileService {
   static Future<DownloadedFile> saveGeneratedJson({
     required String fileName,
     required String content,
+    DownloadConflictPolicy conflictPolicy = DownloadConflictPolicy.skip,
   }) async {
     final directory = await getApplicationDocumentsDirectory();
     final downloadDirectory = Directory('${directory.path}/downloads');
     await downloadDirectory.create(recursive: true);
     final safeName = _safeFileName(fileName);
     final file = File('${downloadDirectory.path}/$safeName');
-    await file.writeAsString(content, encoding: utf8, flush: true);
+    if (conflictPolicy == DownloadConflictPolicy.skip && await file.exists()) {
+      return DownloadedFile(name: safeName, path: file.path);
+    }
+    final temporary = File(
+      '${file.path}.${DateTime.now().microsecondsSinceEpoch}.part',
+    );
+    try {
+      await temporary.writeAsString(content, encoding: utf8, flush: true);
+      await temporary.rename(file.path);
+    } finally {
+      if (await temporary.exists()) await temporary.delete();
+    }
     return DownloadedFile(name: safeName, path: file.path);
   }
 
