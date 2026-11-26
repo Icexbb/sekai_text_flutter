@@ -9,10 +9,22 @@ class DownloadedFile {
 
 class DownloadCancellationToken {
   bool _cancelled = false;
+  final _cancellationListeners = <VoidCallback>{};
 
   bool get isCancelled => _cancelled;
 
-  void cancel() => _cancelled = true;
+  void cancel() {
+    if (_cancelled) return;
+    _cancelled = true;
+    for (final listener in _cancellationListeners.toList()) {
+      listener();
+    }
+    _cancellationListeners.clear();
+  }
+
+  void throwIfCancelled() {
+    if (_cancelled) throw const DownloadCancelledException();
+  }
 }
 
 class DownloadCancelledException implements Exception {
@@ -335,9 +347,12 @@ class FileService {
     int? maxBytes,
     Duration timeout = const Duration(seconds: 20),
   }) async {
+    cancellationToken?.throwIfCancelled();
     final uri = validateUrl(url);
 
     final client = HttpClient()..connectionTimeout = timeout;
+    void cancelRequest() => client.close(force: true);
+    cancellationToken?._cancellationListeners.add(cancelRequest);
     try {
       final request = await client.getUrl(uri);
       request.headers.set(HttpHeaders.userAgentHeader, 'SekaiTextFlutter/1.0');
@@ -367,7 +382,11 @@ class FileService {
         throw const DownloadCancelledException();
       }
       return bytes;
+    } catch (_) {
+      cancellationToken?.throwIfCancelled();
+      rethrow;
     } finally {
+      cancellationToken?._cancellationListeners.remove(cancelRequest);
       client.close(force: true);
     }
   }

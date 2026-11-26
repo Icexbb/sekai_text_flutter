@@ -87,8 +87,10 @@ class CatalogService {
   }
 
   static Future<Map<String, String>> resolveFlashbackSources(
-    Set<String> sources,
-  ) async {
+    Set<String> sources, {
+    DownloadCancellationToken? cancellationToken,
+  }) async {
+    cancellationToken?.throwIfCancelled();
     final remaining = sources
         .where((source) => FlashbackAnalysis.eventSource(source) != null)
         .toSet();
@@ -115,16 +117,20 @@ class CatalogService {
                     url: source.indexUrl(type),
                     cacheKey: source.cacheKey,
                     refresh: true,
+                    cancellationToken: cancellationToken,
                   );
             final data = text == null
                 ? null
                 : jsonDecode(text.replaceFirst('\uFEFF', ''));
             return data is List ? data : const <dynamic>[];
+          } on DownloadCancelledException {
+            rethrow;
           } catch (_) {
             return const <dynamic>[];
           }
         }),
       );
+      cancellationToken?.throwIfCancelled();
       final found = resolveFlashbackEvents(
         remaining,
         events: tables[0],
@@ -137,10 +143,12 @@ class CatalogService {
     }
 
     for (final source in DownloadSourceService.known) {
+      cancellationToken?.throwIfCancelled();
       await resolve(source, cachedOnly: true);
       if (remaining.isEmpty) return resolved;
     }
     for (final source in await DownloadSourceService.ordered()) {
+      cancellationToken?.throwIfCancelled();
       await resolve(source, cachedOnly: false);
       if (remaining.isEmpty) break;
     }
@@ -152,7 +160,14 @@ class CatalogService {
     required String url,
     bool refresh = false,
     String? cacheKey,
-  }) => _loadSource(name: name, url: url, refresh: refresh, cacheKey: cacheKey);
+    DownloadCancellationToken? cancellationToken,
+  }) => _loadSource(
+    name: name,
+    url: url,
+    refresh: refresh,
+    cacheKey: cacheKey,
+    cancellationToken: cancellationToken,
+  );
 
   static bool isJsonDocument(String content) {
     try {
@@ -168,7 +183,9 @@ class CatalogService {
     required String url,
     required bool refresh,
     String? cacheKey,
+    DownloadCancellationToken? cancellationToken,
   }) async {
+    cancellationToken?.throwIfCancelled();
     final directory = await getApplicationDocumentsDirectory();
     final cacheDirectory = Directory('${directory.path}/catalog');
     await cacheDirectory.create(recursive: true);
@@ -181,12 +198,18 @@ class CatalogService {
     }
 
     try {
-      final content = await FileService.fetchText(url);
+      final content = await FileService.fetchText(
+        url,
+        cancellationToken: cancellationToken,
+      );
+      cancellationToken?.throwIfCancelled();
       if (!isJsonDocument(content)) {
         throw const FormatException('服务器返回的目录不是有效 JSON');
       }
       await file.writeAsString(content, flush: true);
       return content;
+    } on DownloadCancelledException {
+      rethrow;
     } catch (error) {
       final cached = await _readValidCache(file);
       if (cached != null) return cached;

@@ -1,7 +1,56 @@
+import 'package:flutter/material.dart';
+import 'package:sekai_text_flutter/main.dart';
+import 'package:sekai_text_flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sekai_text_flutter/models.dart';
 
 void main() {
+  test('cancelled flashback lookup stops before loading sources', () async {
+    final token = DownloadCancellationToken()..cancel();
+    await expectLater(
+      CatalogService.resolveFlashbackSources({
+        'ev_band_22_01',
+      }, cancellationToken: token),
+      throwsA(isA<DownloadCancelledException>()),
+    );
+  });
+
+  testWidgets('shows source and voice IDs when the flashback badge is tapped', (
+    tester,
+  ) async {
+    final script = ScriptDocument(
+      name: 'flashback.json',
+      lines: [
+        for (final (index, id) in [
+          'voice_unit_main_01_001',
+          'voice_unit_old_01_001',
+        ].indexed)
+          StoryLine(
+            sourceIndex: index,
+            kind: StoryLineKind.dialogue,
+            speaker: '一歌',
+            sourceText: '原文',
+            voiceIds: [id],
+          ),
+      ],
+    );
+    tester.view.physicalSize = const Size(500, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: EditorPage(script: script, onScriptChanged: (_) async {}),
+        ),
+      ),
+    );
+    await tester.tap(find.textContaining('疑似闪回'));
+    await tester.pumpAndSettle();
+    expect(find.text('闪回来源'), findsOneWidget);
+    expect(find.text('unit_old'), findsOneWidget);
+    expect(find.text('voice_unit_old_01_001'), findsOneWidget);
+  });
+
   test('counts voice origins once per dialogue and skips partial voices', () {
     StoryLine dialogue(List<String> ids) => StoryLine(
       sourceIndex: 0,

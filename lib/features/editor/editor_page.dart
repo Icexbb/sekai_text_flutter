@@ -96,6 +96,7 @@ class _EditorPageState extends State<EditorPage> {
   final _loadedTranslation = <String, LoadedTranslation>{};
   String? _activeLineKey;
   FlashbackAnalysis? _flashbacks;
+  DownloadCancellationToken? _flashbackLookup;
   Map<String, String> _flashbackLabels = const {};
   String? _speakerFilter;
   StoryLine? _editingLine;
@@ -250,6 +251,8 @@ class _EditorPageState extends State<EditorPage> {
   }
 
   void _loadFlashbacks() {
+    _flashbackLookup?.cancel();
+    _flashbackLookup = null;
     final script = widget.script;
     _flashbackLabels = const {};
     _flashbacks = script == null ? null : FlashbackAnalysis(script.lines);
@@ -261,7 +264,9 @@ class _EditorPageState extends State<EditorPage> {
       if (origins.any(
         (source) => FlashbackAnalysis.eventSource(source) != null,
       )) {
-        unawaited(_resolveFlashbackLabels(script, origins));
+        final lookup = DownloadCancellationToken();
+        _flashbackLookup = lookup;
+        unawaited(_resolveFlashbackLabels(script, origins, lookup));
       }
     }
   }
@@ -269,10 +274,17 @@ class _EditorPageState extends State<EditorPage> {
   Future<void> _resolveFlashbackLabels(
     ScriptDocument script,
     Set<String> origins,
+    DownloadCancellationToken lookup,
   ) async {
     try {
-      final labels = await CatalogService.resolveFlashbackSources(origins);
-      if (mounted && identical(widget.script, script) && labels.isNotEmpty) {
+      final labels = await CatalogService.resolveFlashbackSources(
+        origins,
+        cancellationToken: lookup,
+      );
+      if (mounted &&
+          !lookup.isCancelled &&
+          identical(widget.script, script) &&
+          labels.isNotEmpty) {
         setState(() => _flashbackLabels = labels);
       }
     } catch (_) {
@@ -306,6 +318,7 @@ class _EditorPageState extends State<EditorPage> {
 
   @override
   void dispose() {
+    _flashbackLookup?.cancel();
     if (widget.enableFileDrop) _setFileDropEnabled(false);
     _searchController.dispose();
     _searchFocus.dispose();
@@ -364,10 +377,11 @@ class _EditorPageState extends State<EditorPage> {
         key: _EditorLineKey(line),
         highlighted: identical(_navigationLine, line),
         line: line,
-        flashbackOrigins: [
+        flashbackOrigins: {
           for (final source in _flashbacks?.originsOf(line) ?? const <String>{})
-            _flashbackLabels[source] ?? FlashbackAnalysis.describe(source),
-        ],
+            source:
+                _flashbackLabels[source] ?? FlashbackAnalysis.describe(source),
+        },
         character:
             _characterDirectory?.findBySpeaker(line.speaker) ??
             _characterDirectory?.findByCharacter2dId(line.character2dId),

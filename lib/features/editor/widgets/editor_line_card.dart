@@ -105,7 +105,7 @@ class EditorLineCard extends StatefulWidget {
   });
 
   final StoryLine line;
-  final List<String> flashbackOrigins;
+  final Map<String, String> flashbackOrigins;
   final bool showReference;
   final bool highlightReference;
   final bool highlightModified;
@@ -347,12 +347,31 @@ class _EditorLineCardState extends State<EditorLineCard> {
                   ),
                 ),
               if (widget.flashbackOrigins.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Text(
-                    '疑似闪回 · ${widget.flashbackOrigins.join('；')}',
-                    style: Theme.of(context).textTheme.bodySmall
-                        ?.copyWith(color: colorScheme.tertiary),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    icon: const Icon(Icons.history),
+                    label: Text(
+                      '疑似闪回 · ${widget.flashbackOrigins.values.join('；')}',
+                    ),
+                    onPressed: () => showWorkspaceSheet<void>(
+                      context,
+                      title: '闪回来源',
+                      children: [
+                        for (final entry in widget.flashbackOrigins.entries)
+                          ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: Text(entry.value),
+                            subtitle: SelectableText(entry.key),
+                          ),
+                        if (line.voiceIds.isNotEmpty)
+                          ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: const Text('语音 ID'),
+                            subtitle: SelectableText(line.voiceIds.join('\n')),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               if (line.sourceText.isNotEmpty) ...[
