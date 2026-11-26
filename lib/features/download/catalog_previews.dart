@@ -200,6 +200,14 @@ extension _CatalogPreviews on _DownloadPageState {
                                   item.displayTitle,
                                   locale: const Locale('ja'),
                                 ),
+                                subtitle: special
+                                    ? Text(
+                                        '开始  ${formatStoryTime(item.startAt)}',
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .bodySmall,
+                                      )
+                                    : null,
                                 selected: identical(item, selected),
                                 trailing: identical(item, selected)
                                     ? const Icon(Icons.check)

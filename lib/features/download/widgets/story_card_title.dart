@@ -42,12 +42,12 @@ class StoryCardTitle extends StatelessWidget {
           if (story.category == StoryCategory.special) ...[
             const SizedBox(height: 8),
             Text(
-              '开始  ${_formatStoryTime(story.startAt)}',
+              '开始  ${formatStoryTime(story.startAt)}',
               style: text.bodySmall?.copyWith(color: foreground),
             ),
             const SizedBox(height: 2),
             Text(
-              '结束  ${_formatStoryTime(story.endAt)}',
+              '结束  ${formatStoryTime(story.endAt)}',
               style: text.bodySmall?.copyWith(color: foreground),
             ),
           ],
@@ -55,13 +55,13 @@ class StoryCardTitle extends StatelessWidget {
       ],
     );
   }
+}
 
-  static String _formatStoryTime(DateTime? value) {
-    if (value == null) return '未提供';
-    String two(int part) => part.toString().padLeft(2, '0');
-    return '${value.year}-${two(value.month)}-${two(value.day)} '
-        '${two(value.hour)}:${two(value.minute)}';
-  }
+String formatStoryTime(DateTime? value) {
+  if (value == null) return '未提供';
+  String two(int part) => part.toString().padLeft(2, '0');
+  return '${value.year}-${two(value.month)}-${two(value.day)} '
+      '${two(value.hour)}:${two(value.minute)}';
 }
 
 class ActivityIdentifiers extends StatelessWidget {
