@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../models.dart';
 import '../../services.dart';
@@ -9,6 +11,7 @@ import 'editor_history.dart';
 import 'widgets/editor_line_card.dart';
 import 'widgets/voice_preview.dart';
 
+part 'editor_drop.dart';
 part 'editor_files.dart';
 part 'editor_review.dart';
 part 'editor_tools.dart';
@@ -33,6 +36,7 @@ class EditorPage extends StatefulWidget {
     this.initialScrollOffset = 0,
     this.onScrollChanged,
     this.keyboardOpen = false,
+    this.enableFileDrop = false,
     super.key,
   });
 
@@ -42,6 +46,7 @@ class EditorPage extends StatefulWidget {
   final double initialScrollOffset;
   final ValueChanged<double>? onScrollChanged;
   final bool keyboardOpen;
+  final bool enableFileDrop;
 
   @override
   State<EditorPage> createState() => _EditorPageState();
@@ -63,6 +68,7 @@ class _EditorPageState extends State<EditorPage> {
   bool _busy = false;
   CharacterDirectory? _characterDirectory;
   final _history = EditorHistory();
+  _EditorFileHover? _fileHover;
 
   @override
   void initState() {
@@ -70,6 +76,7 @@ class _EditorPageState extends State<EditorPage> {
     _scrollController.addListener(_handleScroll);
     _loadCharacterDirectory();
     _scheduleScrollRestore();
+    if (widget.enableFileDrop) _setFileDropEnabled(true);
   }
 
   void _handleScroll() {
@@ -101,6 +108,10 @@ class _EditorPageState extends State<EditorPage> {
   @override
   void didUpdateWidget(covariant EditorPage oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.enableFileDrop != widget.enableFileDrop) {
+      _fileHover = null;
+      _setFileDropEnabled(widget.enableFileDrop);
+    }
     if (oldWidget.script != widget.script) {
       unawaited(VoicePlaybackService.stop());
       _searchController.clear();
@@ -143,6 +154,7 @@ class _EditorPageState extends State<EditorPage> {
 
   @override
   void dispose() {
+    if (widget.enableFileDrop) _setFileDropEnabled(false);
     _searchController.dispose();
     _searchFocus.dispose();
     _scrollController.dispose();
@@ -153,6 +165,25 @@ class _EditorPageState extends State<EditorPage> {
 
   @override
   Widget build(BuildContext context) {
+    final editor = _buildEditor(context);
+    final hover = _fileHover;
+    if (defaultTargetPlatform != TargetPlatform.windows) return editor;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        editor,
+        if (hover != null)
+          IgnorePointer(
+            child: _EditorDropOverlay(
+              hover: hover,
+              blockedMessage: _dropBlockedMessage(hover.isScript),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildEditor(BuildContext context) {
     final script = widget.script;
     final visible = script == null
         ? const <StoryLine>[]
@@ -217,7 +248,12 @@ class _EditorPageState extends State<EditorPage> {
         children: [
           const ListTile(title: Text('翻译编辑')),
           if (_message != null) ListTile(title: Text(_message!)),
-          Expanded(child: _EmptyEditor(onOpen: _pickScript)),
+          Expanded(
+            child: _EmptyEditor(
+              onOpen: _pickScript,
+              showDropHint: defaultTargetPlatform == TargetPlatform.windows,
+            ),
+          ),
         ],
       );
     }
@@ -363,9 +399,10 @@ class _EditorPageState extends State<EditorPage> {
 }
 
 class _EmptyEditor extends StatelessWidget {
-  const _EmptyEditor({required this.onOpen});
+  const _EmptyEditor({required this.onOpen, required this.showDropHint});
 
   final VoidCallback onOpen;
+  final bool showDropHint;
 
   @override
   Widget build(BuildContext context) => Center(
@@ -380,7 +417,10 @@ class _EmptyEditor extends StatelessWidget {
             color: Theme.of(context).colorScheme.primary,
           ),
           const SizedBox(height: 14),
-          const Text('导入一个剧本 JSON 开始工作'),
+          Text(
+            showDropHint ? '拖入剧本 JSON 或 ASSET 开始工作' : '导入一个剧本 JSON 开始工作',
+            textAlign: TextAlign.center,
+          ),
           const SizedBox(height: 14),
           FilledButton.icon(
             onPressed: onOpen,

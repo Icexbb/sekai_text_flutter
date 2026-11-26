@@ -1,13 +1,21 @@
 part of 'editor_page.dart';
 
 extension _EditorFiles on _EditorPageState {
-  Future<void> _pickScript() async {
+  Future<void> _pickScript() => _loadScript(FileService.pickTextFile);
+
+  Future<void> _loadScript(
+    Future<PickedTextFile?> Function() read, {
+    bool requireEvents = false,
+  }) async {
+    if (_busy) return;
     _update(() => _busy = true);
     try {
-      final picked = await FileService.pickTextFile();
+      final picked = await read();
       if (!mounted || picked == null) return;
       final script = ScriptDocument.fromJsonText(picked.name, picked.content);
-      if (!mounted) return;
+      if (requireEvents && script.lines.isEmpty) {
+        throw const FormatException('文件没有可载入的剧本事件');
+      }
       await widget.onScriptChanged(script);
       _update(() => _message = '已加载 ${script.lines.length} 个剧本事件');
     } catch (error) {
@@ -17,15 +25,40 @@ extension _EditorFiles on _EditorPageState {
     }
   }
 
-  Future<void> _pickTranslation({required bool reference}) async {
+  Future<void> _pickTranslation({required bool reference}) =>
+      _loadTranslation(FileService.pickTextFile, reference: reference);
+
+  Future<void> _loadTranslation(
+    Future<PickedTextFile?> Function() read, {
+    required bool reference,
+    bool requireMatch = false,
+  }) async {
+    if (_busy) return;
     final script = widget.script;
     if (script == null) {
       _update(() => _message = '请先加载剧本 JSON');
       return;
     }
-    final picked = await FileService.pickTextFile();
-    if (!mounted || picked == null || widget.script != script) return;
+    _update(() => _busy = true);
     try {
+      final picked = await read();
+      if (!mounted || picked == null || widget.script != script) return;
+      if (requireMatch) {
+        final preview = TranslationDocument.applyTo(
+          script.copy(),
+          picked.content,
+          asReference: reference,
+        );
+        if (preview.importedCount == 0 || preview.hasIssues) {
+          throw FormatException(
+            preview.importedCount == 0
+                ? '没有可载入的翻译条目'
+                : '翻译条目与剧本不匹配（原稿 ${preview.sourceCount} 行，'
+                      '文件 ${preview.importedCount} 行，'
+                      '类型不一致 ${preview.typeMismatchCount} 行）',
+          );
+        }
+      }
       final hasExisting = reference
           ? script.lines.any(
                   (line) =>
@@ -51,6 +84,8 @@ extension _EditorFiles on _EditorPageState {
       _update(() => _message = report.summary);
     } catch (error) {
       if (mounted) _update(() => _message = '读取翻译文件失败：$error');
+    } finally {
+      if (mounted) _update(() => _busy = false);
     }
   }
 

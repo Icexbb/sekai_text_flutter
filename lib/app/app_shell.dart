@@ -452,6 +452,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         active: _selectedIndex == 1,
       ),
       EditorPage(
+        enableFileDrop: _selectedIndex == 2,
         script: _script,
         keyboardOpen: keyboardOpen,
         onScriptChanged: _setScript,
