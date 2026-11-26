@@ -55,6 +55,7 @@ class StoryCollection {
     this.hasTrainedArtwork = false,
     this.startAt,
     this.endAt,
+    this.cardTitle = '',
   });
 
   final String id;
@@ -106,6 +107,12 @@ class StoryCollection {
   final bool hasTrainedArtwork;
   final DateTime? startAt;
   final DateTime? endAt;
+  final String cardTitle;
+
+  String? get cardNumber =>
+      category == StoryCategory.character ? id.split(':').last : null;
+
+  String get cardRarity => chapters.firstOrNull?.rarity ?? '';
 }
 
 class _GreetBucket {
@@ -376,6 +383,7 @@ class StoryCatalog {
           StoryCollection(
             id: 'character:$cardId',
             title: _cardStoryTitle(card, characterId),
+            cardTitle: '${card['prefix'] ?? ''}'.trim(),
             category: StoryCategory.character,
             characterIds: [characterId],
             chapters: chapters,

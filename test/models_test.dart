@@ -637,6 +637,7 @@ void main() {
           'characterId': 2,
           'cardRarityType': 'rarity_birthday',
           'assetbundleName': 'res002_no011',
+          'prefix': 'お誕生日おめでとう',
           'releaseAt': 1606741200000,
         },
       ],
@@ -648,6 +649,11 @@ void main() {
     );
 
     expect(catalog.characterStories, hasLength(3));
+    final birthday = catalog.characterStories.last;
+    expect(birthday.cardTitle, 'お誕生日おめでとう');
+    expect(birthday.characterIds, [2]);
+    expect(birthday.cardRarity, 'rarity_birthday');
+    expect(birthday.cardNumber, '3');
     expect(
       catalog.characterStories
           .expand((story) => story.chapters)

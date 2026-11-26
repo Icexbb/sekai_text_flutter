@@ -59,7 +59,7 @@ extension _CatalogFilters on _DownloadPageState {
       items: [
         const DropdownMenuItem(value: '', child: Text('全部稀有度')),
         for (final rarity in rarities)
-          DropdownMenuItem(value: rarity, child: Text(_rarityLabel(rarity))),
+          DropdownMenuItem(value: rarity, child: Text(cardRarityLabel(rarity))),
       ],
       onChanged: (value) => _setCatalogFilters(rarity: value ?? ''),
     );
@@ -69,12 +69,14 @@ extension _CatalogFilters on _DownloadPageState {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            Row(
-              children: [
-                Expanded(child: roleFilter),
-                const SizedBox(width: 8),
-                Expanded(child: rarityFilter),
-              ],
+            CharacterStoryFilters(
+              characterIds: characterIds,
+              rarities: rarities,
+              characterId: characterValue,
+              rarity: rarityValue,
+              onCharacterChanged: (value) =>
+                  _setCatalogFilters(character: value),
+              onRarityChanged: (value) => _setCatalogFilters(rarity: value),
             ),
             if (characterValue > 0 || rarityValue.isNotEmpty)
               TextButton(
@@ -189,12 +191,6 @@ extension _CatalogFilters on _DownloadPageState {
         ],
       ),
     );
-  }
-
-  String _rarityLabel(String value) {
-    if (value == 'rarity_birthday') return '生日';
-    final match = RegExp(r'rarity_(\d+)').firstMatch(value);
-    return match == null ? value : '${match.group(1)} 星';
   }
 
   String _actionFilterLabel(String value) => switch (value) {

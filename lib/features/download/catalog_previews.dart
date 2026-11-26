@@ -1,5 +1,7 @@
 part of 'download_page.dart';
 
+typedef _StoryPick = ({StoryCollection story, int characterId, String rarity});
+
 extension _CatalogPreviews on _DownloadPageState {
   Widget _buildSelectedChapterDetails(
     BuildContext context,
@@ -76,11 +78,11 @@ extension _CatalogPreviews on _DownloadPageState {
     );
   }
 
-  Future<StoryCollection?> _pickStory(
+  Future<_StoryPick?> _pickStory(
     List<StoryCollection> items,
     StoryCollection? selected, {
     required StoryCategory category,
-  }) => showModalBottomSheet<StoryCollection>(
+  }) => showModalBottomSheet<_StoryPick>(
     context: context,
     useSafeArea: true,
     isScrollControlled: true,
@@ -90,6 +92,20 @@ extension _CatalogPreviews on _DownloadPageState {
       var selectedGroup = 0;
       final activities = category == StoryCategory.event;
       final special = category == StoryCategory.special;
+      final characters = category == StoryCategory.character;
+      final characterIds = characters ? _catalogCharacterIds : const <int>[];
+      final rarities = characters ? _catalogRarities : const <String>[];
+      var characterId = characterIds.contains(_catalogCharacterFilter)
+          ? _catalogCharacterFilter
+          : 0;
+      var rarity = rarities.contains(_catalogRarityFilter)
+          ? _catalogRarityFilter
+          : '';
+      void pick(BuildContext context, StoryCollection item) => Navigator.pop(
+        context,
+        (story: item, characterId: characterId, rarity: rarity),
+      );
+
       int? groupOf(StoryCollection item) => switch (category) {
         StoryCategory.event => item.eventGroupStart,
         StoryCategory.special => item.startAt?.year ?? -1,
@@ -115,7 +131,17 @@ extension _CatalogPreviews on _DownloadPageState {
           for (final item in orderedItems) {
             final group = groupOf(item);
             if (selectedGroup != 0 && group != selectedGroup) continue;
-            if (!item.catalogLabel.toLowerCase().contains(query)) continue;
+            if (characterId != 0 && !item.characterIds.contains(characterId)) {
+              continue;
+            }
+            if (rarity.isNotEmpty && item.cardRarity != rarity) continue;
+            if (!item.catalogLabel.toLowerCase().contains(query) &&
+                !(characters &&
+                    cardRarityLabel(item.cardRarity)
+                        .toLowerCase()
+                        .contains(query))) {
+              continue;
+            }
             if (selectedGroup == 0 && group != null && group != previousGroup) {
               rows.add((heading: group, item: null));
               previousGroup = group;
@@ -144,6 +170,20 @@ extension _CatalogPreviews on _DownloadPageState {
                           refresh(() => query = value.trim().toLowerCase()),
                     ),
                   ),
+                  if (characters)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                      child: CharacterStoryFilters(
+                        characterIds: characterIds,
+                        rarities: rarities,
+                        characterId: characterId,
+                        rarity: rarity,
+                        onCharacterChanged: (value) =>
+                            refresh(() => characterId = value),
+                        onRarityChanged: (value) =>
+                            refresh(() => rarity = value),
+                      ),
+                    ),
                   if (groups.isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
@@ -163,7 +203,12 @@ extension _CatalogPreviews on _DownloadPageState {
                         : ListView.builder(
                             keyboardDismissBehavior:
                                 ScrollViewKeyboardDismissBehavior.onDrag,
-                            key: ValueKey((query, selectedGroup)),
+                            key: ValueKey((
+                              query,
+                              selectedGroup,
+                              characterId,
+                              rarity,
+                            )),
                             itemCount: rows.length,
                             itemBuilder: (context, index) {
                               final row = rows[index];
@@ -217,14 +262,21 @@ extension _CatalogPreviews on _DownloadPageState {
                                   story: item,
                                   banner: _eventBanner(_artworkUrls(item)),
                                   selected: identical(item, selected),
-                                  onTap: () => Navigator.pop(context, item),
+                                  onTap: () => pick(context, item),
                                 );
                               }
                               if (special) {
                                 return SpecialStoryPickerRow(
                                   story: item,
                                   selected: identical(item, selected),
-                                  onTap: () => Navigator.pop(context, item),
+                                  onTap: () => pick(context, item),
+                                );
+                              }
+                              if (characters) {
+                                return CharacterStoryPickerRow(
+                                  story: item,
+                                  selected: identical(item, selected),
+                                  onTap: () => pick(context, item),
                                 );
                               }
                               return ListTile(
@@ -236,7 +288,7 @@ extension _CatalogPreviews on _DownloadPageState {
                                 trailing: identical(item, selected)
                                     ? const Icon(Icons.check)
                                     : null,
-                                onTap: () => Navigator.pop(context, item),
+                                onTap: () => pick(context, item),
                               );
                             },
                           ),

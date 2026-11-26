@@ -171,14 +171,24 @@ extension _CatalogView on _DownloadPageState {
                     child: InkWell(
                       onTap: () async {
                         final chosen = await _pickStory(
-                          collections,
+                          showCharacterFilters
+                              ? _catalogCollections
+                                    .where(_catalogSearchMatchesCollection)
+                                    .toList()
+                              : collections,
                           story,
                           category: _category,
                         );
                         if (!mounted || chosen == null || _catalog != catalog) {
                           return;
                         }
-                        _update(() => _selectCollection(chosen));
+                        _update(() {
+                          if (showCharacterFilters) {
+                            _catalogCharacterFilter = chosen.characterId;
+                            _catalogRarityFilter = chosen.rarity;
+                          }
+                          _selectCollection(chosen.story);
+                        });
                       },
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(16, 16, 12, 14),
