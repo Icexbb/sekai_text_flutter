@@ -168,6 +168,31 @@ extension _CatalogPreviews on _DownloadPageState {
                             itemBuilder: (context, index) {
                               final row = rows[index];
                               if (row.heading case final heading?) {
+                                if (special) {
+                                  final theme = Theme.of(context);
+                                  return Semantics(
+                                    header: true,
+                                    child: ColoredBox(
+                                      color: theme.colorScheme.surfaceContainer,
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 16,
+                                          vertical: 8,
+                                        ),
+                                        child: Text(
+                                          groupLabel(heading),
+                                          style: theme.textTheme.labelLarge
+                                              ?.copyWith(
+                                                color: theme
+                                                    .colorScheme
+                                                    .onSurfaceVariant,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                }
                                 return Padding(
                                   padding: const EdgeInsets.fromLTRB(
                                     16,
@@ -195,19 +220,18 @@ extension _CatalogPreviews on _DownloadPageState {
                                   onTap: () => Navigator.pop(context, item),
                                 );
                               }
+                              if (special) {
+                                return SpecialStoryPickerRow(
+                                  story: item,
+                                  selected: identical(item, selected),
+                                  onTap: () => Navigator.pop(context, item),
+                                );
+                              }
                               return ListTile(
                                 title: Text(
                                   item.displayTitle,
                                   locale: const Locale('ja'),
                                 ),
-                                subtitle: special
-                                    ? Text(
-                                        '开始  ${formatStoryTime(item.startAt)}',
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .bodySmall,
-                                      )
-                                    : null,
                                 selected: identical(item, selected),
                                 trailing: identical(item, selected)
                                     ? const Icon(Icons.check)

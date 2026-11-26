@@ -10,6 +10,7 @@ import '../../shared/widgets/workspace_sheet.dart';
 import 'widgets/activity_picker_row.dart';
 import 'widgets/catalog_tabs.dart';
 import 'widgets/chapter_checklist.dart';
+import 'widgets/special_story_picker_row.dart';
 import 'widgets/story_card_title.dart';
 
 part 'catalog_filters.dart';
