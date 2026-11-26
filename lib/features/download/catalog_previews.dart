@@ -180,12 +180,11 @@ extension _CatalogPreviews on _DownloadPageState {
               height: (media.size.height - media.viewInsets.bottom) * 0.75,
               child: Column(
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                    child: Row(
-                      children: [
-                        if (category == StoryCategory.main) const Spacer(),
-                        if (category != StoryCategory.main)
+                  if (category != StoryCategory.main)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                      child: Row(
+                        children: [
                           Expanded(
                             child: TextField(
                               decoration: InputDecoration(
@@ -201,20 +200,22 @@ extension _CatalogPreviews on _DownloadPageState {
                               ),
                             ),
                           ),
-                        const SizedBox(width: 8),
-                        IconButton.outlined(
-                          tooltip: descending ? '从高到低，切换为从低到高' : '从低到高，切换为从高到低',
-                          onPressed: () =>
-                              refresh(() => descending = !descending),
-                          icon: Icon(
-                            descending
-                                ? Icons.arrow_downward
-                                : Icons.arrow_upward,
+                          const SizedBox(width: 8),
+                          IconButton.outlined(
+                            tooltip: descending
+                                ? '从高到低，切换为从低到高'
+                                : '从低到高，切换为从高到低',
+                            onPressed: () =>
+                                refresh(() => descending = !descending),
+                            icon: Icon(
+                              descending
+                                  ? Icons.arrow_downward
+                                  : Icons.arrow_upward,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
                   if (characters)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
