@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../../models.dart';
-import '../../../services.dart';
-import '../../../shared/widgets/cached_artwork.dart';
 
 class AreaDialogueCast extends StatelessWidget {
   const AreaDialogueCast({required this.characterIds, super.key});
@@ -19,19 +17,18 @@ class AreaDialogueCast extends StatelessWidget {
 
   Widget _character(BuildContext context, int id) {
     final name = StoryCatalog.characterLabel(id);
-    final uri = CharacterImageService.avatarUriForId(id);
     final fallback = Text(name, style: Theme.of(context).textTheme.labelSmall);
-    if (uri == null) return fallback;
+    if (id < 1 || id > 31) return fallback;
     return Tooltip(
       message: name,
       excludeFromSemantics: true,
-      child: CachedArtwork(
-        urls: [uri],
-        fallback: fallback,
-        label: name,
-        cacheWidth: 64,
+      child: Image.asset(
+        'assets/characters/chr_$id.png',
         width: 24,
         height: 24,
+        fit: BoxFit.contain,
+        semanticLabel: name,
+        errorBuilder: (context, error, stackTrace) => fallback,
       ),
     );
   }

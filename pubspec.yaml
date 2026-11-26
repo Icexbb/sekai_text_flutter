@@ -71,6 +71,7 @@ flutter:
 
   assets:
     - assets/fonts/OFL-NotoSansCJK.txt
+    - assets/characters/
 
   fonts:
     - family: Noto Sans CJK
