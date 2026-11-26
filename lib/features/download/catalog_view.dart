@@ -171,7 +171,7 @@ extension _CatalogView on _DownloadPageState {
                         final chosen = await _pickStory(
                           collections,
                           story,
-                          activities: _category == StoryCategory.event,
+                          category: _category,
                         );
                         if (!mounted || chosen == null || _catalog != catalog) {
                           return;

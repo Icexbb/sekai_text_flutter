@@ -79,7 +79,7 @@ extension _CatalogPreviews on _DownloadPageState {
   Future<StoryCollection?> _pickStory(
     List<StoryCollection> items,
     StoryCollection? selected, {
-    required bool activities,
+    required StoryCategory category,
   }) => showModalBottomSheet<StoryCollection>(
     context: context,
     useSafeArea: true,
@@ -88,18 +88,32 @@ extension _CatalogPreviews on _DownloadPageState {
     builder: (context) {
       var query = '';
       var selectedGroup = 0;
-      final groups = <int>{
-        if (activities)
-          for (final item in items) ?item.eventGroupStart,
+      final activities = category == StoryCategory.event;
+      final special = category == StoryCategory.special;
+      int? groupOf(StoryCollection item) => switch (category) {
+        StoryCategory.event => item.eventGroupStart,
+        StoryCategory.special => item.startAt?.year ?? -1,
+        _ => null,
       };
-      String range(int first) =>
-          '#$first–#${first + StoryCollection.eventGroupSize - 1}';
+      final orderedItems = special
+          ? (items.indexed.toList()..sort((a, b) {
+                  final time = (b.$2.startAt?.millisecondsSinceEpoch ?? 0)
+                      .compareTo(a.$2.startAt?.millisecondsSinceEpoch ?? 0);
+                  return time == 0 ? a.$1.compareTo(b.$1) : time;
+                }))
+                .map((item) => item.$2)
+                .toList()
+          : items;
+      final groups = <int>{for (final item in orderedItems) ?groupOf(item)};
+      String groupLabel(int group) => special
+          ? (group == -1 ? '年份未知' : '$group 年')
+          : '#$group–#${group + StoryCollection.eventGroupSize - 1}';
       return StatefulBuilder(
         builder: (context, refresh) {
           final rows = <({int? heading, StoryCollection? item})>[];
           int? previousGroup;
-          for (final item in items) {
-            final group = activities ? item.eventGroupStart : null;
+          for (final item in orderedItems) {
+            final group = groupOf(item);
             if (selectedGroup != 0 && group != selectedGroup) continue;
             if (!item.catalogLabel.toLowerCase().contains(query)) continue;
             if (selectedGroup == 0 && group != null && group != previousGroup) {
@@ -119,7 +133,11 @@ extension _CatalogPreviews on _DownloadPageState {
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                     child: TextField(
                       decoration: InputDecoration(
-                        labelText: activities ? '搜索活动' : '搜索故事',
+                        labelText: switch (category) {
+                          StoryCategory.event => '搜索活动',
+                          StoryCategory.special => '搜索特殊剧情',
+                          _ => '搜索故事',
+                        },
                         prefixIcon: const Icon(Icons.search),
                       ),
                       onChanged: (value) =>
@@ -132,7 +150,7 @@ extension _CatalogPreviews on _DownloadPageState {
                       child: ActivityGroupTabs(
                         labels: {
                           0: '全部',
-                          for (final group in groups) group: range(group),
+                          for (final group in groups) group: groupLabel(group),
                         },
                         selected: selectedGroup,
                         onSelected: (group) =>
@@ -160,7 +178,7 @@ extension _CatalogPreviews on _DownloadPageState {
                                   child: Semantics(
                                     header: true,
                                     child: Text(
-                                      range(heading),
+                                      groupLabel(heading),
                                       style: Theme.of(context)
                                           .textTheme
                                           .titleSmall,

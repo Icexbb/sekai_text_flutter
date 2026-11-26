@@ -53,6 +53,8 @@ class StoryCollection {
     this.eventNumber,
     this.artworkBundle = '',
     this.hasTrainedArtwork = false,
+    this.startAt,
+    this.endAt,
   });
 
   final String id;
@@ -102,6 +104,8 @@ class StoryCollection {
 
   final String artworkBundle;
   final bool hasTrainedArtwork;
+  final DateTime? startAt;
+  final DateTime? endAt;
 }
 
 class _GreetBucket {
@@ -337,6 +341,8 @@ class StoryCatalog {
             title: title.isEmpty ? storyId : title,
             category: StoryCategory.special,
             chapters: chapters,
+            startAt: _specialStoryTime(story['startAt']),
+            endAt: _specialStoryTime(story['endAt']),
           ),
         );
       }
@@ -773,6 +779,12 @@ class StoryCatalog {
         .whereType<Map>()
         .map((item) => Map<String, dynamic>.from(item))
         .toList();
+  }
+
+  static DateTime? _specialStoryTime(dynamic value) {
+    final milliseconds = _intValue(value);
+    if (milliseconds <= 0 || milliseconds > 8640000000000000) return null;
+    return DateTime.fromMillisecondsSinceEpoch(milliseconds);
   }
 
   static int _intValue(dynamic value) {

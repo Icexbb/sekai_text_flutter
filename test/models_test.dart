@@ -577,6 +577,8 @@ void main() {
           'id': 2,
           'title': '第二个特殊故事',
           'assetbundleName': 'special_02',
+          'startAt': '1735689600000',
+          'endAt': 1735776000000,
           'episodes': [
             {'scenarioId': 'special_02_01'},
           ],
@@ -585,6 +587,7 @@ void main() {
           'id': 1,
           'title': '第一个特殊故事',
           'assetbundleName': 'special_01',
+          'startAt': 0,
           'episodes': [
             {'scenarioId': 'special_01_01'},
           ],
@@ -596,6 +599,16 @@ void main() {
       '第一个特殊故事',
       '第二个特殊故事',
     ]);
+    expect(catalog.specialStories.first.startAt, isNull);
+    expect(catalog.specialStories.first.endAt, isNull);
+    expect(
+      catalog.specialStories.last.startAt,
+      DateTime.fromMillisecondsSinceEpoch(1735689600000),
+    );
+    expect(
+      catalog.specialStories.last.endAt,
+      DateTime.fromMillisecondsSinceEpoch(1735776000000),
+    );
   });
 
   test('keeps all card rarities in the character story category', () {
