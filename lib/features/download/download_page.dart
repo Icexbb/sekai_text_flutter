@@ -248,11 +248,14 @@ class _DownloadPageState extends State<DownloadPage> {
         Expanded(
           child: LayoutBuilder(
             builder: (context, constraints) {
+              final expandedEventFilters =
+                  _category == StoryCategory.event && _filtersExpanded;
               if (_panel == _DownloadPanel.catalog &&
                   (_category == StoryCategory.area ||
-                      _category == StoryCategory.main) &&
+                      _category == StoryCategory.main ||
+                      _category == StoryCategory.event) &&
                   _catalog != null &&
-                  constraints.maxHeight >= 300) {
+                  constraints.maxHeight >= (expandedEventFilters ? 440 : 300)) {
                 return Padding(
                   padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
                   child: _buildCatalogCard(context, fillChecklist: true),
