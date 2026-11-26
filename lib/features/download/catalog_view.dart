@@ -168,17 +168,10 @@ extension _CatalogView on _DownloadPageState {
                     color: cover,
                     child: InkWell(
                       onTap: () async {
-                        final chosen = await _pickCatalogItem<StoryCollection>(
-                          _category == StoryCategory.event ? '搜索活动' : '搜索故事',
+                        final chosen = await _pickStory(
                           collections,
-                          (item) => item.catalogLabel,
                           story,
-                          groupOf: _category == StoryCategory.event
-                              ? (event) => event.eventGroupStart
-                              : null,
-                          leading: _category == StoryCategory.event
-                              ? (event) => _eventBanner(_artworkUrls(event))
-                              : null,
+                          activities: _category == StoryCategory.event,
                         );
                         if (!mounted || chosen == null || _catalog != catalog) {
                           return;

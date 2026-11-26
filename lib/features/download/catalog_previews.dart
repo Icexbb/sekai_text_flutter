@@ -76,14 +76,11 @@ extension _CatalogPreviews on _DownloadPageState {
     );
   }
 
-  Future<T?> _pickCatalogItem<T extends Object>(
-    String title,
-    List<T> items,
-    String Function(T) label,
-    T? selected, {
-    int? Function(T)? groupOf,
-    Widget? Function(T)? leading,
-  }) => showModalBottomSheet<T>(
+  Future<StoryCollection?> _pickStory(
+    List<StoryCollection> items,
+    StoryCollection? selected, {
+    required bool activities,
+  }) => showModalBottomSheet<StoryCollection>(
     context: context,
     useSafeArea: true,
     isScrollControlled: true,
@@ -92,19 +89,19 @@ extension _CatalogPreviews on _DownloadPageState {
       var query = '';
       var selectedGroup = 0;
       final groups = <int>{
-        if (groupOf != null)
-          for (final item in items) ?groupOf(item),
+        if (activities)
+          for (final item in items) ?item.eventGroupStart,
       };
       String range(int first) =>
           '#$first–#${first + StoryCollection.eventGroupSize - 1}';
       return StatefulBuilder(
         builder: (context, refresh) {
-          final rows = <({int? heading, T? item})>[];
+          final rows = <({int? heading, StoryCollection? item})>[];
           int? previousGroup;
           for (final item in items) {
-            final group = groupOf?.call(item);
+            final group = activities ? item.eventGroupStart : null;
             if (selectedGroup != 0 && group != selectedGroup) continue;
-            if (!label(item).toLowerCase().contains(query)) continue;
+            if (!item.catalogLabel.toLowerCase().contains(query)) continue;
             if (selectedGroup == 0 && group != null && group != previousGroup) {
               rows.add((heading: group, item: null));
               previousGroup = group;
@@ -122,7 +119,7 @@ extension _CatalogPreviews on _DownloadPageState {
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                     child: TextField(
                       decoration: InputDecoration(
-                        labelText: title,
+                        labelText: activities ? '搜索活动' : '搜索故事',
                         prefixIcon: const Icon(Icons.search),
                       ),
                       onChanged: (value) =>
@@ -172,17 +169,16 @@ extension _CatalogPreviews on _DownloadPageState {
                                 );
                               }
                               final item = row.item!;
-                              if (groupOf != null) {
+                              if (activities) {
                                 return ActivityPickerRow(
-                                  label: label(item),
-                                  banner: leading?.call(item),
+                                  story: item,
+                                  banner: _eventBanner(_artworkUrls(item)),
                                   selected: identical(item, selected),
                                   onTap: () => Navigator.pop(context, item),
                                 );
                               }
                               return ListTile(
-                                leading: leading?.call(item),
-                                title: Text(label(item)),
+                                title: Text(item.displayTitle),
                                 selected: identical(item, selected),
                                 trailing: identical(item, selected)
                                     ? const Icon(Icons.check)
