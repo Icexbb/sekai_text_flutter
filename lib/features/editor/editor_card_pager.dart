@@ -157,16 +157,14 @@ class _EditorCardPagerState extends State<_EditorCardPager>
                           final offset = _motion.value;
                           final tilt = (offset / width).clamp(-1.0, 1.0);
                           final depth = tilt.abs();
-                          final neighbor = offset < 0
-                              ? next
-                              : offset > 0
-                              ? previous
-                              : next ?? previous;
+                          final returning = offset > 0 && previous != null;
+                          final foregroundOffset = returning ? 0.0 : offset;
+                          final neighbor = next ?? previous;
                           return Stack(
                             fit: StackFit.expand,
                             clipBehavior: Clip.none,
                             children: [
-                              if (neighbor != null)
+                              if (!returning && neighbor != null)
                                 Transform.translate(
                                   offset: Offset(0, 9 * (1 - depth)),
                                   child: Transform.scale(
@@ -179,14 +177,27 @@ class _EditorCardPagerState extends State<_EditorCardPager>
                                   ),
                                 ),
                               Transform.translate(
-                                offset: Offset(offset, offset.abs() * 0.07),
+                                offset: Offset(
+                                  foregroundOffset,
+                                  foregroundOffset.abs() * 0.07,
+                                ),
                                 child: Transform.rotate(
                                   key: const ValueKey('editor-card-tilt'),
                                   alignment: Alignment.bottomCenter,
-                                  angle: tilt * 0.21,
+                                  angle: returning ? 0 : tilt * 0.21,
                                   child: child,
                                 ),
                               ),
+                              if (returning)
+                                FractionalTranslation(
+                                  key: const ValueKey('editor-card-return'),
+                                  translation: Offset(0, depth - 1),
+                                  child: ExcludeSemantics(
+                                    child: ExcludeFocus(
+                                      child: IgnorePointer(child: previous),
+                                    ),
+                                  ),
+                                ),
                             ],
                           );
                         },

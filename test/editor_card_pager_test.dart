@@ -84,7 +84,19 @@ void main() {
     await tester.enterText(field, '第二条译文。');
     await tester.pumpAndSettle();
     expect(script.lines[1].translation, '第二条译文。');
-    await tester.tap(find.byTooltip('上一张卡片'));
+    final returning = await tester.startGesture(tester.getCenter(swipe));
+    await returning.moveBy(const Offset(250, 0));
+    await tester.pump();
+    final overlay = find.byKey(const ValueKey('editor-card-return'));
+    expect(
+      find.descendant(of: overlay, matching: find.text('原文第1条')),
+      findsOneWidget,
+    );
+    final shift = tester.widget<FractionalTranslation>(overlay).translation;
+    expect(shift.dx, 0);
+    expect(shift.dy, inExclusiveRange(-1, 0));
+    expect(find.text('2 / 3'), findsOneWidget);
+    await returning.up();
     await tester.pumpAndSettle();
     expect(find.text('1 / 3'), findsOneWidget);
     await tester.tap(find.text('下一未译'));
