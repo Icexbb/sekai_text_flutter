@@ -16,114 +16,204 @@ class _EditorCardPager extends StatefulWidget {
   final IndexedWidgetBuilder itemBuilder;
   final ValueChanged<int> onSelected;
 
+  StoryLine get current => lines[selectedIndex];
+
   @override
   State<_EditorCardPager> createState() => _EditorCardPagerState();
 }
 
-class _EditorCardPagerState extends State<_EditorCardPager> {
-  late final _controller = PageController(
-    initialPage: widget.selectedIndex,
-    keepPage: false,
-  );
-  bool _syncing = false;
+class _EditorCardPagerState extends State<_EditorCardPager>
+    with SingleTickerProviderStateMixin {
+  late final _motion = AnimationController.unbounded(vsync: this);
+  bool _committing = false;
+  double _drag = 0;
+
+  bool _canMove(int delta) {
+    final target = widget.selectedIndex + delta;
+    return target >= 0 && target < widget.lines.length;
+  }
 
   @override
   void didUpdateWidget(covariant _EditorCardPager oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (_controller.hasClients &&
-        _controller.page?.round() == widget.selectedIndex) {
-      return;
+    if (!identical(oldWidget.current, widget.current) ||
+        !listEquals(oldWidget.lines, widget.lines)) {
+      _motion.value = 0;
+      _drag = 0;
+      _committing = false;
     }
-    _syncing = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      if (_controller.hasClients) _controller.jumpToPage(widget.selectedIndex);
-      _syncing = false;
-    });
   }
 
-  void _move(int delta) {
-    if (!_controller.hasClients) return;
-    final target = widget.selectedIndex + delta;
-    if (target < 0 || target >= widget.lines.length) return;
+  void _settle(double velocity) {
+    if (_committing) return;
     if (MediaQuery.disableAnimationsOf(context)) {
-      _controller.jumpToPage(target);
+      _motion.value = 0;
       return;
     }
-    unawaited(
-      _controller.animateToPage(
-        target,
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOutCubic,
+    _motion.animateWith(
+      SpringSimulation(
+        const SpringDescription(mass: 1, stiffness: 390, damping: 35),
+        _motion.value,
+        0,
+        velocity.clamp(-1100.0, 1100.0),
       ),
     );
   }
 
+  Future<void> _move(int delta, double width) async {
+    if (_committing || !_canMove(delta)) return;
+    final target = widget.lines[widget.selectedIndex + delta];
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _motion.value = 0;
+      widget.onSelected(widget.selectedIndex + delta);
+      return;
+    }
+    _committing = true;
+    try {
+      await _motion
+          .animateTo(
+            -delta * width * 1.35,
+            duration: const Duration(milliseconds: 210),
+            curve: const Cubic(0.24, 0.6, 0.4, 1),
+          )
+          .orCancel;
+      if (!mounted) return;
+      final index = widget.lines.indexOf(target);
+      _motion.value = 0;
+      if (index >= 0) widget.onSelected(index);
+    } on TickerCanceled {
+      // A new selection or a closed editor supersedes the animation.
+    } finally {
+      _committing = false;
+    }
+  }
+
+  void _finishDrag(double velocity, double width) {
+    if (_committing) return;
+    final projected = _drag + velocity.clamp(-2200.0, 2200.0) * 0.12;
+    final delta = projected < 0 ? 1 : -1;
+    if (_drag.abs() >= 22 &&
+        projected.abs() >= width * 0.24 &&
+        _canMove(delta)) {
+      unawaited(_move(delta, width));
+    } else {
+      _settle(_canMove(delta) ? velocity : 0);
+    }
+  }
+
   @override
   void dispose() {
-    _controller.dispose();
+    _motion.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      Expanded(
-        child: PageView.builder(
-          controller: _controller,
-          itemCount: widget.lines.length,
-          onPageChanged: (index) {
-            if (!_syncing && index < widget.lines.length) {
-              widget.onSelected(index);
-            }
-          },
-          findChildIndexCallback: (key) {
-            final index = widget.lines.indexOf(
-              (key as ObjectKey).value as StoryLine,
-            );
-            return index < 0 ? null : index;
-          },
-          itemBuilder: (context, index) => SingleChildScrollView(
-            key: ObjectKey(widget.lines[index]),
-            primary: false,
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 620),
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final width = (constraints.maxWidth - 32).clamp(1.0, 600.0);
+      final reducedMotion = MediaQuery.disableAnimationsOf(context);
+      final colors = Theme.of(context).colorScheme;
+      return Column(
+        children: [
+          Expanded(
+            child: ClipRect(
+              child: Center(
                 child: SizedBox(
-                  width: double.infinity,
-                  child: widget.itemBuilder(context, index),
+                  width: width,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(0, 8, 0, 14),
+                    child: GestureDetector(
+                      key: const ValueKey('editor-card-swipe'),
+                      behavior: HitTestBehavior.opaque,
+                      onHorizontalDragStart: (_) {
+                        if (_committing) return;
+                        _motion.stop();
+                        _drag = _motion.value;
+                      },
+                      onHorizontalDragUpdate: (details) {
+                        if (_committing) return;
+                        _drag += details.primaryDelta ?? 0;
+                        final delta = _drag < 0 ? 1 : -1;
+                        if (!reducedMotion) {
+                          _motion.value = _canMove(delta) ? _drag : _drag * 0.2;
+                        }
+                      },
+                      onHorizontalDragEnd: (details) =>
+                          _finishDrag(details.primaryVelocity ?? 0, width),
+                      onHorizontalDragCancel: () => _settle(0),
+                      child: AnimatedBuilder(
+                        animation: _motion,
+                        child: widget.itemBuilder(
+                          context,
+                          widget.selectedIndex,
+                        ),
+                        builder: (context, child) {
+                          final offset = _motion.value;
+                          final tilt = (offset / width).clamp(-1.0, 1.0);
+                          final depth = tilt.abs();
+                          return Stack(
+                            fit: StackFit.expand,
+                            clipBehavior: Clip.none,
+                            children: [
+                              if (widget.lines.length > 1 && !reducedMotion)
+                                Transform.translate(
+                                  offset: Offset(0, 9 * (1 - depth)),
+                                  child: Transform.scale(
+                                    scale: 0.96 + depth * 0.04,
+                                    child: DecoratedBox(
+                                      decoration: BoxDecoration(
+                                        color: colors.surfaceContainerHigh,
+                                        borderRadius: BorderRadius.circular(18),
+                                        border: Border.all(
+                                          color: colors.outlineVariant,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              Transform.translate(
+                                offset: Offset(offset, offset.abs() * 0.07),
+                                child: Transform.rotate(
+                                  key: const ValueKey('editor-card-tilt'),
+                                  alignment: Alignment.bottomCenter,
+                                  angle: tilt * 0.21,
+                                  child: child,
+                                ),
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
           ),
-        ),
-      ),
-      if (!widget.keyboardOpen)
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            IconButton(
-              tooltip: '上一张卡片',
-              onPressed: widget.selectedIndex == 0 ? null : () => _move(-1),
-              icon: const Icon(Icons.chevron_left),
+          if (!widget.keyboardOpen)
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                IconButton(
+                  tooltip: '上一张卡片',
+                  onPressed: _canMove(-1) ? () => _move(-1, width) : null,
+                  icon: const Icon(Icons.chevron_left),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Text(
+                    '${widget.selectedIndex + 1} / ${widget.lines.length}',
+                  ),
+                ),
+                IconButton(
+                  tooltip: '下一张卡片',
+                  onPressed: _canMove(1) ? () => _move(1, width) : null,
+                  icon: const Icon(Icons.chevron_right),
+                ),
+              ],
             ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Text(
-                '${widget.selectedIndex + 1} / ${widget.lines.length}',
-              ),
-            ),
-            IconButton(
-              tooltip: '下一张卡片',
-              onPressed: widget.selectedIndex == widget.lines.length - 1
-                  ? null
-                  : () => _move(1),
-              icon: const Icon(Icons.chevron_right),
-            ),
-          ],
-        ),
-    ],
+        ],
+      );
+    },
   );
 }

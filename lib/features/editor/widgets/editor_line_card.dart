@@ -98,6 +98,7 @@ class EditorLineCard extends StatefulWidget {
     required this.onMergeLine,
     required this.onShowContext,
     required this.highlighted,
+    this.fixedFrame = false,
     required this.onMoveUp,
     required this.onMoveDown,
     required this.onPlayVoice,
@@ -126,6 +127,7 @@ class EditorLineCard extends StatefulWidget {
   final VoidCallback onMergeLine;
   final VoidCallback onShowContext;
   final bool highlighted;
+  final bool fixedFrame;
   final VoidCallback onMoveUp;
   final VoidCallback onMoveDown;
   final ValueChanged<String> onPlayVoice;
@@ -282,326 +284,328 @@ class _EditorLineCardState extends State<EditorLineCard> {
             ? '?'
             : line.speaker.trim().substring(0, 1));
 
+    final content = Padding(
+      padding: const EdgeInsets.fromLTRB(14, 8, 14, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              _CharacterAvatar(
+                character: character,
+                fallbackText: avatarText,
+                backgroundColor: avatarColors.background,
+                foregroundColor: avatarColors.foreground,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  '${line.sourceIndex + 1} · ${line.label}',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+              ),
+              if (line.voiceIds.isNotEmpty)
+                VoiceButton(
+                  id: '${widget.scenarioId}\n${line.voiceIds.first}',
+                  onPressed: () => onPlayVoice(line.voiceIds.first),
+                ),
+              IconButton(
+                tooltip: '事件操作',
+                icon: const Icon(Icons.more_horiz),
+                onPressed: () => showWorkspaceActions(
+                  context,
+                  title: '第 ${line.sourceIndex + 1} 个事件',
+                  actions: [
+                    (Icons.text_fields, '插入特殊字符', _showSpecialCharacters),
+                    for (final state in [
+                      TranslationBodyState.untranslated,
+                      TranslationBodyState.intentionallyEmpty,
+                      TranslationBodyState.original,
+                    ])
+                      if (line.bodyState != state)
+                        (
+                          Icons.subject,
+                          state.label,
+                          () {
+                            onEditStart();
+                            line.setBodyState(state);
+                            onChanged();
+                          },
+                        ),
+                    (Icons.view_agenda_outlined, '查看上下文', widget.onShowContext),
+                    (Icons.arrow_upward, '移动到上一事件', onMoveUp),
+                    (Icons.arrow_downward, '移动到下一事件', onMoveDown),
+                    (Icons.add, '在下方新增对话', onInsertLine),
+                    (Icons.merge, '与下一事件合并', onMergeLine),
+                    (Icons.delete_outline, '删除此事件', onRemoveLine),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (isDifferent ||
+              line.mismatch ||
+              line.inserted ||
+              line.bodyState == TranslationBodyState.intentionallyEmpty ||
+              line.bodyState == TranslationBodyState.original ||
+              line.closeWindow ||
+              line.shake ||
+              !line.isDialogue)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                [
+                  if (line.inserted) '新增事件',
+                  if (line.bodyState ==
+                          TranslationBodyState.intentionallyEmpty ||
+                      line.bodyState == TranslationBodyState.original)
+                    line.bodyState.label,
+                  if (line.effectType == 8) '地点横幅',
+                  if (line.effectType == 18) '地点角标',
+                  if (line.mismatch) '顺序不一致',
+                  if (isDifferent) '与参考有差异',
+                  if (line.hasReferenceSpeakerDifference) '参考角色名不同',
+                  if (line.closeWindow) '结束对话框',
+                  if (line.shake) '震动',
+                ].join(' · '),
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: line.mismatch
+                      ? colorScheme.error
+                      : colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          if (widget.flashbackOrigins.isNotEmpty)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                icon: const Icon(Icons.history),
+                label: Text(
+                  '疑似闪回 · ${widget.flashbackOrigins.values.join('；')}',
+                ),
+                onPressed: () => showWorkspaceSheet<void>(
+                  context,
+                  title: '闪回来源',
+                  children: [
+                    for (final entry in widget.flashbackOrigins.entries)
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(entry.value),
+                        subtitle: SelectableText(entry.key),
+                      ),
+                    if (line.voiceIds.isNotEmpty)
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('语音 ID'),
+                        subtitle: SelectableText(line.voiceIds.join('\n')),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          if (line.sourceText.isNotEmpty) ...[
+            Text(
+              line.sourceText,
+              locale: const Locale('ja'),
+              style: editorStyle,
+            ),
+            const SizedBox(height: 10),
+          ],
+          if (widget.showReference &&
+              (line.hasReferenceBody || line.referenceSpeaker.isNotEmpty)) ...[
+            Text(
+              '参考${line.referenceSpeaker.isEmpty ? '' : '（${line.referenceSpeaker}）'}',
+              style: Theme.of(context).textTheme.labelMedium
+                  ?.copyWith(color: colorScheme.onSurfaceVariant),
+            ),
+            if (line.hasReferenceBody) ...[
+              TranslationGapMarkers(
+                reference: referenceDiff?.baselineGaps ?? const [],
+                child: Text.rich(
+                  translationComparisonSpan(
+                    line.hasEmptyReference ? '有意留空' : line.reference,
+                    colors: colorScheme,
+                    reference: referenceDiff?.baseline ?? const [],
+                  ),
+                  style: editorStyle,
+                ),
+              ),
+              TextButton.icon(
+                onPressed: StoryLine.textLineCount(line.reference) > lineLimit
+                    ? null
+                    : () {
+                        onEditStart();
+                        TranslationDocument.adoptReference(
+                          line,
+                          adoptSpeaker: false,
+                        );
+                        onChanged();
+                      },
+                icon: const Icon(Icons.content_copy_outlined),
+                label: const Text('采用参考正文'),
+              ),
+            ],
+            if (line.isDialogue && line.referenceSpeaker.trim().isNotEmpty)
+              TextButton(
+                onPressed: () {
+                  onEditStart();
+                  widget.onSpeakerChanged(line.referenceSpeaker);
+                },
+                child: const Text('采用参考说话人译名'),
+              ),
+            const SizedBox(height: 8),
+          ],
+          if (loaded != null &&
+              loaded.isNotEmpty &&
+              loaded != line.translation) ...[
+            Text('载入时译文', style: Theme.of(context).textTheme.labelMedium),
+            TranslationGapMarkers(
+              modified: modifiedDiff?.baselineGaps ?? const [],
+              child: Text.rich(
+                translationComparisonSpan(
+                  loaded,
+                  colors: colorScheme,
+                  modified: modifiedDiff?.baseline ?? const [],
+                ),
+                style: editorStyle,
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
+          if (line.isDialogue) ...[
+            Focus(
+              skipTraversal: true,
+              onFocusChange: (focused) {
+                if (!focused) _speakerEditStarted = false;
+              },
+              child: TranslationGapMarkers(
+                reference: speakerReference == null
+                    ? const []
+                    : compareTranslationText(
+                        line.speakerTranslation,
+                        speakerReference,
+                      ).currentGaps,
+                modified: speakerBaseline == null
+                    ? const []
+                    : compareTranslationText(
+                        line.speakerTranslation,
+                        speakerBaseline,
+                      ).currentGaps,
+                scrollController: _speakerScroll,
+                child: TextFormField(
+                  scrollController: _speakerScroll,
+                  controller: _speakerController,
+                  style: editorStyle,
+                  textInputAction: TextInputAction.next,
+                  decoration: const InputDecoration(labelText: '说话人译名'),
+                  onChanged: (value) {
+                    if (!_speakerEditStarted) {
+                      onEditStart();
+                      _speakerEditStarted = true;
+                    }
+                    widget.onSpeakerChanged(value);
+                  },
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
+          TranslationGapMarkers(
+            reference: referenceDiff?.currentGaps ?? const [],
+            modified: modifiedDiff?.currentGaps ?? const [],
+            scrollController: _translationScroll,
+            newlineSymbol: widget.newlineMarker.symbol,
+            newlineOffsets: widget.newlineMarker == EditorNewlineMarker.hidden
+                ? const []
+                : RegExp(r'\r\n|[\r\n]')
+                      .allMatches(line.translation)
+                      .map((match) => match.start)
+                      .toList(),
+            child: TextFormField(
+              scrollController: _translationScroll,
+              controller: _translationController,
+              style: editorStyle,
+              focusNode: _translationFocus,
+              minLines: line.isDialogue ? 2 : 1,
+              maxLines: singleLineField ? 1 : StoryLine.maxTranslationLines,
+              keyboardType: line.isDialogue
+                  ? TextInputType.multiline
+                  : TextInputType.text,
+              inputFormatters: [
+                TextInputFormatter.withFunction((previous, next) {
+                  if (!next.composing.isCollapsed) return next;
+                  final lines = StoryLine.textLineCount(next.text);
+                  if (lines <= lineLimit ||
+                      lines <= StoryLine.textLineCount(line.translation)) {
+                    return next;
+                  }
+                  if (!_lineLimitRejected) {
+                    setState(() => _lineLimitRejected = true);
+                  }
+                  if (previous.text == line.translation) return previous;
+                  return TextEditingValue(
+                    text: line.translation,
+                    selection: TextSelection.collapsed(
+                      offset: line.translation.length,
+                    ),
+                  );
+                }),
+              ],
+              onChanged: (text) {
+                if (StoryLine.textLineCount(text) > lineLimit &&
+                    StoryLine.textLineCount(text) >
+                        StoryLine.textLineCount(line.translation)) {
+                  return;
+                }
+                if (!_translationEdited) {
+                  onEditStart();
+                  _translationEdited = true;
+                }
+                if (_lineLimitRejected) {
+                  setState(() => _lineLimitRejected = false);
+                }
+                line.translation = text;
+                onChanged();
+              },
+              decoration: InputDecoration(
+                labelText: line.isDialogue ? '译文' : '场景译文',
+                errorText: _lineLimitRejected ? '无法增加换行，最多 $lineLimit 行' : null,
+              ),
+            ),
+          ),
+          if (line.translation.isNotEmpty || !check.isValid)
+            const SizedBox(height: 8),
+          if (line.translation.isNotEmpty)
+            Text(
+              '最长行加权长度 $longest · 字符数 ${line.translation.characters.length}',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          if (!check.isValid)
+            Text(
+              check.messages.join(' · '),
+              style: TextStyle(color: colorScheme.onSurface),
+            ),
+        ],
+      ),
+    );
     return Focus(
       onFocusChange: widget.onFocusChanged,
       child: Card(
         color: background,
-        margin: const EdgeInsets.only(bottom: 12),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 8, 14, 14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  _CharacterAvatar(
-                    character: character,
-                    fallbackText: avatarText,
-                    backgroundColor: avatarColors.background,
-                    foregroundColor: avatarColors.foreground,
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      '${line.sourceIndex + 1} · ${line.label}',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleSmall,
-                    ),
-                  ),
-                  if (line.voiceIds.isNotEmpty)
-                    VoiceButton(
-                      id: '${widget.scenarioId}\n${line.voiceIds.first}',
-                      onPressed: () => onPlayVoice(line.voiceIds.first),
-                    ),
-                  IconButton(
-                    tooltip: '事件操作',
-                    icon: const Icon(Icons.more_horiz),
-                    onPressed: () => showWorkspaceActions(
-                      context,
-                      title: '第 ${line.sourceIndex + 1} 个事件',
-                      actions: [
-                        (Icons.text_fields, '插入特殊字符', _showSpecialCharacters),
-                        for (final state in [
-                          TranslationBodyState.untranslated,
-                          TranslationBodyState.intentionallyEmpty,
-                          TranslationBodyState.original,
-                        ])
-                          if (line.bodyState != state)
-                            (
-                              Icons.subject,
-                              state.label,
-                              () {
-                                onEditStart();
-                                line.setBodyState(state);
-                                onChanged();
-                              },
-                            ),
-                        (
-                          Icons.view_agenda_outlined,
-                          '查看上下文',
-                          widget.onShowContext,
-                        ),
-                        (Icons.arrow_upward, '移动到上一事件', onMoveUp),
-                        (Icons.arrow_downward, '移动到下一事件', onMoveDown),
-                        (Icons.add, '在下方新增对话', onInsertLine),
-                        (Icons.merge, '与下一事件合并', onMergeLine),
-                        (Icons.delete_outline, '删除此事件', onRemoveLine),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              if (isDifferent ||
-                  line.mismatch ||
-                  line.inserted ||
-                  line.bodyState == TranslationBodyState.intentionallyEmpty ||
-                  line.bodyState == TranslationBodyState.original ||
-                  line.closeWindow ||
-                  line.shake ||
-                  !line.isDialogue)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Text(
-                    [
-                      if (line.inserted) '新增事件',
-                      if (line.bodyState ==
-                              TranslationBodyState.intentionallyEmpty ||
-                          line.bodyState == TranslationBodyState.original)
-                        line.bodyState.label,
-                      if (line.effectType == 8) '地点横幅',
-                      if (line.effectType == 18) '地点角标',
-                      if (line.mismatch) '顺序不一致',
-                      if (isDifferent) '与参考有差异',
-                      if (line.hasReferenceSpeakerDifference) '参考角色名不同',
-                      if (line.closeWindow) '结束对话框',
-                      if (line.shake) '震动',
-                    ].join(' · '),
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: line.mismatch
-                          ? colorScheme.error
-                          : colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-              if (widget.flashbackOrigins.isNotEmpty)
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton.icon(
-                    icon: const Icon(Icons.history),
-                    label: Text(
-                      '疑似闪回 · ${widget.flashbackOrigins.values.join('；')}',
-                    ),
-                    onPressed: () => showWorkspaceSheet<void>(
-                      context,
-                      title: '闪回来源',
-                      children: [
-                        for (final entry in widget.flashbackOrigins.entries)
-                          ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            title: Text(entry.value),
-                            subtitle: SelectableText(entry.key),
-                          ),
-                        if (line.voiceIds.isNotEmpty)
-                          ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            title: const Text('语音 ID'),
-                            subtitle: SelectableText(line.voiceIds.join('\n')),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-              if (line.sourceText.isNotEmpty) ...[
-                Text(
-                  line.sourceText,
-                  locale: const Locale('ja'),
-                  style: editorStyle,
-                ),
-                const SizedBox(height: 10),
-              ],
-              if (widget.showReference &&
-                  (line.hasReferenceBody ||
-                      line.referenceSpeaker.isNotEmpty)) ...[
-                Text(
-                  '参考${line.referenceSpeaker.isEmpty ? '' : '（${line.referenceSpeaker}）'}',
-                  style: Theme.of(context).textTheme.labelMedium
-                      ?.copyWith(color: colorScheme.onSurfaceVariant),
-                ),
-                if (line.hasReferenceBody) ...[
-                  TranslationGapMarkers(
-                    reference: referenceDiff?.baselineGaps ?? const [],
-                    child: Text.rich(
-                      translationComparisonSpan(
-                        line.hasEmptyReference ? '有意留空' : line.reference,
-                        colors: colorScheme,
-                        reference: referenceDiff?.baseline ?? const [],
-                      ),
-                      style: editorStyle,
-                    ),
-                  ),
-                  TextButton.icon(
-                    onPressed:
-                        StoryLine.textLineCount(line.reference) > lineLimit
-                        ? null
-                        : () {
-                            onEditStart();
-                            TranslationDocument.adoptReference(
-                              line,
-                              adoptSpeaker: false,
-                            );
-                            onChanged();
-                          },
-                    icon: const Icon(Icons.content_copy_outlined),
-                    label: const Text('采用参考正文'),
-                  ),
-                ],
-                if (line.isDialogue && line.referenceSpeaker.trim().isNotEmpty)
-                  TextButton(
-                    onPressed: () {
-                      onEditStart();
-                      widget.onSpeakerChanged(line.referenceSpeaker);
-                    },
-                    child: const Text('采用参考说话人译名'),
-                  ),
-                const SizedBox(height: 8),
-              ],
-              if (loaded != null &&
-                  loaded.isNotEmpty &&
-                  loaded != line.translation) ...[
-                Text('载入时译文', style: Theme.of(context).textTheme.labelMedium),
-                TranslationGapMarkers(
-                  modified: modifiedDiff?.baselineGaps ?? const [],
-                  child: Text.rich(
-                    translationComparisonSpan(
-                      loaded,
-                      colors: colorScheme,
-                      modified: modifiedDiff?.baseline ?? const [],
-                    ),
-                    style: editorStyle,
-                  ),
-                ),
-                const SizedBox(height: 8),
-              ],
-              if (line.isDialogue) ...[
-                Focus(
-                  skipTraversal: true,
-                  onFocusChange: (focused) {
-                    if (!focused) _speakerEditStarted = false;
-                  },
-                  child: TranslationGapMarkers(
-                    reference: speakerReference == null
-                        ? const []
-                        : compareTranslationText(
-                            line.speakerTranslation,
-                            speakerReference,
-                          ).currentGaps,
-                    modified: speakerBaseline == null
-                        ? const []
-                        : compareTranslationText(
-                            line.speakerTranslation,
-                            speakerBaseline,
-                          ).currentGaps,
-                    scrollController: _speakerScroll,
-                    child: TextFormField(
-                      scrollController: _speakerScroll,
-                      controller: _speakerController,
-                      style: editorStyle,
-                      textInputAction: TextInputAction.next,
-                      decoration: const InputDecoration(labelText: '说话人译名'),
-                      onChanged: (value) {
-                        if (!_speakerEditStarted) {
-                          onEditStart();
-                          _speakerEditStarted = true;
-                        }
-                        widget.onSpeakerChanged(value);
-                      },
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 8),
-              ],
-              TranslationGapMarkers(
-                reference: referenceDiff?.currentGaps ?? const [],
-                modified: modifiedDiff?.currentGaps ?? const [],
-                scrollController: _translationScroll,
-                newlineSymbol: widget.newlineMarker.symbol,
-                newlineOffsets:
-                    widget.newlineMarker == EditorNewlineMarker.hidden
-                    ? const []
-                    : RegExp(r'\r\n|[\r\n]')
-                          .allMatches(line.translation)
-                          .map((match) => match.start)
-                          .toList(),
-                child: TextFormField(
-                  scrollController: _translationScroll,
-                  controller: _translationController,
-                  style: editorStyle,
-                  focusNode: _translationFocus,
-                  minLines: line.isDialogue ? 2 : 1,
-                  maxLines: singleLineField ? 1 : StoryLine.maxTranslationLines,
-                  keyboardType: line.isDialogue
-                      ? TextInputType.multiline
-                      : TextInputType.text,
-                  inputFormatters: [
-                    TextInputFormatter.withFunction((previous, next) {
-                      if (!next.composing.isCollapsed) return next;
-                      final lines = StoryLine.textLineCount(next.text);
-                      if (lines <= lineLimit ||
-                          lines <= StoryLine.textLineCount(line.translation)) {
-                        return next;
-                      }
-                      if (!_lineLimitRejected) {
-                        setState(() => _lineLimitRejected = true);
-                      }
-                      if (previous.text == line.translation) return previous;
-                      return TextEditingValue(
-                        text: line.translation,
-                        selection: TextSelection.collapsed(
-                          offset: line.translation.length,
-                        ),
-                      );
-                    }),
-                  ],
-                  onChanged: (text) {
-                    if (StoryLine.textLineCount(text) > lineLimit &&
-                        StoryLine.textLineCount(text) >
-                            StoryLine.textLineCount(line.translation)) {
-                      return;
-                    }
-                    if (!_translationEdited) {
-                      onEditStart();
-                      _translationEdited = true;
-                    }
-                    if (_lineLimitRejected) {
-                      setState(() => _lineLimitRejected = false);
-                    }
-                    line.translation = text;
-                    onChanged();
-                  },
-                  decoration: InputDecoration(
-                    labelText: line.isDialogue ? '译文' : '场景译文',
-                    errorText: _lineLimitRejected
-                        ? '无法增加换行，最多 $lineLimit 行'
-                        : null,
-                  ),
-                ),
-              ),
-              if (line.translation.isNotEmpty || !check.isValid)
-                const SizedBox(height: 8),
-              if (line.translation.isNotEmpty)
-                Text(
-                  '最长行加权长度 $longest · 字符数 ${line.translation.characters.length}',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              if (!check.isValid)
-                Text(
-                  check.messages.join(' · '),
-                  style: TextStyle(color: colorScheme.onSurface),
-                ),
-            ],
-          ),
-        ),
+        margin: widget.fixedFrame
+            ? EdgeInsets.zero
+            : const EdgeInsets.only(bottom: 12),
+        clipBehavior: widget.fixedFrame ? Clip.antiAlias : Clip.none,
+        child: widget.fixedFrame
+            ? SingleChildScrollView(
+                primary: false,
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                child: content,
+              )
+            : content,
       ),
     );
   }

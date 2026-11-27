@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
@@ -395,6 +396,7 @@ class _EditorPageState extends State<EditorPage> {
         loadedSpeaker: loaded?.speaker,
         key: _EditorLineKey(line),
         highlighted: !_cardLayout && identical(_navigationLine, line),
+        fixedFrame: _cardLayout,
         line: line,
         flashbackOrigins: {
           for (final source in _flashbacks?.originsOf(line) ?? const <String>{})

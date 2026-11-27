@@ -19,7 +19,7 @@ void main() {
             originalNumber: i,
             kind: StoryLineKind.dialogue,
             speaker: '一歌',
-            sourceText: '原文第$i条',
+            sourceText: i == 2 ? '原文第2条\n第二行\n第三行' : '原文第$i条',
           ),
       ],
     );
@@ -41,12 +41,30 @@ void main() {
     await tester.pumpAndSettle();
     Navigator.of(tester.element(find.byType(BottomSheet))).pop();
     await tester.pumpAndSettle();
-    expect(find.byType(PageView), findsOneWidget);
+    final swipe = find.byKey(const ValueKey('editor-card-swipe'));
+    final tilt = find.byKey(const ValueKey('editor-card-tilt'));
+    expect(swipe, findsOneWidget);
+    final card = find.descendant(of: swipe, matching: find.byType(Card));
+    final frame = tester.getSize(card);
     expect(find.text('1 / 3'), findsOneWidget);
-    expect(find.text('原文第2条').hitTestable(), findsNothing);
-    await tester.drag(find.byType(PageView), const Offset(-370, 0));
+    expect(find.textContaining('原文第2条').hitTestable(), findsNothing);
+    final gesture = await tester.startGesture(tester.getCenter(swipe));
+    await gesture.moveBy(const Offset(-40, 0));
+    await gesture.moveBy(const Offset(-20, 0));
+    await tester.pump();
+    expect(tester.widget<Transform>(tilt).transform.storage[1], isNot(0));
+    await tester.pump(const Duration(milliseconds: 150));
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(find.text('1 / 3'), findsOneWidget);
+    expect(
+      tester.widget<Transform>(tilt).transform.storage[1],
+      closeTo(0, 0.002),
+    );
+    await tester.drag(swipe, const Offset(-370, 0));
     await tester.pumpAndSettle();
     expect(find.text('2 / 3'), findsOneWidget);
+    expect(tester.getSize(card), frame);
     expect(saved?.lineKey, 'dialog:2');
     expect(
       TranslationWorkspaceState.fromJson(saved!.toJson()).cardLayout,
@@ -69,7 +87,7 @@ void main() {
     await tester.pumpAndSettle();
     Navigator.of(tester.element(find.byType(BottomSheet))).pop();
     await tester.pumpAndSettle();
-    expect(find.byType(PageView), findsNothing);
+    expect(swipe, findsNothing);
     expect(find.text('原文第3条').hitTestable(), findsOneWidget);
   });
 }
