@@ -124,12 +124,22 @@ class VoicePlaybackService {
     _set(id, VoicePreviewPhase.loading);
     try {
       await _withPlayer(_releasePlayer);
-      Object? lastError;
+      final failures = <String>[];
       await for (final url in _voiceUrls(voiceId, scenarioId, scriptName)) {
         if (_revision != revision) return;
         MediaLease? lease;
         try {
-          lease = await MediaStore._load(url, 'mp3');
+          try {
+            lease = await MediaStore._load(url, 'mp3');
+          } on HandshakeException catch (error) {
+            if (!error.message.contains(
+              'Connection terminated during handshake',
+            )) {
+              rethrow;
+            }
+            if (_revision != revision) return;
+            lease = await MediaStore._load(url, 'mp3');
+          }
           final loaded = lease;
           await _withPlayer(() async {
             if (revision != _revision) {
@@ -149,11 +159,24 @@ class VoicePlaybackService {
           });
           return;
         } catch (error) {
-          lastError = error;
           await lease?.close(discard: true);
+          if (_revision != revision) return;
+          final reason = switch (error) {
+            HandshakeException() => '无法建立安全连接（TLS 握手失败）',
+            SocketException() => '无法连接到服务器',
+            TimeoutException() => '连接或读取超时',
+            _ => '$error',
+          };
+          failures.add('${url.host}：$reason');
         }
       }
-      if (lastError != null) throw lastError;
+      if (_revision == revision) {
+        _set(
+          id,
+          VoicePreviewPhase.failed,
+          failures.isEmpty ? '没有可用的语音资源地址' : failures.join('\n'),
+        );
+      }
     } catch (error) {
       if (revision == _revision) _set(id, VoicePreviewPhase.failed, '$error');
     }
