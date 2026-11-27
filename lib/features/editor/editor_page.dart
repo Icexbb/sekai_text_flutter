@@ -381,7 +381,7 @@ class _EditorPageState extends State<EditorPage> {
             0) +
         (script?.referenceExtras.length ?? 0) +
         (script?.translationExtras.length ?? 0);
-    Widget buildLine(BuildContext context, int index) {
+    Widget buildLine(BuildContext context, int index, {bool preview = false}) {
       final line = visible[index];
       final loaded = _loadedTranslation[_loadedKey(line)];
       return EditorLineCard(
@@ -394,7 +394,7 @@ class _EditorPageState extends State<EditorPage> {
         highlightModified: _highlightModified,
         loadedTranslation: loaded?.body,
         loadedSpeaker: loaded?.speaker,
-        key: _EditorLineKey(line),
+        key: preview ? ObjectKey(line) : _EditorLineKey(line),
         highlighted: !_cardLayout && identical(_navigationLine, line),
         fixedFrame: _cardLayout,
         line: line,
@@ -634,6 +634,8 @@ class _EditorPageState extends State<EditorPage> {
                   selectedIndex: cardIndex < 0 ? 0 : cardIndex,
                   keyboardOpen: keyboardOpen,
                   itemBuilder: buildLine,
+                  previewBuilder: (context, index) =>
+                      buildLine(context, index, preview: true),
                   onSelected: (index) {
                     final line = visible[index];
                     final key = _loadedKey(line);

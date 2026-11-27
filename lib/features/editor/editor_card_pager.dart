@@ -7,6 +7,7 @@ class _EditorCardPager extends StatefulWidget {
     required this.selectedIndex,
     required this.keyboardOpen,
     required this.itemBuilder,
+    required this.previewBuilder,
     required this.onSelected,
   });
 
@@ -14,6 +15,7 @@ class _EditorCardPager extends StatefulWidget {
   final int selectedIndex;
   final bool keyboardOpen;
   final IndexedWidgetBuilder itemBuilder;
+  final IndexedWidgetBuilder previewBuilder;
   final ValueChanged<int> onSelected;
 
   StoryLine get current => lines[selectedIndex];
@@ -112,7 +114,11 @@ class _EditorCardPagerState extends State<_EditorCardPager>
     builder: (context, constraints) {
       final width = (constraints.maxWidth - 32).clamp(1.0, 600.0);
       final reducedMotion = MediaQuery.disableAnimationsOf(context);
-      final colors = Theme.of(context).colorScheme;
+      Widget? preview(int delta) => _canMove(delta) && !reducedMotion
+          ? widget.previewBuilder(context, widget.selectedIndex + delta)
+          : null;
+      final previous = preview(-1);
+      final next = preview(1);
       return Column(
         children: [
           Expanded(
@@ -151,22 +157,23 @@ class _EditorCardPagerState extends State<_EditorCardPager>
                           final offset = _motion.value;
                           final tilt = (offset / width).clamp(-1.0, 1.0);
                           final depth = tilt.abs();
+                          final neighbor = offset < 0
+                              ? next
+                              : offset > 0
+                              ? previous
+                              : next ?? previous;
                           return Stack(
                             fit: StackFit.expand,
                             clipBehavior: Clip.none,
                             children: [
-                              if (widget.lines.length > 1 && !reducedMotion)
+                              if (neighbor != null)
                                 Transform.translate(
                                   offset: Offset(0, 9 * (1 - depth)),
                                   child: Transform.scale(
                                     scale: 0.96 + depth * 0.04,
-                                    child: DecoratedBox(
-                                      decoration: BoxDecoration(
-                                        color: colors.surfaceContainerHigh,
-                                        borderRadius: BorderRadius.circular(18),
-                                        border: Border.all(
-                                          color: colors.outlineVariant,
-                                        ),
+                                    child: ExcludeSemantics(
+                                      child: ExcludeFocus(
+                                        child: IgnorePointer(child: neighbor),
                                       ),
                                     ),
                                   ),

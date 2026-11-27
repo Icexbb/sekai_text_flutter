@@ -44,7 +44,7 @@ void main() {
     final swipe = find.byKey(const ValueKey('editor-card-swipe'));
     final tilt = find.byKey(const ValueKey('editor-card-tilt'));
     expect(swipe, findsOneWidget);
-    final card = find.descendant(of: swipe, matching: find.byType(Card));
+    final card = find.descendant(of: tilt, matching: find.byType(Card));
     final frame = tester.getSize(card);
     expect(find.text('1 / 3'), findsOneWidget);
     expect(find.textContaining('原文第2条').hitTestable(), findsNothing);
@@ -61,7 +61,17 @@ void main() {
       tester.widget<Transform>(tilt).transform.storage[1],
       closeTo(0, 0.002),
     );
-    await tester.drag(swipe, const Offset(-370, 0));
+    final pendingSwipe = await tester.startGesture(tester.getCenter(swipe));
+    await pendingSwipe.moveBy(const Offset(-260, 0));
+    await tester.pump();
+    expect(find.text('1 / 3'), findsOneWidget);
+    final preview = find.textContaining('原文第2条');
+    expect(preview, findsOneWidget);
+    expect(
+      find.ancestor(of: preview, matching: find.byType(ExcludeFocus)),
+      findsWidgets,
+    );
+    await pendingSwipe.up();
     await tester.pumpAndSettle();
     expect(find.text('2 / 3'), findsOneWidget);
     expect(tester.getSize(card), frame);
