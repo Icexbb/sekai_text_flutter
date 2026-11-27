@@ -13,6 +13,7 @@ import 'editor_history.dart';
 import 'widgets/editor_line_card.dart';
 import 'widgets/voice_preview.dart';
 
+part 'editor_card_pager.dart';
 part 'editor_drop.dart';
 part 'editor_files.dart';
 part 'editor_navigation.dart';
@@ -105,6 +106,7 @@ class _EditorPageState extends State<EditorPage> {
   String? _speakerFilter;
   StoryLine? _editingLine;
   StoryLine? _navigationLine;
+  bool _cardLayout = false;
   int _navigationRequest = 0;
   String? _message;
   bool _busy = false;
@@ -200,6 +202,7 @@ class _EditorPageState extends State<EditorPage> {
   void _restoreTranslationWorkspace() {
     final workspace = widget.translationWorkspace;
     _activeLineKey = workspace?.lineKey;
+    _cardLayout = workspace?.cardLayout ?? false;
     _exportFormat = workspace?.exportFormat ?? TranslationExportFormat.v2;
     _showReference = workspace?.showReference ?? true;
     _autoNormalize = workspace?.autoNormalize ?? true;
@@ -226,6 +229,7 @@ class _EditorPageState extends State<EditorPage> {
     widget.onTranslationWorkspaceChanged?.call(
       TranslationWorkspaceState(
         lineKey: _activeLineKey,
+        cardLayout: _cardLayout,
         exportFormat: _exportFormat,
         showReference: _showReference,
         autoNormalize: _autoNormalize,
@@ -390,7 +394,7 @@ class _EditorPageState extends State<EditorPage> {
         loadedTranslation: loaded?.body,
         loadedSpeaker: loaded?.speaker,
         key: _EditorLineKey(line),
-        highlighted: identical(_navigationLine, line),
+        highlighted: !_cardLayout && identical(_navigationLine, line),
         line: line,
         flashbackOrigins: {
           for (final source in _flashbacks?.originsOf(line) ?? const <String>{})
@@ -459,6 +463,9 @@ class _EditorPageState extends State<EditorPage> {
     }
 
     final keyboardOpen = widget.keyboardOpen;
+    final cardIndex = _cardLayout
+        ? visible.indexWhere((line) => _loadedKey(line) == _activeLineKey)
+        : -1;
     final saveState = widget.projectSaveState;
     final filterCount = [
       _onlyDiff,
@@ -618,24 +625,45 @@ class _EditorPageState extends State<EditorPage> {
           ),
         Expanded(
           key: const ValueKey('editor-lines'),
-          child: ListView.builder(
-            controller: _scrollController,
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-            itemCount: visible.isEmpty ? 1 : visible.length,
-            findChildIndexCallback: (key) {
-              final index = visible.indexOf(
-                (key as _EditorLineKey).value as StoryLine,
-              );
-              return index < 0 ? null : index;
-            },
-            itemBuilder: (context, index) => visible.isEmpty
-                ? const Padding(
-                    padding: EdgeInsets.all(24),
-                    child: Center(child: Text('没有匹配的行')),
-                  )
-                : buildLine(context, index),
-          ),
+          child: _cardLayout && visible.isNotEmpty
+              ? _EditorCardPager(
+                  key: ObjectKey(script),
+                  lines: visible,
+                  selectedIndex: cardIndex < 0 ? 0 : cardIndex,
+                  keyboardOpen: keyboardOpen,
+                  itemBuilder: buildLine,
+                  onSelected: (index) {
+                    final line = visible[index];
+                    final key = _loadedKey(line);
+                    if (_activeLineKey == key) return;
+                    FocusManager.instance.primaryFocus?.unfocus();
+                    _update(() {
+                      _activeLineKey = key;
+                      _navigationLine = line;
+                      _message = null;
+                    });
+                    _saveTranslationWorkspace();
+                  },
+                )
+              : ListView.builder(
+                  controller: _scrollController,
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+                  itemCount: visible.isEmpty ? 1 : visible.length,
+                  findChildIndexCallback: (key) {
+                    final index = visible.indexOf(
+                      (key as _EditorLineKey).value as StoryLine,
+                    );
+                    return index < 0 ? null : index;
+                  },
+                  itemBuilder: (context, index) => visible.isEmpty
+                      ? const Padding(
+                          padding: EdgeInsets.all(24),
+                          child: Center(child: Text('没有匹配的行')),
+                        )
+                      : buildLine(context, index),
+                ),
         ),
         if (!keyboardOpen) const VoiceStrip(),
       ],

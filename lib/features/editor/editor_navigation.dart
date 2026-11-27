@@ -19,9 +19,33 @@ extension _EditorNavigation on _EditorPageState {
     }
   }
 
+  void _setCardLayout(ScriptDocument script, bool enabled) {
+    if (_cardLayout == enabled) return;
+    final visible = _visibleLines(script);
+    final active = enabled
+        ? _editingLine ?? _firstVisibleLine(script) ?? visible.firstOrNull
+        : visible
+                  .where((line) => _loadedKey(line) == _activeLineKey)
+                  .firstOrNull ??
+              visible.firstOrNull;
+    FocusManager.instance.primaryFocus?.unfocus();
+    _update(() {
+      _navigationRequest++;
+      _cardLayout = enabled;
+      _activeLineKey = active == null ? null : _loadedKey(active);
+      _navigationLine = active;
+    });
+    _saveTranslationWorkspace();
+    if (!enabled && active != null) unawaited(_revealLine(script, active));
+  }
+
   void _jumpNext(ScriptDocument script, {required bool warning}) {
     final lines = script.lines;
-    final active = _editingLine ?? _navigationLine;
+    final active = _cardLayout
+        ? _visibleLines(script)
+              .where((line) => _loadedKey(line) == _activeLineKey)
+              .firstOrNull
+        : _editingLine ?? _navigationLine;
     final first = _firstVisibleLine(script);
     final start = active == null
         ? (first == null ? -1 : lines.indexOf(first) - 1)
@@ -40,7 +64,7 @@ extension _EditorNavigation on _EditorPageState {
   }
 
   StoryLine? _firstVisibleLine(ScriptDocument script) {
-    if (!_scrollController.hasClients) return null;
+    if (_cardLayout || !_scrollController.hasClients) return null;
     final pixels = _scrollController.offset;
     for (final line in _visibleLines(script)) {
       final render = _EditorLineKey(line).currentContext?.findRenderObject();
@@ -65,6 +89,7 @@ extension _EditorNavigation on _EditorPageState {
     final request = ++_navigationRequest;
     _update(() {
       if (clearFilters) _resetLineFilters();
+      if (showContext) _cardLayout = false;
       _navigationLine = target;
       _message = clearFilters && !showContext
           ? '已显示全部条目，定位到第 ${target.sourceIndex + 1} 条'
@@ -72,6 +97,7 @@ extension _EditorNavigation on _EditorPageState {
     });
     _activeLineKey = _loadedKey(target);
     _saveTranslationWorkspace();
+    if (_cardLayout) return;
     await WidgetsBinding.instance.endOfFrame;
     // Lazy, variable-height cards only have an exact offset once laid out.
     // Bound each estimate by positions already found before or after the row.

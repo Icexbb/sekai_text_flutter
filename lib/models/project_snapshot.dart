@@ -30,6 +30,7 @@ enum EditorNewlineMarker {
 class TranslationWorkspaceState {
   TranslationWorkspaceState({
     this.lineKey,
+    this.cardLayout = false,
     this.exportFormat = TranslationExportFormat.v2,
     this.showReference = true,
     this.autoNormalize = true,
@@ -42,6 +43,7 @@ class TranslationWorkspaceState {
   }) : loaded = Map.unmodifiable(loaded);
 
   final String? lineKey;
+  final bool cardLayout;
   final TranslationExportFormat exportFormat;
   final bool showReference;
   final bool autoNormalize;
@@ -54,6 +56,7 @@ class TranslationWorkspaceState {
 
   Map<String, dynamic> toJson() => {
     'lineKey': lineKey,
+    'cardLayout': cardLayout,
     'exportFormat': exportFormat.name,
     'showReference': showReference,
     'autoNormalize': autoNormalize,
@@ -72,6 +75,7 @@ class TranslationWorkspaceState {
     final values = json['loaded'];
     return TranslationWorkspaceState(
       lineKey: json['lineKey'] is String ? json['lineKey'] as String : null,
+      cardLayout: json['cardLayout'] == true,
       exportFormat:
           TranslationExportFormat.values
               .where((format) => format.name == json['exportFormat'])
