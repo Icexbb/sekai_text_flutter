@@ -103,6 +103,11 @@ void main() {
     final shift = tester.widget<FractionalTranslation>(overlay).translation;
     expect(shift.dx, inExclusiveRange(-1, 0));
     expect(shift.dy, 0);
+    final entry = tester.widget<FractionalTranslation>(overlay);
+    final arc = entry.child! as Transform;
+    final rotation = arc.child! as Transform;
+    expect(arc.transform.storage[13], greaterThan(0));
+    expect(rotation.transform.storage[1], lessThan(0));
     expect(find.text('2 / 3'), findsOneWidget);
     await returning.up();
     await tester.pumpAndSettle();

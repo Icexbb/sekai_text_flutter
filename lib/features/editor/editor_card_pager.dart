@@ -197,9 +197,19 @@ class _EditorCardPagerState extends State<_EditorCardPager>
                                     (depth - 1) * leftEntryDistance,
                                     0,
                                   ),
-                                  child: ExcludeSemantics(
-                                    child: ExcludeFocus(
-                                      child: IgnorePointer(child: previous),
+                                  child: Transform.translate(
+                                    offset: Offset(
+                                      0,
+                                      (1 - depth) * width * 0.07,
+                                    ),
+                                    child: Transform.rotate(
+                                      alignment: Alignment.bottomCenter,
+                                      angle: (depth - 1) * 0.21,
+                                      child: ExcludeSemantics(
+                                        child: ExcludeFocus(
+                                          child: IgnorePointer(child: previous),
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ),
