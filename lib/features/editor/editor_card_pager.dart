@@ -58,6 +58,7 @@ class _EditorCardPagerState extends State<_EditorCardPager>
         _motion.value,
         0,
         velocity.clamp(-1100.0, 1100.0),
+        snapToEnd: true,
       ),
     );
   }
@@ -113,6 +114,7 @@ class _EditorCardPagerState extends State<_EditorCardPager>
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       final width = (constraints.maxWidth - 32).clamp(1.0, 600.0);
+      final leftEntryDistance = (constraints.maxWidth + width) / (2 * width);
       final reducedMotion = MediaQuery.disableAnimationsOf(context);
       Widget? preview(int delta) => _canMove(delta) && !reducedMotion
           ? widget.previewBuilder(context, widget.selectedIndex + delta)
@@ -191,7 +193,10 @@ class _EditorCardPagerState extends State<_EditorCardPager>
                               if (returning)
                                 FractionalTranslation(
                                   key: const ValueKey('editor-card-return'),
-                                  translation: Offset(0, depth - 1),
+                                  translation: Offset(
+                                    (depth - 1) * leftEntryDistance,
+                                    0,
+                                  ),
                                   child: ExcludeSemantics(
                                     child: ExcludeFocus(
                                       child: IgnorePointer(child: previous),
