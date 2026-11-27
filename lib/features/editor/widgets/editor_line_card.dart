@@ -587,6 +587,8 @@ class _EditorLineCardState extends State<EditorLineCard> {
                   ),
                 ),
               ),
+              if (line.translation.isNotEmpty || !check.isValid)
+                const SizedBox(height: 8),
               if (line.translation.isNotEmpty)
                 Text(
                   '最长行加权长度 $longest · 字符数 ${line.translation.characters.length}',
