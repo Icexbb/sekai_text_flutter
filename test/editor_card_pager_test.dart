@@ -90,7 +90,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(script.lines[1].translation, '第二条译文。');
     final overlay = find.byKey(const ValueKey('editor-card-return'));
-    final cancelledReturn = await tester.startGesture(tester.getCenter(swipe));
+    final readingArea = find.textContaining('原文第2条').hitTestable();
+    final cancelledReturn = await tester.startGesture(
+      tester.getCenter(readingArea),
+    );
     await cancelledReturn.moveBy(const Offset(60, 0));
     await tester.pump();
     expect(overlay, findsOneWidget);
@@ -98,7 +101,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(overlay, findsNothing);
     expect(find.text('2 / 3'), findsOneWidget);
-    final returning = await tester.startGesture(tester.getCenter(swipe));
+    final returning = await tester.startGesture(tester.getCenter(readingArea));
     await returning.moveBy(const Offset(250, 0));
     await tester.pump();
     expect(

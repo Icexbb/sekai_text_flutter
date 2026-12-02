@@ -261,6 +261,37 @@ class _EditorLineCardState extends State<EditorLineCard> {
     final editorStyle = bodyStyle.copyWith(
       fontSize: (bodyStyle.fontSize ?? 14) * widget.editorTextScale,
     );
+    InputDecoration editDecoration(String label, {String? errorText}) {
+      final border = OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: BorderSide(
+          color: Color.alphaBlend(
+            colorScheme.primary.withValues(alpha: 0.45),
+            colorScheme.outlineVariant,
+          ),
+        ),
+      );
+      return InputDecoration(
+        labelText: label,
+        errorText: errorText,
+        filled: true,
+        fillColor: Color.alphaBlend(
+          colorScheme.primary.withValues(alpha: 0.05),
+          colorScheme.surfaceContainerLow,
+        ),
+        floatingLabelBehavior: FloatingLabelBehavior.always,
+        floatingLabelStyle: TextStyle(
+          color: errorText == null ? colorScheme.primary : colorScheme.error,
+          fontWeight: FontWeight.w600,
+        ),
+        enabledBorder: border,
+        border: border,
+        focusedBorder: border.copyWith(
+          borderSide: BorderSide(color: colorScheme.primary, width: 2),
+        ),
+      );
+    }
+
     final compareReference = widget.showReference && widget.highlightReference;
     final loaded = widget.loadedTranslation;
     _translationController
@@ -310,7 +341,8 @@ class _EditorLineCardState extends State<EditorLineCard> {
                   '${line.sourceIndex + 1} · ${line.label}',
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleSmall,
+                  style: Theme.of(context).textTheme.titleSmall
+                      ?.copyWith(fontWeight: FontWeight.w700),
                 ),
               ),
               if (line.voiceIds.isNotEmpty)
@@ -413,56 +445,78 @@ class _EditorLineCardState extends State<EditorLineCard> {
               ),
             ),
           if (line.sourceText.isNotEmpty) ...[
-            Text(
-              line.sourceText,
-              locale: const Locale('ja'),
-              style: editorStyle,
+            _ReadingSection(
+              title: '原文',
+              background: colorScheme.surfaceContainer,
+              foreground: colorScheme.onSurfaceVariant,
+              icon: Icons.format_quote_outlined,
+              children: [
+                Text(
+                  line.sourceText,
+                  locale: const Locale('ja'),
+                  style: editorStyle,
+                ),
+              ],
             ),
             const SizedBox(height: 10),
           ],
           if (widget.showReference &&
               (line.hasReferenceBody || line.referenceSpeaker.isNotEmpty)) ...[
-            Text(
-              '参考${line.referenceSpeaker.isEmpty ? '' : '（${line.referenceSpeaker}）'}',
-              style: Theme.of(context).textTheme.labelMedium
-                  ?.copyWith(color: colorScheme.onSurfaceVariant),
-            ),
-            if (line.hasReferenceBody) ...[
-              TranslationGapMarkers(
-                reference: referenceDiff?.baselineGaps ?? const [],
-                child: Text.rich(
-                  translationComparisonSpan(
-                    line.hasEmptyReference ? '有意留空' : line.reference,
-                    colors: colorScheme,
-                    reference: referenceDiff?.baseline ?? const [],
+            _ReadingSection(
+              title:
+                  '参考译文${line.referenceSpeaker.isEmpty ? '' : '（${line.referenceSpeaker}）'}',
+              background: Color.alphaBlend(
+                colorScheme.tertiary.withValues(alpha: 0.09),
+                colorScheme.surfaceContainerLow,
+              ),
+              foreground: colorScheme.tertiary,
+              icon: Icons.compare_arrows,
+              children: [
+                if (line.hasReferenceBody)
+                  TranslationGapMarkers(
+                    reference: referenceDiff?.baselineGaps ?? const [],
+                    child: Text.rich(
+                      translationComparisonSpan(
+                        line.hasEmptyReference ? '有意留空' : line.reference,
+                        colors: colorScheme,
+                        reference: referenceDiff?.baseline ?? const [],
+                      ),
+                      style: editorStyle,
+                    ),
                   ),
-                  style: editorStyle,
+                Wrap(
+                  spacing: 4,
+                  children: [
+                    if (line.hasReferenceBody)
+                      TextButton.icon(
+                        onPressed:
+                            StoryLine.textLineCount(line.reference) > lineLimit
+                            ? null
+                            : () {
+                                onEditStart();
+                                TranslationDocument.adoptReference(
+                                  line,
+                                  adoptSpeaker: false,
+                                );
+                                onChanged();
+                              },
+                        icon: const Icon(Icons.content_copy_outlined),
+                        label: const Text('采用参考正文'),
+                      ),
+                    if (line.isDialogue &&
+                        line.referenceSpeaker.trim().isNotEmpty)
+                      TextButton(
+                        onPressed: () {
+                          onEditStart();
+                          widget.onSpeakerChanged(line.referenceSpeaker);
+                        },
+                        child: const Text('采用参考说话人译名'),
+                      ),
+                  ],
                 ),
-              ),
-              TextButton.icon(
-                onPressed: StoryLine.textLineCount(line.reference) > lineLimit
-                    ? null
-                    : () {
-                        onEditStart();
-                        TranslationDocument.adoptReference(
-                          line,
-                          adoptSpeaker: false,
-                        );
-                        onChanged();
-                      },
-                icon: const Icon(Icons.content_copy_outlined),
-                label: const Text('采用参考正文'),
-              ),
-            ],
-            if (line.isDialogue && line.referenceSpeaker.trim().isNotEmpty)
-              TextButton(
-                onPressed: () {
-                  onEditStart();
-                  widget.onSpeakerChanged(line.referenceSpeaker);
-                },
-                child: const Text('采用参考说话人译名'),
-              ),
-            const SizedBox(height: 8),
+              ],
+            ),
+            const SizedBox(height: 16),
           ],
           if (loaded != null &&
               loaded.isNotEmpty &&
@@ -506,7 +560,7 @@ class _EditorLineCardState extends State<EditorLineCard> {
                   controller: _speakerController,
                   style: editorStyle,
                   textInputAction: TextInputAction.next,
-                  decoration: const InputDecoration(labelText: '说话人译名'),
+                  decoration: editDecoration('说话人译名'),
                   onChanged: (value) {
                     if (!_speakerEditStarted) {
                       onEditStart();
@@ -576,8 +630,8 @@ class _EditorLineCardState extends State<EditorLineCard> {
                 line.translation = text;
                 onChanged();
               },
-              decoration: InputDecoration(
-                labelText: line.isDialogue ? '译文' : '场景译文',
+              decoration: editDecoration(
+                line.isDialogue ? '译文' : '场景译文',
                 errorText: _lineLimitRejected ? '无法增加换行，最多 $lineLimit 行' : null,
               ),
             ),
@@ -613,6 +667,56 @@ class _EditorLineCardState extends State<EditorLineCard> {
                 child: content,
               )
             : content,
+      ),
+    );
+  }
+}
+
+class _ReadingSection extends StatelessWidget {
+  const _ReadingSection({
+    required this.title,
+    required this.background,
+    required this.foreground,
+    required this.icon,
+    required this.children,
+  });
+
+  final String title;
+  final Color background;
+  final Color foreground;
+  final IconData icon;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 16, color: foreground),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  title,
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    color: foreground,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          ...children,
+        ],
       ),
     );
   }
