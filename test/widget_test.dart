@@ -134,7 +134,8 @@ void main() {
         ),
       ),
     );
-    await tester.pump();
+    await tester.tap(find.text('返回列表'));
+    await tester.pumpAndSettle();
 
     expect(find.text('待翻译原文'), findsOneWidget);
     expect(find.text('已翻译原文'), findsOneWidget);
@@ -387,7 +388,11 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: EditorPage(script: script, onScriptChanged: (_) async {}),
+          body: EditorPage(
+            script: script,
+            onScriptChanged: (_) async {},
+            translationWorkspace: TranslationWorkspaceState(cardLayout: false),
+          ),
         ),
       ),
     );

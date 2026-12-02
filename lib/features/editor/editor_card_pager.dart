@@ -34,6 +34,7 @@ class _EditorCardPagerState extends State<_EditorCardPager>
   bool _committing = false;
   double _drag = 0;
   int? _scrubIndex;
+  int _scrubFrom = 0;
   bool _scrubSettled = false;
   bool _finishScrubOnArrival = false;
 
@@ -42,11 +43,41 @@ class _EditorCardPagerState extends State<_EditorCardPager>
     _motion.value = 0;
     _drag = 0;
     setState(() {
+      _scrubFrom = _scrubIndex ?? widget.selectedIndex;
       _scrubIndex = index;
       _scrubSettled = false;
       _finishScrubOnArrival = false;
     });
   }
+
+  Widget _throwCard(double offset, double width, Widget? child) =>
+      Transform.translate(
+        offset: Offset(offset, offset.abs() * 0.07),
+        child: Transform.rotate(
+          key: const ValueKey('editor-card-tilt'),
+          alignment: Alignment.bottomCenter,
+          angle: (offset / width).clamp(-1.0, 1.0) * 0.21,
+          child: child,
+        ),
+      );
+
+  Widget _returnCard(
+    double depth,
+    double width,
+    double leftEntryDistance,
+    Widget? child,
+  ) => FractionalTranslation(
+    key: const ValueKey('editor-card-return'),
+    translation: Offset((depth - 1) * leftEntryDistance, 0),
+    child: Transform.translate(
+      offset: Offset(0, (1 - depth) * width * 0.07),
+      child: Transform.rotate(
+        alignment: Alignment.bottomCenter,
+        angle: (depth - 1) * 0.21,
+        child: child,
+      ),
+    ),
+  );
 
   void _completeScrub(int? index) {
     if (index == null ||
@@ -155,6 +186,10 @@ class _EditorCardPagerState extends State<_EditorCardPager>
       final previous = preview(-1);
       final next = preview(1);
       final scrubIndex = _scrubIndex;
+      final scrubReturning = scrubIndex != null && scrubIndex < _scrubFrom;
+      final outgoing = scrubIndex != null && !reducedMotion
+          ? widget.previewBuilder(context, _scrubFrom)
+          : null;
       return Column(
         children: [
           Expanded(
@@ -181,19 +216,41 @@ class _EditorCardPagerState extends State<_EditorCardPager>
                                       _completeScrub(scrubIndex);
                                     }
                                   },
-                            builder: (context, value, child) => Opacity(
-                              opacity: 0.8 + value * 0.2,
-                              child: child,
-                            ),
-                            child: SizedBox.expand(
-                              child: IgnorePointer(
-                                child: ExcludeFocus(
-                                  child: widget.previewBuilder(
-                                    context,
-                                    scrubIndex,
-                                  ),
+                            builder: (context, value, child) => IgnorePointer(
+                              child: ExcludeFocus(
+                                child: Stack(
+                                  fit: StackFit.expand,
+                                  clipBehavior: Clip.none,
+                                  children: [
+                                    if (reducedMotion || !scrubReturning)
+                                      child!,
+                                    if (outgoing != null && value < 1)
+                                      ExcludeSemantics(
+                                        child: scrubReturning
+                                            ? outgoing
+                                            : _throwCard(
+                                                -value *
+                                                    width *
+                                                    leftEntryDistance *
+                                                    1.25,
+                                                width,
+                                                outgoing,
+                                              ),
+                                      ),
+                                    if (!reducedMotion && scrubReturning)
+                                      _returnCard(
+                                        value,
+                                        width,
+                                        leftEntryDistance,
+                                        child,
+                                      ),
+                                  ],
                                 ),
                               ),
+                            ),
+                            child: KeyedSubtree(
+                              key: const ValueKey('editor-card-scrub-target'),
+                              child: widget.previewBuilder(context, scrubIndex),
                             ),
                           )
                         : GestureDetector(
@@ -239,7 +296,9 @@ class _EditorCardPagerState extends State<_EditorCardPager>
                                   fit: StackFit.expand,
                                   clipBehavior: Clip.none,
                                   children: [
-                                    if (!returning && neighbor != null)
+                                    if (offset != 0 &&
+                                        !returning &&
+                                        neighbor != null)
                                       Transform.translate(
                                         offset: Offset(0, 9 * (1 - depth)),
                                         child: Transform.scale(
@@ -253,41 +312,16 @@ class _EditorCardPagerState extends State<_EditorCardPager>
                                           ),
                                         ),
                                       ),
-                                    Transform.translate(
-                                      offset: Offset(
-                                        foregroundOffset,
-                                        foregroundOffset.abs() * 0.07,
-                                      ),
-                                      child: Transform.rotate(
-                                        key: const ValueKey('editor-card-tilt'),
-                                        alignment: Alignment.bottomCenter,
-                                        angle: returning ? 0 : tilt * 0.21,
-                                        child: child,
-                                      ),
-                                    ),
+                                    _throwCard(foregroundOffset, width, child),
                                     if (returning)
-                                      FractionalTranslation(
-                                        key: const ValueKey(
-                                          'editor-card-return',
-                                        ),
-                                        translation: Offset(
-                                          (depth - 1) * leftEntryDistance,
-                                          0,
-                                        ),
-                                        child: Transform.translate(
-                                          offset: Offset(
-                                            0,
-                                            (1 - depth) * width * 0.07,
-                                          ),
-                                          child: Transform.rotate(
-                                            alignment: Alignment.bottomCenter,
-                                            angle: (depth - 1) * 0.21,
-                                            child: ExcludeSemantics(
-                                              child: ExcludeFocus(
-                                                child: IgnorePointer(
-                                                  child: previous,
-                                                ),
-                                              ),
+                                      _returnCard(
+                                        depth,
+                                        width,
+                                        leftEntryDistance,
+                                        ExcludeSemantics(
+                                          child: ExcludeFocus(
+                                            child: IgnorePointer(
+                                              child: previous,
                                             ),
                                           ),
                                         ),

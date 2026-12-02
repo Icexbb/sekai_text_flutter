@@ -4,6 +4,15 @@ import 'package:sekai_text_flutter/main.dart';
 import 'package:sekai_text_flutter/models.dart';
 
 void main() {
+  test('defaults to cards and preserves explicitly saved list layout', () {
+    expect(TranslationWorkspaceState.fromJson({}).cardLayout, isTrue);
+    final savedList = TranslationWorkspaceState(cardLayout: false);
+    expect(
+      TranslationWorkspaceState.fromJson(savedList.toJson()).cardLayout,
+      isFalse,
+    );
+  });
+
   testWidgets('swipes and edits individual cards, then returns to the list', (
     tester,
   ) async {
@@ -35,8 +44,7 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.text('逐卡编辑'));
-    await tester.pumpAndSettle();
+    expect(find.text('返回列表'), findsOneWidget);
     final swipe = find.byKey(const ValueKey('editor-card-swipe'));
     final tilt = find.byKey(const ValueKey('editor-card-tilt'));
     expect(swipe, findsOneWidget);
@@ -126,13 +134,19 @@ void main() {
     await tester.pump();
     expect(find.text('1 / 3'), findsOneWidget);
     expect(find.text('原文第1条'), findsOneWidget);
-    final scrubPreview = find.byKey(const ValueKey(('scrub', 0)));
-    expect(
-      tester.getRect(
-        find.descendant(of: scrubPreview, matching: find.byType(Card)),
-      ),
-      cardBounds,
+    final scrubTarget = find.byKey(const ValueKey('editor-card-scrub-target'));
+    final previewCard = find.descendant(
+      of: scrubTarget,
+      matching: find.byType(Card),
     );
+    expect(tester.getSize(previewCard), frame);
+    await tester.pump(const Duration(milliseconds: 45));
+    expect(
+      tester.widget<FractionalTranslation>(overlay).translation.dx,
+      isNegative,
+    );
+    await tester.pumpAndSettle();
+    expect(tester.getRect(previewCard), cardBounds);
     expect(saved?.lineKey, 'dialog:3');
     await scrub.cancel();
     await tester.pumpAndSettle();
@@ -151,6 +165,7 @@ void main() {
     expect(animatedPreview, findsOneWidget);
     await tester.pump(const Duration(milliseconds: 45));
     expect(animatedPreview, findsOneWidget);
+    expect(tester.widget<Transform>(tilt).transform.storage[1], isNegative);
     expect(saved?.lineKey, 'dialog:1');
     final ticks = find.byKey(const ValueKey('editor-card-progress-ticks'));
     final beforeScroll = tester.widget<CustomPaint>(ticks).painter!;

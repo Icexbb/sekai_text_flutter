@@ -41,10 +41,12 @@ extension _EditorNavigation on _EditorPageState {
 
   void _jumpNext(ScriptDocument script, {required bool warning}) {
     final lines = script.lines;
+    final visible = _cardLayout ? _visibleLines(script) : const <StoryLine>[];
     final active = _cardLayout
-        ? _visibleLines(script)
-              .where((line) => _loadedKey(line) == _activeLineKey)
-              .firstOrNull
+        ? visible
+                  .where((line) => _loadedKey(line) == _activeLineKey)
+                  .firstOrNull ??
+              visible.firstOrNull
         : _editingLine ?? _navigationLine;
     final first = _firstVisibleLine(script);
     final start = active == null

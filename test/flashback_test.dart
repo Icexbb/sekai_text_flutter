@@ -44,6 +44,8 @@ void main() {
         ),
       ),
     );
+    await tester.tap(find.byTooltip('下一张卡片'));
+    await tester.pumpAndSettle();
     await tester.tap(find.textContaining('疑似闪回'));
     await tester.pumpAndSettle();
     expect(find.text('闪回来源'), findsOneWidget);

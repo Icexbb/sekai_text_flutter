@@ -109,7 +109,7 @@ class _EditorPageState extends State<EditorPage> {
   String? _speakerFilter;
   StoryLine? _editingLine;
   StoryLine? _navigationLine;
-  bool _cardLayout = false;
+  bool _cardLayout = true;
   int _navigationRequest = 0;
   String? _message;
   bool _busy = false;
@@ -205,7 +205,7 @@ class _EditorPageState extends State<EditorPage> {
   void _restoreTranslationWorkspace() {
     final workspace = widget.translationWorkspace;
     _activeLineKey = workspace?.lineKey;
-    _cardLayout = workspace?.cardLayout ?? false;
+    _cardLayout = workspace?.cardLayout ?? true;
     _exportFormat = workspace?.exportFormat ?? TranslationExportFormat.v2;
     _showReference = workspace?.showReference ?? true;
     _autoNormalize = workspace?.autoNormalize ?? true;
