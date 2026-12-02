@@ -42,6 +42,7 @@ void main() {
     expect(swipe, findsOneWidget);
     final card = find.descendant(of: tilt, matching: find.byType(Card));
     final frame = tester.getSize(card);
+    final cardBounds = tester.getRect(card);
     expect(find.text('1 / 3'), findsOneWidget);
     expect(find.textContaining('原文第2条').hitTestable(), findsNothing);
     final gesture = await tester.startGesture(tester.getCenter(swipe));
@@ -125,6 +126,13 @@ void main() {
     await tester.pump();
     expect(find.text('1 / 3'), findsOneWidget);
     expect(find.text('原文第1条'), findsOneWidget);
+    final scrubPreview = find.byKey(const ValueKey(('scrub', 0)));
+    expect(
+      tester.getRect(
+        find.descendant(of: scrubPreview, matching: find.byType(Card)),
+      ),
+      cardBounds,
+    );
     expect(saved?.lineKey, 'dialog:3');
     await scrub.cancel();
     await tester.pumpAndSettle();
@@ -144,6 +152,13 @@ void main() {
     await tester.pump(const Duration(milliseconds: 45));
     expect(animatedPreview, findsOneWidget);
     expect(saved?.lineKey, 'dialog:1');
+    final ticks = find.byKey(const ValueKey('editor-card-progress-ticks'));
+    final beforeScroll = tester.widget<CustomPaint>(ticks).painter!;
+    await tester.pump(const Duration(milliseconds: 45));
+    expect(
+      tester.widget<CustomPaint>(ticks).painter!.shouldRepaint(beforeScroll),
+      isTrue,
+    );
     await tester.pumpAndSettle();
     expect(saved?.lineKey, 'dialog:3');
 

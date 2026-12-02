@@ -135,21 +135,35 @@ class _EditorCardProgressState extends State<_EditorCardProgress> {
                 SizedBox(
                   width: double.infinity,
                   height: 42,
-                  child: CustomPaint(
-                    painter: _CardProgressPainter(
-                      status: widget.status,
-                      visiblePositions: positions.toSet(),
-                      current: current,
-                      center: center,
-                      filteredColor: scheme.outline,
-                      colors: {
-                        _CardStatus.untranslated:
-                            scheme.brightness == Brightness.dark
-                            ? scheme.onSurfaceVariant
-                            : Color.lerp(scheme.outline, scheme.surface, 0.4)!,
-                        _CardStatus.translated: scheme.primary,
-                        _CardStatus.warning: warning,
-                      },
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween(end: center),
+                    duration:
+                        _dragPosition != null ||
+                            MediaQuery.disableAnimationsOf(context)
+                        ? Duration.zero
+                        : const Duration(milliseconds: 180),
+                    curve: Curves.easeOutCubic,
+                    builder: (context, animatedCenter, _) => CustomPaint(
+                      key: const ValueKey('editor-card-progress-ticks'),
+                      painter: _CardProgressPainter(
+                        status: widget.status,
+                        visiblePositions: positions.toSet(),
+                        current: current,
+                        center: animatedCenter,
+                        filteredColor: scheme.outline,
+                        colors: {
+                          _CardStatus.untranslated:
+                              scheme.brightness == Brightness.dark
+                              ? scheme.onSurfaceVariant
+                              : Color.lerp(
+                                  scheme.outline,
+                                  scheme.surface,
+                                  0.4,
+                                )!,
+                          _CardStatus.translated: scheme.primary,
+                          _CardStatus.warning: warning,
+                        },
+                      ),
                     ),
                   ),
                 ),

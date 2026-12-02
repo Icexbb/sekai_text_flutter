@@ -34,7 +34,6 @@ class _EditorCardPagerState extends State<_EditorCardPager>
   bool _committing = false;
   double _drag = 0;
   int? _scrubIndex;
-  int _scrubDirection = 1;
   bool _scrubSettled = false;
   bool _finishScrubOnArrival = false;
 
@@ -43,7 +42,6 @@ class _EditorCardPagerState extends State<_EditorCardPager>
     _motion.value = 0;
     _drag = 0;
     setState(() {
-      _scrubDirection = index.compareTo(_scrubIndex ?? widget.selectedIndex);
       _scrubIndex = index;
       _scrubSettled = false;
       _finishScrubOnArrival = false;
@@ -183,25 +181,17 @@ class _EditorCardPagerState extends State<_EditorCardPager>
                                       _completeScrub(scrubIndex);
                                     }
                                   },
-                            builder: (context, value, child) =>
-                                Transform.translate(
-                                  offset: Offset(
-                                    (1 - value) *
-                                        _scrubDirection *
-                                        width *
-                                        0.42,
-                                    0,
+                            builder: (context, value, child) => Opacity(
+                              opacity: 0.8 + value * 0.2,
+                              child: child,
+                            ),
+                            child: SizedBox.expand(
+                              child: IgnorePointer(
+                                child: ExcludeFocus(
+                                  child: widget.previewBuilder(
+                                    context,
+                                    scrubIndex,
                                   ),
-                                  child: Opacity(
-                                    opacity: 0.55 + value * 0.45,
-                                    child: child,
-                                  ),
-                                ),
-                            child: IgnorePointer(
-                              child: ExcludeFocus(
-                                child: widget.previewBuilder(
-                                  context,
-                                  scrubIndex,
                                 ),
                               ),
                             ),
