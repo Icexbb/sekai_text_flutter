@@ -260,7 +260,6 @@ class _EditorLineCardState extends State<EditorLineCard> {
     final bodyStyle = Theme.of(context).textTheme.bodyMedium!;
     final editorStyle = bodyStyle.copyWith(
       fontSize: (bodyStyle.fontSize ?? 14) * widget.editorTextScale,
-      height: widget.fixedFrame ? 1.3 : bodyStyle.height,
     );
     final referenceActionStyle = widget.fixedFrame
         ? TextButton.styleFrom(
@@ -282,7 +281,7 @@ class _EditorLineCardState extends State<EditorLineCard> {
         labelText: label,
         errorText: errorText,
         contentPadding: widget.fixedFrame
-            ? const EdgeInsets.symmetric(horizontal: 10, vertical: 8)
+            ? const EdgeInsets.symmetric(horizontal: 10, vertical: 12)
             : null,
         filled: true,
         fillColor: Color.alphaBlend(
@@ -334,7 +333,7 @@ class _EditorLineCardState extends State<EditorLineCard> {
 
     final content = Padding(
       padding: widget.fixedFrame
-          ? const EdgeInsets.fromLTRB(10, 4, 10, 8)
+          ? const EdgeInsets.fromLTRB(10, 8, 10, 8)
           : const EdgeInsets.fromLTRB(14, 8, 14, 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -471,7 +470,7 @@ class _EditorLineCardState extends State<EditorLineCard> {
                 ),
               ],
             ),
-            SizedBox(height: widget.fixedFrame ? 6 : 10),
+            const SizedBox(height: 10),
           ],
           if (widget.showReference &&
               (line.hasReferenceBody || line.referenceSpeaker.isNotEmpty)) ...[
@@ -490,8 +489,7 @@ class _EditorLineCardState extends State<EditorLineCard> {
                     line.referenceSpeaker,
                     style: editorStyle.copyWith(fontWeight: FontWeight.w600),
                   ),
-                  if (line.hasReferenceBody)
-                    SizedBox(height: widget.fixedFrame ? 2 : 4),
+                  if (line.hasReferenceBody) const SizedBox(height: 4),
                 ],
                 if (line.hasReferenceBody)
                   TranslationGapMarkers(
@@ -539,7 +537,7 @@ class _EditorLineCardState extends State<EditorLineCard> {
                 ),
               ],
             ),
-            SizedBox(height: widget.fixedFrame ? 10 : 16),
+            SizedBox(height: widget.fixedFrame ? 12 : 16),
           ],
           if (loaded != null &&
               loaded.isNotEmpty &&
@@ -665,7 +663,7 @@ class _EditorLineCardState extends State<EditorLineCard> {
             ),
           ),
           if (line.translation.isNotEmpty || !check.isValid)
-            SizedBox(height: widget.fixedFrame ? 4 : 8),
+            const SizedBox(height: 8),
           if (line.translation.isNotEmpty)
             Text(
               '最长行加权长度 $longest · 字符数 ${line.translation.characters.length}',
@@ -722,7 +720,7 @@ class _ReadingSection extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: compact
-          ? const EdgeInsets.fromLTRB(8, 6, 8, 4)
+          ? const EdgeInsets.symmetric(horizontal: 8, vertical: 10)
           : const EdgeInsets.fromLTRB(12, 10, 12, 10),
       decoration: BoxDecoration(
         color: background,
@@ -746,7 +744,7 @@ class _ReadingSection extends StatelessWidget {
               ),
             ],
           ),
-          SizedBox(height: compact ? 3 : 6),
+          const SizedBox(height: 6),
           ...children,
         ],
       ),
