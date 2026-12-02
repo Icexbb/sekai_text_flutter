@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/rendering.dart';
@@ -15,6 +16,7 @@ import 'widgets/editor_line_card.dart';
 import 'widgets/voice_preview.dart';
 
 part 'editor_card_pager.dart';
+part 'editor_card_progress.dart';
 part 'editor_drop.dart';
 part 'editor_files.dart';
 part 'editor_navigation.dart';
@@ -368,15 +370,15 @@ class _EditorPageState extends State<EditorPage> {
     final visible = script == null
         ? const <StoryLine>[]
         : _visibleLines(script);
+    final checks = [
+      for (final line in script?.lines ?? const <StoryLine>[])
+        validateLine(line, rules: _translationRules).isValid,
+    ];
     final translatedCount =
         script?.lines.where((line) => !line.isUntranslated).length ?? 0;
     final issueCount =
-        (script?.lines
-                .where(
-                  (line) =>
-                      !validateLine(line, rules: _translationRules).isValid ||
-                      _needsReview(line),
-                )
+        (script?.lines.indexed
+                .where((entry) => !checks[entry.$1] || _needsReview(entry.$2))
                 .length ??
             0) +
         (script?.referenceExtras.length ?? 0) +
@@ -468,6 +470,7 @@ class _EditorPageState extends State<EditorPage> {
     final cardIndex = _cardLayout
         ? visible.indexWhere((line) => _loadedKey(line) == _activeLineKey)
         : -1;
+    final visibleSet = _cardLayout ? visible.toSet() : const <StoryLine>{};
     final saveState = widget.projectSaveState;
     final filterCount = [
       _onlyDiff,
@@ -608,6 +611,19 @@ class _EditorPageState extends State<EditorPage> {
                     ),
                     onPressed: () => _showEditorFilters(script),
                   ),
+                  const SizedBox(width: 4),
+                  OutlinedButton(
+                    key: const ValueKey('editor-card-layout-toggle'),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 44),
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      backgroundColor: _cardLayout
+                          ? Theme.of(context).colorScheme.primaryContainer
+                          : null,
+                    ),
+                    onPressed: () => _setCardLayout(script, !_cardLayout),
+                    child: Text(_cardLayout ? '返回列表' : '逐卡编辑'),
+                  ),
                 ],
               ],
             ),
@@ -631,6 +647,18 @@ class _EditorPageState extends State<EditorPage> {
               ? _EditorCardPager(
                   key: ObjectKey(script),
                   lines: visible,
+                  progress: [
+                    for (final (index, line) in script.lines.indexed)
+                      line.isUntranslated
+                          ? _CardStatus.untranslated
+                          : checks[index]
+                          ? _CardStatus.translated
+                          : _CardStatus.warning,
+                  ],
+                  visiblePositions: [
+                    for (final (index, line) in script.lines.indexed)
+                      if (visibleSet.contains(line)) index,
+                  ],
                   selectedIndex: cardIndex < 0 ? 0 : cardIndex,
                   keyboardOpen: keyboardOpen,
                   itemBuilder: buildLine,

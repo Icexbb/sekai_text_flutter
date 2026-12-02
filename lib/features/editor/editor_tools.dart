@@ -30,15 +30,6 @@ extension _EditorTools on _EditorPageState {
                         selected: _editorMode == mode,
                         onSelected: (_) => update(() => _editorMode = mode),
                       ),
-                    FilterChip(
-                      label: const Text('逐卡编辑'),
-                      selected: _cardLayout,
-                      onSelected: (value) {
-                        if (!mounted || widget.script != script) return;
-                        _setCardLayout(script, value);
-                        refreshSheet(() {});
-                      },
-                    ),
                   ],
                 ),
                 SwitchListTile(

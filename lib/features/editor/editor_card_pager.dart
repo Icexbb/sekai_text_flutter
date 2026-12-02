@@ -4,6 +4,8 @@ class _EditorCardPager extends StatefulWidget {
   const _EditorCardPager({
     super.key,
     required this.lines,
+    required this.progress,
+    required this.visiblePositions,
     required this.selectedIndex,
     required this.keyboardOpen,
     required this.itemBuilder,
@@ -12,6 +14,8 @@ class _EditorCardPager extends StatefulWidget {
   });
 
   final List<StoryLine> lines;
+  final List<_CardStatus> progress;
+  final List<int> visiblePositions;
   final int selectedIndex;
   final bool keyboardOpen;
   final IndexedWidgetBuilder itemBuilder;
@@ -29,6 +33,8 @@ class _EditorCardPagerState extends State<_EditorCardPager>
   late final _motion = AnimationController.unbounded(vsync: this);
   bool _committing = false;
   double _drag = 0;
+  int? _scrubIndex;
+  int _scrubDirection = 1;
 
   bool _canMove(int delta) {
     final target = widget.selectedIndex + delta;
@@ -43,6 +49,7 @@ class _EditorCardPagerState extends State<_EditorCardPager>
       _motion.value = 0;
       _drag = 0;
       _committing = false;
+      _scrubIndex = null;
     }
   }
 
@@ -121,6 +128,7 @@ class _EditorCardPagerState extends State<_EditorCardPager>
           : null;
       final previous = preview(-1);
       final next = preview(1);
+      final scrubIndex = _scrubIndex;
       return Column(
         children: [
           Expanded(
@@ -130,94 +138,132 @@ class _EditorCardPagerState extends State<_EditorCardPager>
                   width: width,
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(0, 8, 0, 14),
-                    child: GestureDetector(
-                      key: const ValueKey('editor-card-swipe'),
-                      behavior: HitTestBehavior.opaque,
-                      onHorizontalDragStart: (_) {
-                        if (_committing) return;
-                        _motion.stop();
-                        _drag = _motion.value;
-                      },
-                      onHorizontalDragUpdate: (details) {
-                        if (_committing) return;
-                        _drag += details.primaryDelta ?? 0;
-                        final delta = _drag < 0 ? 1 : -1;
-                        if (!reducedMotion) {
-                          _motion.value = _canMove(delta) ? _drag : _drag * 0.2;
-                        }
-                      },
-                      onHorizontalDragEnd: (details) =>
-                          _finishDrag(details.primaryVelocity ?? 0, width),
-                      onHorizontalDragCancel: () => _settle(0),
-                      child: AnimatedBuilder(
-                        animation: _motion,
-                        child: widget.itemBuilder(
-                          context,
-                          widget.selectedIndex,
-                        ),
-                        builder: (context, child) {
-                          final offset = _motion.value;
-                          final tilt = (offset / width).clamp(-1.0, 1.0);
-                          final depth = tilt.abs();
-                          final returning = offset > 0 && previous != null;
-                          final foregroundOffset = returning ? 0.0 : offset;
-                          final neighbor = next ?? previous;
-                          return Stack(
-                            fit: StackFit.expand,
-                            clipBehavior: Clip.none,
-                            children: [
-                              if (!returning && neighbor != null)
+                    child: scrubIndex != null
+                        ? TweenAnimationBuilder<double>(
+                            key: ValueKey(('scrub', scrubIndex)),
+                            tween: Tween(begin: 0.0, end: 1.0),
+                            duration: reducedMotion
+                                ? Duration.zero
+                                : const Duration(milliseconds: 85),
+                            curve: Curves.easeOut,
+                            builder: (context, value, child) =>
                                 Transform.translate(
-                                  offset: Offset(0, 9 * (1 - depth)),
-                                  child: Transform.scale(
-                                    scale: 0.96 + depth * 0.04,
-                                    child: ExcludeSemantics(
-                                      child: ExcludeFocus(
-                                        child: IgnorePointer(child: neighbor),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              Transform.translate(
-                                offset: Offset(
-                                  foregroundOffset,
-                                  foregroundOffset.abs() * 0.07,
-                                ),
-                                child: Transform.rotate(
-                                  key: const ValueKey('editor-card-tilt'),
-                                  alignment: Alignment.bottomCenter,
-                                  angle: returning ? 0 : tilt * 0.21,
-                                  child: child,
-                                ),
-                              ),
-                              if (returning)
-                                FractionalTranslation(
-                                  key: const ValueKey('editor-card-return'),
-                                  translation: Offset(
-                                    (depth - 1) * leftEntryDistance,
+                                  offset: Offset(
+                                    (1 - value) * _scrubDirection * 36,
                                     0,
                                   ),
-                                  child: Transform.translate(
-                                    offset: Offset(
-                                      0,
-                                      (1 - depth) * width * 0.07,
-                                    ),
-                                    child: Transform.rotate(
-                                      alignment: Alignment.bottomCenter,
-                                      angle: (depth - 1) * 0.21,
-                                      child: ExcludeSemantics(
-                                        child: ExcludeFocus(
-                                          child: IgnorePointer(child: previous),
+                                  child: child,
+                                ),
+                            child: IgnorePointer(
+                              child: ExcludeFocus(
+                                child: widget.previewBuilder(
+                                  context,
+                                  scrubIndex,
+                                ),
+                              ),
+                            ),
+                          )
+                        : GestureDetector(
+                            key: const ValueKey('editor-card-swipe'),
+                            behavior: HitTestBehavior.opaque,
+                            onHorizontalDragStart: (_) {
+                              if (_committing) return;
+                              _motion.stop();
+                              _drag = _motion.value;
+                            },
+                            onHorizontalDragUpdate: (details) {
+                              if (_committing) return;
+                              _drag += details.primaryDelta ?? 0;
+                              final delta = _drag < 0 ? 1 : -1;
+                              if (!reducedMotion) {
+                                _motion.value = _canMove(delta)
+                                    ? _drag
+                                    : _drag * 0.2;
+                              }
+                            },
+                            onHorizontalDragEnd: (details) => _finishDrag(
+                              details.primaryVelocity ?? 0,
+                              width,
+                            ),
+                            onHorizontalDragCancel: () => _settle(0),
+                            child: AnimatedBuilder(
+                              animation: _motion,
+                              child: widget.itemBuilder(
+                                context,
+                                widget.selectedIndex,
+                              ),
+                              builder: (context, child) {
+                                final offset = _motion.value;
+                                final tilt = (offset / width).clamp(-1.0, 1.0);
+                                final depth = tilt.abs();
+                                final returning =
+                                    offset > 0 && previous != null;
+                                final foregroundOffset = returning
+                                    ? 0.0
+                                    : offset;
+                                final neighbor = next ?? previous;
+                                return Stack(
+                                  fit: StackFit.expand,
+                                  clipBehavior: Clip.none,
+                                  children: [
+                                    if (!returning && neighbor != null)
+                                      Transform.translate(
+                                        offset: Offset(0, 9 * (1 - depth)),
+                                        child: Transform.scale(
+                                          scale: 0.96 + depth * 0.04,
+                                          child: ExcludeSemantics(
+                                            child: ExcludeFocus(
+                                              child: IgnorePointer(
+                                                child: neighbor,
+                                              ),
+                                            ),
+                                          ),
                                         ),
                                       ),
+                                    Transform.translate(
+                                      offset: Offset(
+                                        foregroundOffset,
+                                        foregroundOffset.abs() * 0.07,
+                                      ),
+                                      child: Transform.rotate(
+                                        key: const ValueKey('editor-card-tilt'),
+                                        alignment: Alignment.bottomCenter,
+                                        angle: returning ? 0 : tilt * 0.21,
+                                        child: child,
+                                      ),
                                     ),
-                                  ),
-                                ),
-                            ],
-                          );
-                        },
-                      ),
-                    ),
+                                    if (returning)
+                                      FractionalTranslation(
+                                        key: const ValueKey(
+                                          'editor-card-return',
+                                        ),
+                                        translation: Offset(
+                                          (depth - 1) * leftEntryDistance,
+                                          0,
+                                        ),
+                                        child: Transform.translate(
+                                          offset: Offset(
+                                            0,
+                                            (1 - depth) * width * 0.07,
+                                          ),
+                                          child: Transform.rotate(
+                                            alignment: Alignment.bottomCenter,
+                                            angle: (depth - 1) * 0.21,
+                                            child: ExcludeSemantics(
+                                              child: ExcludeFocus(
+                                                child: IgnorePointer(
+                                                  child: previous,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                );
+                              },
+                            ),
+                          ),
                   ),
                 ),
               ),
@@ -232,10 +278,31 @@ class _EditorCardPagerState extends State<_EditorCardPager>
                   onPressed: _canMove(-1) ? () => _move(-1, width) : null,
                   icon: const Icon(Icons.chevron_left),
                 ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Text(
-                    '${widget.selectedIndex + 1} / ${widget.lines.length}',
+                Flexible(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 520),
+                    child: _EditorCardProgress(
+                      status: widget.progress,
+                      visiblePositions: widget.visiblePositions,
+                      selectedIndex: widget.selectedIndex,
+                      onPreview: (index) {
+                        if (_scrubIndex == index) return;
+                        _motion.value = 0;
+                        _drag = 0;
+                        setState(() {
+                          _scrubDirection = index.compareTo(
+                            _scrubIndex ?? widget.selectedIndex,
+                          );
+                          _scrubIndex = index;
+                        });
+                      },
+                      onComplete: (index) {
+                        if (_scrubIndex != null) {
+                          setState(() => _scrubIndex = null);
+                        }
+                        if (index != null) widget.onSelected(index);
+                      },
+                    ),
                   ),
                 ),
                 IconButton(

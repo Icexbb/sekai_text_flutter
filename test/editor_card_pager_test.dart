@@ -35,11 +35,7 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.byTooltip('筛选与工作模式'));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('逐卡编辑'));
-    await tester.pumpAndSettle();
-    Navigator.of(tester.element(find.byType(BottomSheet))).pop();
     await tester.pumpAndSettle();
     final swipe = find.byKey(const ValueKey('editor-card-swipe'));
     final tilt = find.byKey(const ValueKey('editor-card-tilt'));
@@ -118,11 +114,32 @@ void main() {
 
     await tester.tap(find.byTooltip('筛选与工作模式'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('逐卡编辑'));
+    expect(find.text('逐卡编辑'), findsNothing);
+    await tester.tap(find.text('只看未翻译'));
     await tester.pumpAndSettle();
     Navigator.of(tester.element(find.byType(BottomSheet))).pop();
     await tester.pumpAndSettle();
+    final progress = find.byKey(const ValueKey('editor-card-progress'));
+    final scrub = await tester.startGesture(tester.getCenter(progress));
+    await scrub.moveBy(const Offset(32, 0));
+    await tester.pump();
+    expect(find.text('1 / 3'), findsOneWidget);
+    expect(find.text('原文第1条'), findsOneWidget);
+    expect(saved?.lineKey, 'dialog:3');
+    await scrub.cancel();
+    await tester.pumpAndSettle();
+    expect(find.text('3 / 3'), findsOneWidget);
+    final scrubAgain = await tester.startGesture(tester.getCenter(progress));
+    await scrubAgain.moveBy(const Offset(32, 0));
+    await tester.pump();
+    await scrubAgain.up();
+    await tester.pumpAndSettle();
+    expect(saved?.lineKey, 'dialog:1');
+    expect(find.text('1 / 3'), findsOneWidget);
+
+    await tester.tap(find.text('返回列表'));
+    await tester.pumpAndSettle();
     expect(swipe, findsNothing);
-    expect(find.text('原文第3条').hitTestable(), findsOneWidget);
+    expect(find.text('原文第1条').hitTestable(), findsOneWidget);
   });
 }
