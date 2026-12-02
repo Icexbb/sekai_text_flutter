@@ -45,7 +45,7 @@ class _EditorCardProgressState extends State<_EditorCardProgress> {
   void _finish(int? index) {
     setState(() {
       _dragPosition = null;
-      _previewIndex = null;
+      _previewIndex = index == widget.selectedIndex ? null : index;
     });
     widget.onComplete(index);
   }
@@ -141,8 +141,12 @@ class _EditorCardProgressState extends State<_EditorCardProgress> {
                       visiblePositions: positions.toSet(),
                       current: current,
                       center: center,
+                      filteredColor: scheme.outline,
                       colors: {
-                        _CardStatus.untranslated: scheme.outline,
+                        _CardStatus.untranslated:
+                            scheme.brightness == Brightness.dark
+                            ? scheme.onSurfaceVariant
+                            : Color.lerp(scheme.outline, scheme.surface, 0.4)!,
                         _CardStatus.translated: scheme.primary,
                         _CardStatus.warning: warning,
                       },
@@ -176,6 +180,7 @@ class _CardProgressPainter extends CustomPainter {
     required this.current,
     required this.center,
     required this.colors,
+    required this.filteredColor,
   });
 
   final List<_CardStatus> status;
@@ -183,6 +188,7 @@ class _CardProgressPainter extends CustomPainter {
   final int current;
   final double center;
   final Map<_CardStatus, Color> colors;
+  final Color filteredColor;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -194,9 +200,10 @@ class _CardProgressPainter extends CustomPainter {
     for (var index = first; index <= last; index++) {
       final x = size.width / 2 + (index - center) * spacing;
       final distance = (index - current).abs();
+      final visible = visiblePositions.contains(index);
       final height = index == current
           ? 34.0
-          : !visiblePositions.contains(index)
+          : !visible
           ? 7.0
           : switch (distance) {
               1 => 24.0,
@@ -204,7 +211,7 @@ class _CardProgressPainter extends CustomPainter {
               _ => 12.0,
             };
       paint
-        ..color = colors[status[index]]!
+        ..color = visible ? colors[status[index]]! : filteredColor
         ..strokeWidth = index == current ? 3.5 : 2.5;
       final bottom = size.height - 5;
       canvas.drawLine(Offset(x, bottom - height), Offset(x, bottom), paint);
@@ -215,6 +222,7 @@ class _CardProgressPainter extends CustomPainter {
   bool shouldRepaint(_CardProgressPainter oldDelegate) =>
       current != oldDelegate.current ||
       center != oldDelegate.center ||
+      filteredColor != oldDelegate.filteredColor ||
       !listEquals(status, oldDelegate.status) ||
       !setEquals(visiblePositions, oldDelegate.visiblePositions) ||
       !mapEquals(colors, oldDelegate.colors);

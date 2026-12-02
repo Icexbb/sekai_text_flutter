@@ -137,9 +137,19 @@ void main() {
     expect(saved?.lineKey, 'dialog:1');
     expect(find.text('1 / 3'), findsOneWidget);
 
+    await tester.tapAt(tester.getCenter(progress) + const Offset(20, 0));
+    await tester.pump();
+    final animatedPreview = find.byKey(const ValueKey(('scrub', 1)));
+    expect(animatedPreview, findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 45));
+    expect(animatedPreview, findsOneWidget);
+    expect(saved?.lineKey, 'dialog:1');
+    await tester.pumpAndSettle();
+    expect(saved?.lineKey, 'dialog:3');
+
     await tester.tap(find.text('返回列表'));
     await tester.pumpAndSettle();
     expect(swipe, findsNothing);
-    expect(find.text('原文第1条').hitTestable(), findsOneWidget);
+    expect(find.text('原文第3条').hitTestable(), findsOneWidget);
   });
 }

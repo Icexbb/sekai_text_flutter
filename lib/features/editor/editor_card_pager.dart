@@ -35,6 +35,34 @@ class _EditorCardPagerState extends State<_EditorCardPager>
   double _drag = 0;
   int? _scrubIndex;
   int _scrubDirection = 1;
+  bool _scrubSettled = false;
+  bool _finishScrubOnArrival = false;
+
+  void _previewScrub(int index) {
+    if (_scrubIndex == index) return;
+    _motion.value = 0;
+    _drag = 0;
+    setState(() {
+      _scrubDirection = index.compareTo(_scrubIndex ?? widget.selectedIndex);
+      _scrubIndex = index;
+      _scrubSettled = false;
+      _finishScrubOnArrival = false;
+    });
+  }
+
+  void _completeScrub(int? index) {
+    if (index == null ||
+        index == widget.selectedIndex ||
+        MediaQuery.disableAnimationsOf(context) ||
+        (_scrubIndex == index && _scrubSettled)) {
+      if (_scrubIndex != null) setState(() => _scrubIndex = null);
+      _finishScrubOnArrival = false;
+      if (index != null) widget.onSelected(index);
+      return;
+    }
+    _previewScrub(index);
+    _finishScrubOnArrival = true;
+  }
 
   bool _canMove(int delta) {
     final target = widget.selectedIndex + delta;
@@ -144,15 +172,30 @@ class _EditorCardPagerState extends State<_EditorCardPager>
                             tween: Tween(begin: 0.0, end: 1.0),
                             duration: reducedMotion
                                 ? Duration.zero
-                                : const Duration(milliseconds: 85),
-                            curve: Curves.easeOut,
+                                : const Duration(milliseconds: 150),
+                            curve: Curves.easeOutCubic,
+                            onEnd: reducedMotion
+                                ? null
+                                : () {
+                                    if (_scrubIndex != scrubIndex) return;
+                                    _scrubSettled = true;
+                                    if (_finishScrubOnArrival) {
+                                      _completeScrub(scrubIndex);
+                                    }
+                                  },
                             builder: (context, value, child) =>
                                 Transform.translate(
                                   offset: Offset(
-                                    (1 - value) * _scrubDirection * 36,
+                                    (1 - value) *
+                                        _scrubDirection *
+                                        width *
+                                        0.42,
                                     0,
                                   ),
-                                  child: child,
+                                  child: Opacity(
+                                    opacity: 0.55 + value * 0.45,
+                                    child: child,
+                                  ),
                                 ),
                             child: IgnorePointer(
                               child: ExcludeFocus(
@@ -275,7 +318,9 @@ class _EditorCardPagerState extends State<_EditorCardPager>
               children: [
                 IconButton(
                   tooltip: '上一张卡片',
-                  onPressed: _canMove(-1) ? () => _move(-1, width) : null,
+                  onPressed: scrubIndex == null && _canMove(-1)
+                      ? () => _move(-1, width)
+                      : null,
                   icon: const Icon(Icons.chevron_left),
                 ),
                 Flexible(
@@ -285,29 +330,16 @@ class _EditorCardPagerState extends State<_EditorCardPager>
                       status: widget.progress,
                       visiblePositions: widget.visiblePositions,
                       selectedIndex: widget.selectedIndex,
-                      onPreview: (index) {
-                        if (_scrubIndex == index) return;
-                        _motion.value = 0;
-                        _drag = 0;
-                        setState(() {
-                          _scrubDirection = index.compareTo(
-                            _scrubIndex ?? widget.selectedIndex,
-                          );
-                          _scrubIndex = index;
-                        });
-                      },
-                      onComplete: (index) {
-                        if (_scrubIndex != null) {
-                          setState(() => _scrubIndex = null);
-                        }
-                        if (index != null) widget.onSelected(index);
-                      },
+                      onPreview: _previewScrub,
+                      onComplete: _completeScrub,
                     ),
                   ),
                 ),
                 IconButton(
                   tooltip: '下一张卡片',
-                  onPressed: _canMove(1) ? () => _move(1, width) : null,
+                  onPressed: scrubIndex == null && _canMove(1)
+                      ? () => _move(1, width)
+                      : null,
                   icon: const Icon(Icons.chevron_right),
                 ),
               ],
