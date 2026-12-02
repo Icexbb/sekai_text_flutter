@@ -134,7 +134,7 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.text('返回列表'));
+    await tester.tap(find.text('卡片模式'));
     await tester.pumpAndSettle();
 
     expect(find.text('待翻译原文'), findsOneWidget);

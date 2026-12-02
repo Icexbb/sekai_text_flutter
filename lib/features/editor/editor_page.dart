@@ -622,7 +622,7 @@ class _EditorPageState extends State<EditorPage> {
                           : null,
                     ),
                     onPressed: () => _setCardLayout(script, !_cardLayout),
-                    child: Text(_cardLayout ? '返回列表' : '逐卡编辑'),
+                    child: Text(_cardLayout ? '卡片模式' : '列表模式'),
                   ),
                 ],
               ],

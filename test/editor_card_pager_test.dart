@@ -44,7 +44,7 @@ void main() {
         ),
       ),
     );
-    expect(find.text('返回列表'), findsOneWidget);
+    expect(find.text('卡片模式'), findsOneWidget);
     final swipe = find.byKey(const ValueKey('editor-card-swipe'));
     final tilt = find.byKey(const ValueKey('editor-card-tilt'));
     expect(swipe, findsOneWidget);
@@ -123,7 +123,13 @@ void main() {
 
     await tester.tap(find.byTooltip('筛选与工作模式'));
     await tester.pumpAndSettle();
-    expect(find.text('逐卡编辑'), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.text('卡片模式'),
+      ),
+      findsNothing,
+    );
     await tester.tap(find.text('只看未翻译'));
     await tester.pumpAndSettle();
     Navigator.of(tester.element(find.byType(BottomSheet))).pop();
@@ -177,9 +183,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(saved?.lineKey, 'dialog:3');
 
-    await tester.tap(find.text('返回列表'));
+    await tester.tap(find.text('卡片模式'));
     await tester.pumpAndSettle();
     expect(swipe, findsNothing);
+    expect(find.text('列表模式'), findsOneWidget);
     expect(find.text('原文第3条').hitTestable(), findsOneWidget);
   });
 }
