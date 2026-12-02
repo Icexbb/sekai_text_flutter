@@ -84,7 +84,7 @@ void main() {
           kind: StoryLineKind.dialogue,
           speaker: '一歌',
           sourceText: '原文',
-          translation: '欸... (真的吗?)!',
+          translation: '欸…… (真的吗?)!',
           proofread: true,
         ),
         StoryLine(
@@ -98,7 +98,8 @@ void main() {
     );
 
     expect(script.normalizeTranslations(), 1);
-    expect(script.lines[0].translation, '诶…… （真的吗？）！');
+    expect(script.lines[0].translation, '诶...... （真的吗？）！');
+    expect(script.normalizeTranslations(), 0);
     expect(script.lines[0].proofread, isFalse);
     expect(script.lines[1].translation, 'Scene...');
   });
@@ -1324,9 +1325,19 @@ void main() {
       translation: '欸...真的吗?',
     );
     final dialogueMessages = validateLine(dialogue).messages.join('；');
-    expect(dialogueMessages, contains('中文省略号'));
+    expect(dialogueMessages, contains('六个半角句号'));
     expect(dialogueMessages, contains('中文标点'));
     expect(dialogueMessages, contains('欸'));
+    for (final invalid in ['……', '…', '.....', '.......', '．…．']) {
+      dialogue.translation = '等等$invalid';
+      expect(validateLine(dialogue).messages.join(), contains('六个半角句号'));
+      expect(ScriptDocument.normalizeTranslation(dialogue), isTrue);
+      expect(dialogue.translation, '等等......');
+      expect(validateLine(dialogue).isValid, isTrue);
+    }
+    dialogue.translation = '数值为 1.5......';
+    expect(validateLine(dialogue).isValid, isTrue);
+    expect(ScriptDocument.normalizeTranslation(dialogue), isFalse);
 
     final scene = StoryLine(
       sourceIndex: 1,

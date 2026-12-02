@@ -37,7 +37,7 @@ void main() {
     expect(find.text('最长行加权长度 3.5 · 字符数 7'), findsOneWidget);
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.pumpAndSettle();
-    expect(script.lines.single.translation, '诶……Hi？');
+    expect(script.lines.single.translation, '诶......Hi？');
 
     await tester.tap(find.byTooltip('撤销'));
     await tester.pump();

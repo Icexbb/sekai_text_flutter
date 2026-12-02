@@ -172,7 +172,7 @@ class ScriptDocument {
   }
 
   static String _normalizeTranslationPart(String value) => value
-      .replaceAllMapped(RegExp(r'(?:\.{3,}|…+)'), (_) => '……')
+      .replaceAll(_translationEllipsisPattern, translationEllipsis)
       .replaceAll('(', '（')
       .replaceAll(')', '）')
       .replaceAll(',', '，')

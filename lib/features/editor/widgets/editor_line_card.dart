@@ -196,7 +196,14 @@ class _EditorLineCardState extends State<EditorLineCard> {
     context,
     title: '插入特殊字符',
     actions: [
-      for (final character in const ['……', '——', '「」', '『』', '♪', '☆'])
+      for (final character in const [
+        translationEllipsis,
+        '——',
+        '「」',
+        '『』',
+        '♪',
+        '☆',
+      ])
         (Icons.text_fields, character, () => _insertCharacter(character)),
     ],
   );

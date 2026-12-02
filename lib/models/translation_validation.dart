@@ -1,5 +1,8 @@
 part of '../models.dart';
 
+const translationEllipsis = '......';
+final _translationEllipsisPattern = RegExp(r'[.…．]{2,}|…');
+
 class LineCheck {
   const LineCheck(this.messages);
 
@@ -60,8 +63,10 @@ LineCheck validateLine(
       continue;
     }
     if (!line.isDialogue || !rules.defaultChecks) continue;
-    if (text.contains('...')) {
-      messages.add('第 ${index + 1} 行建议使用中文省略号“……”');
+    if (_translationEllipsisPattern
+        .allMatches(text)
+        .any((match) => match[0] != translationEllipsis)) {
+      messages.add('第 ${index + 1} 行省略号应使用六个半角句号“$translationEllipsis”');
     }
     if (text.contains('(') || text.contains(')')) {
       messages.add('第 ${index + 1} 行建议使用全角括号“（）”');
