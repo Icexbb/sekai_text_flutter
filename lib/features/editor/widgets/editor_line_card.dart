@@ -463,8 +463,7 @@ class _EditorLineCardState extends State<EditorLineCard> {
           if (widget.showReference &&
               (line.hasReferenceBody || line.referenceSpeaker.isNotEmpty)) ...[
             _ReadingSection(
-              title:
-                  '参考译文${line.referenceSpeaker.isEmpty ? '' : '（${line.referenceSpeaker}）'}',
+              title: '参考译文',
               background: Color.alphaBlend(
                 colorScheme.tertiary.withValues(alpha: 0.09),
                 colorScheme.surfaceContainerLow,
@@ -472,6 +471,13 @@ class _EditorLineCardState extends State<EditorLineCard> {
               foreground: colorScheme.tertiary,
               icon: Icons.compare_arrows,
               children: [
+                if (line.referenceSpeaker.trim().isNotEmpty) ...[
+                  Text(
+                    line.referenceSpeaker,
+                    style: editorStyle.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                  if (line.hasReferenceBody) const SizedBox(height: 4),
+                ],
                 if (line.hasReferenceBody)
                   TranslationGapMarkers(
                     reference: referenceDiff?.baselineGaps ?? const [],
