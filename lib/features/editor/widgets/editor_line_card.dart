@@ -260,7 +260,14 @@ class _EditorLineCardState extends State<EditorLineCard> {
     final bodyStyle = Theme.of(context).textTheme.bodyMedium!;
     final editorStyle = bodyStyle.copyWith(
       fontSize: (bodyStyle.fontSize ?? 14) * widget.editorTextScale,
+      height: widget.fixedFrame ? 1.3 : bodyStyle.height,
     );
+    final referenceActionStyle = widget.fixedFrame
+        ? TextButton.styleFrom(
+            minimumSize: const Size(0, 44),
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+          )
+        : null;
     InputDecoration editDecoration(String label, {String? errorText}) {
       final border = OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
@@ -274,6 +281,9 @@ class _EditorLineCardState extends State<EditorLineCard> {
       return InputDecoration(
         labelText: label,
         errorText: errorText,
+        contentPadding: widget.fixedFrame
+            ? const EdgeInsets.symmetric(horizontal: 10, vertical: 8)
+            : null,
         filled: true,
         fillColor: Color.alphaBlend(
           colorScheme.primary.withValues(alpha: 0.05),
@@ -323,7 +333,9 @@ class _EditorLineCardState extends State<EditorLineCard> {
             : line.speaker.trim().substring(0, 1));
 
     final content = Padding(
-      padding: const EdgeInsets.fromLTRB(14, 8, 14, 14),
+      padding: widget.fixedFrame
+          ? const EdgeInsets.fromLTRB(10, 4, 10, 8)
+          : const EdgeInsets.fromLTRB(14, 8, 14, 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -447,6 +459,7 @@ class _EditorLineCardState extends State<EditorLineCard> {
           if (line.sourceText.isNotEmpty) ...[
             _ReadingSection(
               title: '原文',
+              compact: widget.fixedFrame,
               background: colorScheme.surfaceContainer,
               foreground: colorScheme.onSurfaceVariant,
               icon: Icons.format_quote_outlined,
@@ -458,12 +471,13 @@ class _EditorLineCardState extends State<EditorLineCard> {
                 ),
               ],
             ),
-            const SizedBox(height: 10),
+            SizedBox(height: widget.fixedFrame ? 6 : 10),
           ],
           if (widget.showReference &&
               (line.hasReferenceBody || line.referenceSpeaker.isNotEmpty)) ...[
             _ReadingSection(
               title: '参考译文',
+              compact: widget.fixedFrame,
               background: Color.alphaBlend(
                 colorScheme.tertiary.withValues(alpha: 0.09),
                 colorScheme.surfaceContainerLow,
@@ -476,7 +490,8 @@ class _EditorLineCardState extends State<EditorLineCard> {
                     line.referenceSpeaker,
                     style: editorStyle.copyWith(fontWeight: FontWeight.w600),
                   ),
-                  if (line.hasReferenceBody) const SizedBox(height: 4),
+                  if (line.hasReferenceBody)
+                    SizedBox(height: widget.fixedFrame ? 2 : 4),
                 ],
                 if (line.hasReferenceBody)
                   TranslationGapMarkers(
@@ -495,6 +510,7 @@ class _EditorLineCardState extends State<EditorLineCard> {
                   children: [
                     if (line.hasReferenceBody)
                       TextButton.icon(
+                        style: referenceActionStyle,
                         onPressed:
                             StoryLine.textLineCount(line.reference) > lineLimit
                             ? null
@@ -512,6 +528,7 @@ class _EditorLineCardState extends State<EditorLineCard> {
                     if (line.isDialogue &&
                         line.referenceSpeaker.trim().isNotEmpty)
                       TextButton(
+                        style: referenceActionStyle,
                         onPressed: () {
                           onEditStart();
                           widget.onSpeakerChanged(line.referenceSpeaker);
@@ -522,7 +539,7 @@ class _EditorLineCardState extends State<EditorLineCard> {
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            SizedBox(height: widget.fixedFrame ? 10 : 16),
           ],
           if (loaded != null &&
               loaded.isNotEmpty &&
@@ -595,8 +612,13 @@ class _EditorLineCardState extends State<EditorLineCard> {
               controller: _translationController,
               style: editorStyle,
               focusNode: _translationFocus,
-              minLines: line.isDialogue ? 2 : 1,
-              maxLines: singleLineField ? 1 : StoryLine.maxTranslationLines,
+              minLines: line.isDialogue && !widget.fixedFrame ? 2 : 1,
+              // Wrapped display lines can exceed the explicit newline limit.
+              maxLines: singleLineField
+                  ? 1
+                  : widget.fixedFrame
+                  ? null
+                  : StoryLine.maxTranslationLines,
               keyboardType: line.isDialogue
                   ? TextInputType.multiline
                   : TextInputType.text,
@@ -643,7 +665,7 @@ class _EditorLineCardState extends State<EditorLineCard> {
             ),
           ),
           if (line.translation.isNotEmpty || !check.isValid)
-            const SizedBox(height: 8),
+            SizedBox(height: widget.fixedFrame ? 4 : 8),
           if (line.translation.isNotEmpty)
             Text(
               '最长行加权长度 $longest · 字符数 ${line.translation.characters.length}',
@@ -681,6 +703,7 @@ class _EditorLineCardState extends State<EditorLineCard> {
 class _ReadingSection extends StatelessWidget {
   const _ReadingSection({
     required this.title,
+    required this.compact,
     required this.background,
     required this.foreground,
     required this.icon,
@@ -688,6 +711,7 @@ class _ReadingSection extends StatelessWidget {
   });
 
   final String title;
+  final bool compact;
   final Color background;
   final Color foreground;
   final IconData icon;
@@ -697,7 +721,9 @@ class _ReadingSection extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      padding: compact
+          ? const EdgeInsets.fromLTRB(8, 6, 8, 4)
+          : const EdgeInsets.fromLTRB(12, 10, 12, 10),
       decoration: BoxDecoration(
         color: background,
         borderRadius: BorderRadius.circular(10),
@@ -720,7 +746,7 @@ class _ReadingSection extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 6),
+          SizedBox(height: compact ? 3 : 6),
           ...children,
         ],
       ),
