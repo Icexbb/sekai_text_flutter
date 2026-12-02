@@ -458,7 +458,7 @@ class _EditorPageState extends State<EditorPage> {
           if (_message != null) ListTile(title: Text(_message!)),
           Expanded(
             child: _EmptyEditor(
-              onOpen: _pickScript,
+              onOpen: _busy ? null : _pickScript,
               showDropHint: defaultTargetPlatform == TargetPlatform.windows,
             ),
           ),
@@ -558,6 +558,14 @@ class _EditorPageState extends State<EditorPage> {
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
+                ),
+                OutlinedButton(
+                  onPressed: _busy ? null : _showImportActions,
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 44),
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                  ),
+                  child: const Text('导入'),
                 ),
                 TextButton(
                   onPressed: () => _jumpNext(script, warning: false),
@@ -706,7 +714,7 @@ class _EditorPageState extends State<EditorPage> {
 class _EmptyEditor extends StatelessWidget {
   const _EmptyEditor({required this.onOpen, required this.showDropHint});
 
-  final VoidCallback onOpen;
+  final VoidCallback? onOpen;
   final bool showDropHint;
 
   @override
@@ -730,7 +738,7 @@ class _EmptyEditor extends StatelessWidget {
           FilledButton.icon(
             onPressed: onOpen,
             icon: const Icon(Icons.folder_open),
-            label: const Text('选择文件'),
+            label: const Text('导入剧本'),
           ),
         ],
       ),

@@ -14,6 +14,30 @@ void main() {
     await tester.tap(find.text('编辑'));
     await tester.pumpAndSettle();
     expect(find.text('导入一个剧本 JSON 开始工作'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, '导入剧本'), findsOneWidget);
+  });
+
+  testWidgets('opens file import directly from the narrow editor', (
+    tester,
+  ) async {
+    addTearDown(tester.view.reset);
+    tester.view
+      ..physicalSize = const Size(320, 640)
+      ..devicePixelRatio = 1;
+    final script = ScriptDocument(name: 'episode.json', lines: []);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: EditorPage(script: script, onScriptChanged: (_) async {}),
+        ),
+      ),
+    );
+    await tester.tap(find.widgetWithText(OutlinedButton, '导入'));
+    await tester.pumpAndSettle();
+    expect(find.text('打开其他剧本'), findsOneWidget);
+    expect(find.text('导入译文'), findsOneWidget);
+    expect(find.text('导入参考译文'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('offers mobile text size choices', (tester) async {

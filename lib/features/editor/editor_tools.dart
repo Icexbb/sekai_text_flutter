@@ -116,7 +116,7 @@ extension _EditorTools on _EditorPageState {
         (Icons.translate, '导入译文', () => _pickTranslation(reference: false)),
         (
           Icons.compare_arrows,
-          '导入校对文件',
+          '导入参考译文',
           () => _pickTranslation(reference: true),
         ),
       ],
@@ -273,7 +273,6 @@ extension _EditorTools on _EditorPageState {
       context,
       title: '编辑工具',
       actions: [
-        (Icons.file_open_outlined, '导入', _showImportActions),
         (Icons.visibility_outlined, '显示与比较', _showComparisonOptions),
         (Icons.text_fields, '字号与录入', _showInputOptions),
         (Icons.fact_check_outlined, '检查问题', _showIssues),
