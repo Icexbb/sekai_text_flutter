@@ -168,6 +168,23 @@ void main() {
     final search = find.widgetWithText(TextField, '搜索角色或文本');
     expect(search, findsOneWidget);
     expect(find.text('搜索'), findsNothing);
+    final firstCard = find.ancestor(
+      of: find.text('待翻译原文'),
+      matching: find.byType(Card),
+    );
+    final colors = Theme.of(tester.element(firstCard)).colorScheme;
+    expect(tester.widget<Card>(firstCard).color, colors.surfaceContainerLow);
+    await tester.tap(
+      find.descendant(
+        of: firstCard,
+        matching: find.widgetWithText(TextFormField, '译文'),
+      ),
+    );
+    await tester.pump();
+    expect(tester.widget<Card>(firstCard).color, colors.secondaryContainer);
+    await tester.tap(find.text('已翻译原文'));
+    await tester.pump();
+    expect(tester.widget<Card>(firstCard).color, colors.surfaceContainerLow);
     await tester.enterText(search, '咲希');
     await tester.pump();
     expect(find.text('待翻译原文'), findsNothing);

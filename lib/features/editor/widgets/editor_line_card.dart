@@ -677,23 +677,33 @@ class _EditorLineCardState extends State<EditorLineCard> {
         ],
       ),
     );
+    final card = Card(
+      color: background,
+      margin: widget.fixedFrame
+          ? EdgeInsets.zero
+          : const EdgeInsets.only(bottom: 12),
+      clipBehavior: widget.fixedFrame ? Clip.antiAlias : Clip.none,
+      child: widget.fixedFrame
+          ? SingleChildScrollView(
+              primary: false,
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              child: content,
+            )
+          : content,
+    );
     return Focus(
       onFocusChange: widget.onFocusChanged,
-      child: Card(
-        color: background,
-        margin: widget.fixedFrame
-            ? EdgeInsets.zero
-            : const EdgeInsets.only(bottom: 12),
-        clipBehavior: widget.fixedFrame ? Clip.antiAlias : Clip.none,
-        child: widget.fixedFrame
-            ? SingleChildScrollView(
-                primary: false,
-                keyboardDismissBehavior:
-                    ScrollViewKeyboardDismissBehavior.onDrag,
-                child: content,
-              )
-            : content,
-      ),
+      child: widget.fixedFrame
+          ? card
+          : Builder(
+              builder: (context) => TapRegion(
+                onTapOutside: (_) {
+                  final focus = Focus.of(context);
+                  if (focus.hasFocus) focus.unfocus();
+                },
+                child: card,
+              ),
+            ),
     );
   }
 }

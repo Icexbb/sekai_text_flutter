@@ -397,7 +397,7 @@ class _EditorPageState extends State<EditorPage> {
         loadedTranslation: loaded?.body,
         loadedSpeaker: loaded?.speaker,
         key: preview ? ObjectKey(line) : _EditorLineKey(line),
-        highlighted: !_cardLayout && identical(_navigationLine, line),
+        highlighted: !_cardLayout && identical(_editingLine, line),
         fixedFrame: _cardLayout,
         line: line,
         flashbackOrigins: {
