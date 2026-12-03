@@ -261,12 +261,6 @@ class _EditorLineCardState extends State<EditorLineCard> {
     final editorStyle = bodyStyle.copyWith(
       fontSize: (bodyStyle.fontSize ?? 14) * widget.editorTextScale,
     );
-    final referenceActionStyle = widget.fixedFrame
-        ? TextButton.styleFrom(
-            minimumSize: const Size(0, 44),
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-          )
-        : null;
     InputDecoration editDecoration(String label, {String? errorText}) {
       final border = OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
@@ -483,6 +477,33 @@ class _EditorLineCardState extends State<EditorLineCard> {
               ),
               foreground: colorScheme.tertiary,
               icon: Icons.compare_arrows,
+              actions: [
+                if (line.hasReferenceBody)
+                  IconButton(
+                    tooltip: '采用参考正文',
+                    icon: const Icon(Icons.content_copy_outlined),
+                    onPressed:
+                        StoryLine.textLineCount(line.reference) > lineLimit
+                        ? null
+                        : () {
+                            onEditStart();
+                            TranslationDocument.adoptReference(
+                              line,
+                              adoptSpeaker: false,
+                            );
+                            onChanged();
+                          },
+                  ),
+                if (line.isDialogue && line.referenceSpeaker.trim().isNotEmpty)
+                  IconButton(
+                    tooltip: '采用参考说话人译名',
+                    icon: const Icon(Icons.badge_outlined),
+                    onPressed: () {
+                      onEditStart();
+                      widget.onSpeakerChanged(line.referenceSpeaker);
+                    },
+                  ),
+              ],
               children: [
                 if (line.referenceSpeaker.trim().isNotEmpty) ...[
                   Text(
@@ -503,38 +524,6 @@ class _EditorLineCardState extends State<EditorLineCard> {
                       style: editorStyle,
                     ),
                   ),
-                Wrap(
-                  spacing: 4,
-                  children: [
-                    if (line.hasReferenceBody)
-                      TextButton.icon(
-                        style: referenceActionStyle,
-                        onPressed:
-                            StoryLine.textLineCount(line.reference) > lineLimit
-                            ? null
-                            : () {
-                                onEditStart();
-                                TranslationDocument.adoptReference(
-                                  line,
-                                  adoptSpeaker: false,
-                                );
-                                onChanged();
-                              },
-                        icon: const Icon(Icons.content_copy_outlined),
-                        label: const Text('采用参考正文'),
-                      ),
-                    if (line.isDialogue &&
-                        line.referenceSpeaker.trim().isNotEmpty)
-                      TextButton(
-                        style: referenceActionStyle,
-                        onPressed: () {
-                          onEditStart();
-                          widget.onSpeakerChanged(line.referenceSpeaker);
-                        },
-                        child: const Text('采用参考说话人译名'),
-                      ),
-                  ],
-                ),
               ],
             ),
             SizedBox(height: widget.fixedFrame ? 12 : 16),
@@ -728,6 +717,7 @@ class _ReadingSection extends StatelessWidget {
     required this.foreground,
     required this.icon,
     required this.children,
+    this.actions = const [],
   });
 
   final String title;
@@ -736,6 +726,7 @@ class _ReadingSection extends StatelessWidget {
   final Color foreground;
   final IconData icon;
   final List<Widget> children;
+  final List<Widget> actions;
 
   @override
   Widget build(BuildContext context) {
@@ -764,6 +755,18 @@ class _ReadingSection extends StatelessWidget {
                   ),
                 ),
               ),
+              if (actions.isNotEmpty)
+                IconButtonTheme(
+                  data: IconButtonThemeData(
+                    style: IconButton.styleFrom(
+                      minimumSize: const Size.square(44),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      iconSize: 18,
+                      foregroundColor: Theme.of(context).colorScheme.primary,
+                    ),
+                  ),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: actions),
+                ),
             ],
           ),
           const SizedBox(height: 6),
