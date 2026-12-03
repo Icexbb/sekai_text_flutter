@@ -1,0 +1,133 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sekai_text_flutter/features/projects/home_page.dart';
+import 'package:sekai_text_flutter/models.dart';
+import 'package:sekai_text_flutter/services.dart';
+
+void main() {
+  testWidgets(
+    'combines project filename search, progress filters and sorting',
+    (tester) async {
+      const channel = MethodChannel('plugins.flutter.io/path_provider');
+      final messenger = tester.binding.defaultBinaryMessenger;
+      final root = Directory.systemTemp.createTempSync('sekai-projects-test-');
+      messenger.setMockMethodCallHandler(channel, (_) async => root.path);
+      addTearDown(() {
+        messenger.setMockMethodCallHandler(channel, null);
+        root.deleteSync(recursive: true);
+      });
+      tester.view
+        ..physicalSize = const Size(360, 800)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      ProjectSnapshot project(
+        String id,
+        String filename,
+        int day,
+        bool complete,
+      ) {
+        final line = StoryLine(
+          sourceIndex: 0,
+          kind: StoryLineKind.dialogue,
+          speaker: '',
+          sourceText: 'source',
+        );
+        if (complete) {
+          line.setBodyState(TranslationBodyState.intentionallyEmpty);
+        }
+        return ProjectSnapshot(
+          id: id,
+          name: id,
+          script: ScriptDocument(name: filename, lines: [line]),
+          updatedAt: DateTime(2026, 1, day),
+        );
+      }
+
+      var revision = 0;
+      late StateSetter rebuild;
+      Future<void> pumpProjects() async {
+        await tester.runAsync(() async {
+          for (var i = 0; i < 100; i++) {
+            await tester.pump();
+            if (find.byType(LinearProgressIndicator).evaluate().isEmpty) return;
+            await Future<void>.delayed(const Duration(milliseconds: 10));
+          }
+        });
+        await tester.pumpAndSettle();
+      }
+
+      ProjectSnapshot? opened;
+      await tester.runAsync(() async {
+        await ProjectService.save(project('z', 'zeta.json', 3, true));
+        await ProjectService.save(project('a', 'alpha.json', 2, false));
+        await ProjectService.save(project('b', 'beta.json', 1, true));
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: StatefulBuilder(
+                builder: (context, setState) {
+                  rebuild = setState;
+                  return HomePage(
+                    script: null,
+                    refreshToken: revision,
+                    onOpenEditor: () {},
+                    onOpenDownloads: () {},
+                    onOpenProject: (value) async => opened = value,
+                    onDeleteProject: (_) async {},
+                    onImportProject: () async {},
+                    onExportProject: (_) async {},
+                    onShareProject: (_) async {},
+                  );
+                },
+              ),
+            ),
+          ),
+        );
+      });
+      await pumpProjects();
+
+      Finder menuOption(String label) => find.ancestor(
+        of: find.text(label),
+        matching: find.byWidgetPredicate(
+          (widget) => widget is CheckedPopupMenuItem,
+        ),
+      );
+
+      final zeta = find.text('zeta.json');
+      final beta = find.text('beta.json');
+      expect(tester.getTopLeft(zeta).dy, lessThan(tester.getTopLeft(beta).dy));
+
+      await tester.tap(find.byTooltip('排序项目'));
+      await tester.pumpAndSettle();
+      await tester.tap(menuOption('文件名升序'));
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(beta).dy, lessThan(tester.getTopLeft(zeta).dy));
+
+      await tester.enterText(find.byType(TextField), '  .JSON ');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('筛选项目'));
+      await tester.pumpAndSettle();
+      await tester.tap(menuOption('正文已处理'));
+      await tester.pumpAndSettle();
+      expect(find.text('alpha.json'), findsNothing);
+      expect(find.text('显示 2 / 3 个项目'), findsOneWidget);
+
+      await tester.runAsync(() async {
+        rebuild(() => revision++);
+        await tester.pump();
+      });
+      await pumpProjects();
+      expect(find.text('显示 2 / 3 个项目'), findsOneWidget);
+      expect(tester.getTopLeft(beta).dy, lessThan(tester.getTopLeft(zeta).dy));
+      await tester.ensureVisible(beta);
+      await tester.pumpAndSettle();
+      await tester.tap(beta);
+      expect(opened?.id, 'b');
+      expect(tester.takeException(), isNull);
+    },
+  );
+}

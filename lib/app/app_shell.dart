@@ -90,7 +90,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       _homeRevision++;
     });
     _projectSaveState.value = ProjectSaveState.pending;
-    unawaited(_queueProjectSave(project));
+    unawaited(_saveEditedProject(project));
   }
 
   Future<void> _persistCurrentProjectBeforeSwitch() async {
@@ -279,9 +279,10 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     await _persistCurrentProjectBeforeSwitch();
     if (!mounted) return;
     setState(() {
-      _project = project;
-      _script = project.script;
+      _project = _project?.id == project.id ? _project : project;
+      _script = _project!.script;
       _selectedIndex = 2;
+      _homeRevision++;
     });
     _projectSaveState.value = ProjectSaveState.saved;
   }
@@ -371,9 +372,28 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   }
 
   Future<void> _deleteProject(ProjectSnapshot project) async {
-    await ProjectService.delete(project);
-    if (!mounted) return;
-    setState(() => _homeRevision++);
+    final active = _project?.id == project.id ? _project : null;
+    if (active != null) {
+      _saveTimer?.cancel();
+      _saveTimer = null;
+      setState(() {
+        _project = null;
+        _script = null;
+      });
+    }
+    try {
+      await _saveQueue.delete(project);
+    } catch (_) {
+      if (mounted && active != null && _project == null) {
+        setState(() {
+          _project = active;
+          _script = active.script;
+        });
+        _scheduleProjectSave(active);
+      }
+      rethrow;
+    }
+    if (mounted) setState(() => _homeRevision++);
   }
 
   Future<void> _importProject() async {
@@ -479,7 +499,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
     final pages = [
       HomePage(
-        key: ValueKey(_homeRevision),
         script: _script,
         refreshToken: _homeRevision,
         onOpenEditor: () => _selectPage(2),

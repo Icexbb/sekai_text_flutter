@@ -169,6 +169,7 @@ class ProjectSnapshot {
   Map<String, dynamic> toJson() => {
     'id': id,
     'name': name,
+    'scriptName': script.name,
     'updatedAt': updatedAt.toIso8601String(),
     'sourceJson': script.sourceJson,
     'lines': script.lines.map((line) => line.toJson()).toList(),
@@ -191,11 +192,15 @@ class ProjectSnapshot {
   factory ProjectSnapshot.fromJson(Map<String, dynamic> json) {
     final rawLines = json['lines'];
     final name = '${json['name'] ?? '未命名项目'}';
+    final scriptName = json['scriptName'];
+    final fileName = scriptName is String && scriptName.isNotEmpty
+        ? scriptName
+        : name;
     final sourceJson = json['sourceJson'];
     ScriptDocument? original;
     if (sourceJson is String && sourceJson.isNotEmpty) {
       try {
-        original = ScriptDocument.fromJsonText(name, sourceJson);
+        original = ScriptDocument.fromJsonText(fileName, sourceJson);
       } on FormatException {
         // Saved lines remain usable as a legacy project.
       }
@@ -237,7 +242,7 @@ class ProjectSnapshot {
         ? List<String>.from(json['translationExtras'])
         : <String>[];
     var script = ScriptDocument(
-      name: name,
+      name: fileName,
       lines: savedLines,
       sourceJson: original?.sourceJson,
       scenarioId: original?.scenarioId ?? '',

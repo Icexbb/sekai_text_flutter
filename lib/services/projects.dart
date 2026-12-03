@@ -54,8 +54,14 @@ class ProjectSaveQueue {
   final Future<void> Function(ProjectSnapshot project) _save;
   Future<void> _tail = Future<void>.value();
 
-  Future<void> enqueue(ProjectSnapshot project) {
-    final next = _tail.then((_) => _save(project));
+  Future<void> enqueue(ProjectSnapshot project) =>
+      _enqueue(() => _save(project));
+
+  Future<void> delete(ProjectSnapshot project) =>
+      _enqueue(() => ProjectService.delete(project));
+
+  Future<void> _enqueue(Future<void> Function() operation) {
+    final next = _tail.then((_) => operation());
     _tail = next.then<void>((_) {}, onError: (_, _) {});
     return next;
   }
