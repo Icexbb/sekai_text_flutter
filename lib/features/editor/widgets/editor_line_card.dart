@@ -542,19 +542,31 @@ class _EditorLineCardState extends State<EditorLineCard> {
           if (loaded != null &&
               loaded.isNotEmpty &&
               loaded != line.translation) ...[
-            Text('载入时译文', style: Theme.of(context).textTheme.labelMedium),
-            TranslationGapMarkers(
-              modified: modifiedDiff?.baselineGaps ?? const [],
-              child: Text.rich(
-                translationComparisonSpan(
-                  loaded,
-                  colors: colorScheme,
-                  modified: modifiedDiff?.baseline ?? const [],
+            _ReadingSection(
+              title: '载入时译文',
+              compact: widget.fixedFrame,
+              background: Color.lerp(
+                colorScheme.surfaceContainerLow,
+                colorScheme.secondaryContainer,
+                0.45,
+              )!,
+              foreground: colorScheme.onSurfaceVariant,
+              icon: Icons.history,
+              children: [
+                TranslationGapMarkers(
+                  modified: modifiedDiff?.baselineGaps ?? const [],
+                  child: Text.rich(
+                    translationComparisonSpan(
+                      loaded,
+                      colors: colorScheme,
+                      modified: modifiedDiff?.baseline ?? const [],
+                    ),
+                    style: editorStyle,
+                  ),
                 ),
-                style: editorStyle,
-              ),
+              ],
             ),
-            const SizedBox(height: 8),
+            SizedBox(height: widget.fixedFrame ? 12 : 16),
           ],
           if (line.isDialogue) ...[
             Focus(
