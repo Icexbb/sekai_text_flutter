@@ -83,6 +83,7 @@ class EditorLineCard extends StatefulWidget {
     required this.flashbackOrigins,
     required this.showReference,
     required this.highlightReference,
+    required this.showLoadedTranslation,
     required this.highlightModified,
     required this.autoNormalize,
     required this.rules,
@@ -112,6 +113,7 @@ class EditorLineCard extends StatefulWidget {
   final Map<String, String> flashbackOrigins;
   final bool showReference;
   final bool highlightReference;
+  final bool showLoadedTranslation;
   final bool highlightModified;
   final bool autoNormalize;
   final TranslationRules rules;
@@ -526,7 +528,8 @@ class _EditorLineCardState extends State<EditorLineCard> {
             ),
             SizedBox(height: widget.fixedFrame ? 12 : 16),
           ],
-          if (loaded != null &&
+          if (widget.showLoadedTranslation &&
+              loaded != null &&
               loaded.isNotEmpty &&
               loaded != line.translation) ...[
             _ReadingSection(

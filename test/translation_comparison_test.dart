@@ -88,6 +88,35 @@ void main() {
     await tester.pump();
     expect(find.text('载入时译文'), findsOneWidget);
     expect(current.baseline, isNull);
+
+    await tester.tap(find.byTooltip('编辑工具'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('显示与比较'));
+    await tester.pumpAndSettle();
+    final showLoaded = find.widgetWithText(SwitchListTile, '显示载入时译文');
+    await tester.ensureVisible(showLoaded);
+    await tester.tap(showLoaded);
+    await tester.pumpAndSettle();
+    final highlightLoaded = find.text('高亮载入后的修改');
+    await tester.ensureVisible(highlightLoaded);
+    await tester.tap(highlightLoaded);
+    await tester.pumpAndSettle();
+    Navigator.of(tester.element(find.byType(BottomSheet))).pop();
+    await tester.pumpAndSettle();
+    expect(find.text('载入时译文'), findsNothing);
+    expect(current.baseline, '原稿。');
     expect(tester.takeException(), isNull);
+  });
+
+  test('loaded translation is visible by default and persists when hidden', () {
+    expect(
+      TranslationWorkspaceState.fromJson({}).showLoadedTranslation,
+      isTrue,
+    );
+    final saved = TranslationWorkspaceState.fromJson(
+      TranslationWorkspaceState(showLoadedTranslation: false).toJson(),
+    );
+    expect(saved.showLoadedTranslation, isFalse);
+    expect(saved.highlightModified, isTrue);
   });
 }

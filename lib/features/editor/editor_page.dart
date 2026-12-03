@@ -100,6 +100,7 @@ class _EditorPageState extends State<EditorPage> {
   double _editorTextScale = 1;
   EditorNewlineMarker _newlineMarker = EditorNewlineMarker.hidden;
   bool _highlightReference = true;
+  bool _showLoadedTranslation = true;
   bool _highlightModified = true;
   final _loadedTranslation = <String, LoadedTranslation>{};
   String? _activeLineKey;
@@ -213,6 +214,7 @@ class _EditorPageState extends State<EditorPage> {
     _editorTextScale = workspace?.editorTextScale ?? 1;
     _newlineMarker = workspace?.newlineMarker ?? EditorNewlineMarker.hidden;
     _highlightReference = workspace?.highlightReference ?? true;
+    _showLoadedTranslation = workspace?.showLoadedTranslation ?? true;
     _highlightModified = workspace?.highlightModified ?? true;
     _loadedTranslation.clear();
     if (workspace == null) {
@@ -240,6 +242,7 @@ class _EditorPageState extends State<EditorPage> {
         editorTextScale: _editorTextScale,
         newlineMarker: _newlineMarker,
         highlightReference: _highlightReference,
+        showLoadedTranslation: _showLoadedTranslation,
         highlightModified: _highlightModified,
         loaded: _loadedTranslation,
       ),
@@ -393,6 +396,7 @@ class _EditorPageState extends State<EditorPage> {
         editorTextScale: _editorTextScale,
         newlineMarker: _newlineMarker,
         highlightReference: _highlightReference,
+        showLoadedTranslation: _showLoadedTranslation,
         highlightModified: _highlightModified,
         loadedTranslation: loaded?.body,
         loadedSpeaker: loaded?.speaker,

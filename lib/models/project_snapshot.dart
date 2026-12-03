@@ -38,6 +38,7 @@ class TranslationWorkspaceState {
     this.editorTextScale = 1,
     this.newlineMarker = EditorNewlineMarker.hidden,
     this.highlightReference = true,
+    this.showLoadedTranslation = true,
     this.highlightModified = true,
     Map<String, LoadedTranslation> loaded = const {},
   }) : loaded = Map.unmodifiable(loaded);
@@ -51,6 +52,7 @@ class TranslationWorkspaceState {
   final double editorTextScale;
   final EditorNewlineMarker newlineMarker;
   final bool highlightReference;
+  final bool showLoadedTranslation;
   final bool highlightModified;
   final Map<String, LoadedTranslation> loaded;
 
@@ -64,6 +66,7 @@ class TranslationWorkspaceState {
     'editorTextScale': editorTextScale,
     'newlineMarker': newlineMarker.name,
     'highlightReference': highlightReference,
+    'showLoadedTranslation': showLoadedTranslation,
     'highlightModified': highlightModified,
     'loaded': {
       for (final entry in loaded.entries)
@@ -94,6 +97,7 @@ class TranslationWorkspaceState {
               .firstOrNull ??
           EditorNewlineMarker.hidden,
       highlightReference: json['highlightReference'] != false,
+      showLoadedTranslation: json['showLoadedTranslation'] != false,
       highlightModified: json['highlightModified'] != false,
       loaded: {
         if (values is Map)

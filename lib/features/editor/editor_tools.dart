@@ -239,6 +239,12 @@ extension _EditorTools on _EditorPageState {
                       : null,
                 ),
                 SwitchListTile(
+                  title: const Text('显示载入时译文'),
+                  value: _showLoadedTranslation,
+                  onChanged: (value) =>
+                      update(() => _showLoadedTranslation = value),
+                ),
+                SwitchListTile(
                   title: const Text('高亮载入后的修改'),
                   secondary: Icon(
                     Icons.horizontal_rule,
