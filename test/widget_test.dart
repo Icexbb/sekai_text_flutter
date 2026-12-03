@@ -388,11 +388,7 @@ void main() {
     expect(find.text('译文超过 1 行 · 校对参考超过 1 行'), findsOneWidget);
     expect(
       tester
-          .widget<IconButton>(
-            find.byWidgetPredicate(
-              (widget) => widget is IconButton && widget.tooltip == '采用参考正文',
-            ),
-          )
+          .widget<TextButton>(find.widgetWithText(TextButton, '采用正文'))
           .onPressed,
       isNull,
     );

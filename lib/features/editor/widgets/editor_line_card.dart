@@ -479,9 +479,7 @@ class _EditorLineCardState extends State<EditorLineCard> {
               icon: Icons.compare_arrows,
               actions: [
                 if (line.hasReferenceBody)
-                  IconButton(
-                    tooltip: '采用参考正文',
-                    icon: const Icon(Icons.content_copy_outlined),
+                  TextButton(
                     onPressed:
                         StoryLine.textLineCount(line.reference) > lineLimit
                         ? null
@@ -493,15 +491,15 @@ class _EditorLineCardState extends State<EditorLineCard> {
                             );
                             onChanged();
                           },
+                    child: const Text('采用正文'),
                   ),
                 if (line.isDialogue && line.referenceSpeaker.trim().isNotEmpty)
-                  IconButton(
-                    tooltip: '采用参考说话人译名',
-                    icon: const Icon(Icons.badge_outlined),
+                  TextButton(
                     onPressed: () {
                       onEditStart();
                       widget.onSpeakerChanged(line.referenceSpeaker);
                     },
+                    child: const Text('采用译名'),
                   ),
               ],
               children: [
@@ -730,11 +728,16 @@ class _ReadingSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final hasActions = actions.isNotEmpty;
+    final horizontalPadding = compact ? 8.0 : 12.0;
     return Container(
       width: double.infinity,
-      padding: compact
-          ? const EdgeInsets.symmetric(horizontal: 8, vertical: 10)
-          : const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      padding: EdgeInsets.fromLTRB(
+        horizontalPadding,
+        hasActions ? 0 : 10,
+        horizontalPadding,
+        10,
+      ),
       decoration: BoxDecoration(
         color: background,
         borderRadius: BorderRadius.circular(10),
@@ -755,21 +758,29 @@ class _ReadingSection extends StatelessWidget {
                   ),
                 ),
               ),
-              if (actions.isNotEmpty)
-                IconButtonTheme(
-                  data: IconButtonThemeData(
-                    style: IconButton.styleFrom(
-                      minimumSize: const Size.square(44),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      iconSize: 18,
-                      foregroundColor: Theme.of(context).colorScheme.primary,
+              if (hasActions)
+                Expanded(
+                  flex: 2,
+                  child: TextButtonTheme(
+                    data: TextButtonThemeData(
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(44, 44),
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        textStyle: Theme.of(context).textTheme.labelMedium,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        for (final action in actions) Flexible(child: action),
+                      ],
                     ),
                   ),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: actions),
                 ),
             ],
           ),
-          const SizedBox(height: 6),
+          if (!hasActions) const SizedBox(height: 6),
           ...children,
         ],
       ),
