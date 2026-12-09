@@ -4,6 +4,60 @@ import 'package:sekai_text_flutter/main.dart';
 import 'package:sekai_text_flutter/models.dart';
 
 void main() {
+  testWidgets(
+    'keeps editor actions usable on a narrow screen with large text',
+    (tester) async {
+      addTearDown(tester.view.reset);
+      tester.view
+        ..physicalSize = const Size(320, 740)
+        ..devicePixelRatio = 1;
+      final script = ScriptDocument(
+        name: 'Leo/need 活动剧情 · 第三话',
+        lines: [
+          StoryLine(
+            sourceIndex: 0,
+            kind: StoryLineKind.dialogue,
+            speaker: '一歌',
+            sourceText: '第一条原文',
+            translation: '第一条译文。',
+          ),
+          StoryLine(
+            sourceIndex: 1,
+            kind: StoryLineKind.dialogue,
+            speaker: '咲希',
+            sourceText: '第二条原文',
+          ),
+        ],
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(1.6)),
+            child: child!,
+          ),
+          home: Scaffold(
+            body: EditorPage(script: script, onScriptChanged: (_) async {}),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('保存').hitTestable(), findsOneWidget);
+      expect(find.text('导入').hitTestable(), findsOneWidget);
+
+      await tester.tap(find.byTooltip('跳转到下一条'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('下一未译'));
+      await tester.pumpAndSettle();
+      expect(find.text('第二条原文').hitTestable(), findsOneWidget);
+
+      await tester.tap(find.byTooltip('切换到列表模式'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('切换到卡片模式').hitTestable(), findsOneWidget);
+    },
+  );
+
   testWidgets('jumps through lazy cards, wraps, and reveals filtered context', (
     tester,
   ) async {

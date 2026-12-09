@@ -486,6 +486,26 @@ class _EditorPageState extends State<EditorPage> {
     ].where((enabled) => enabled).length;
     final filtersActive =
         filterCount > 0 || _editorMode != _EditorMode.translate;
+    final textScaler = MediaQuery.textScalerOf(context);
+    final compactToolbar =
+        MediaQuery.sizeOf(context).width < 32 + 320 * textScaler.scale(14) / 14;
+    final progressLabel = Text(
+      '已译 $translatedCount / ${script.lines.length} · 问题 $issueCount',
+      style: Theme.of(context).textTheme.bodySmall,
+    );
+    final historyActions = [
+      IconButton(
+        onPressed: _busy || !_history.canUndo ? null : _undo,
+        tooltip: '撤销',
+        icon: const Icon(Icons.undo),
+      ),
+      IconButton(
+        onPressed: _busy || !_history.canRedo ? null : _redo,
+        tooltip: '重做',
+        icon: const Icon(Icons.redo),
+      ),
+    ];
+    final layoutKey = const ValueKey('editor-card-layout-toggle');
     return Column(
       children: [
         if (!keyboardOpen)
@@ -497,11 +517,15 @@ class _EditorPageState extends State<EditorPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        script.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.titleMedium,
+                      Tooltip(
+                        message: script.name,
+                        excludeFromSemantics: true,
+                        child: Text(
+                          script.name,
+                          maxLines: compactToolbar ? 2 : 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
                       ),
                       if (saveState != null)
                         ValueListenableBuilder<ProjectSaveState>(
@@ -522,6 +546,7 @@ class _EditorPageState extends State<EditorPage> {
                             );
                           },
                         ),
+                      if (compactToolbar) progressLabel,
                     ],
                   ),
                 ),
@@ -532,16 +557,7 @@ class _EditorPageState extends State<EditorPage> {
                   ),
                   child: const Text('保存'),
                 ),
-                IconButton(
-                  onPressed: _busy || !_history.canUndo ? null : _undo,
-                  tooltip: '撤销',
-                  icon: const Icon(Icons.undo),
-                ),
-                IconButton(
-                  onPressed: _busy || !_history.canRedo ? null : _redo,
-                  tooltip: '重做',
-                  icon: const Icon(Icons.redo),
-                ),
+                if (!compactToolbar) ...historyActions,
                 IconButton(
                   onPressed: _busy ? null : () => _showEditorTools(script),
                   tooltip: '编辑工具',
@@ -555,14 +571,7 @@ class _EditorPageState extends State<EditorPage> {
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Row(
               children: [
-                Expanded(
-                  child: Text(
-                    '已译 $translatedCount / ${script.lines.length} · 问题 $issueCount',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ),
+                if (!compactToolbar) Expanded(child: progressLabel),
                 OutlinedButton(
                   onPressed: _busy ? null : _showImportActions,
                   style: OutlinedButton.styleFrom(
@@ -571,14 +580,29 @@ class _EditorPageState extends State<EditorPage> {
                   ),
                   child: const Text('导入'),
                 ),
-                TextButton(
-                  onPressed: () => _jumpNext(script, warning: false),
-                  child: const Text('下一未译'),
-                ),
-                TextButton(
-                  onPressed: () => _jumpNext(script, warning: true),
-                  child: const Text('下一提示'),
-                ),
+                if (compactToolbar) ...[
+                  const Spacer(),
+                  ...historyActions,
+                  PopupMenuButton<bool>(
+                    tooltip: '跳转到下一条',
+                    icon: const Icon(Icons.skip_next),
+                    onSelected: (warning) =>
+                        _jumpNext(script, warning: warning),
+                    itemBuilder: (context) => const [
+                      PopupMenuItem(value: false, child: Text('下一未译')),
+                      PopupMenuItem(value: true, child: Text('下一提示')),
+                    ],
+                  ),
+                ] else ...[
+                  TextButton(
+                    onPressed: () => _jumpNext(script, warning: false),
+                    child: const Text('下一未译'),
+                  ),
+                  TextButton(
+                    onPressed: () => _jumpNext(script, warning: true),
+                    child: const Text('下一提示'),
+                  ),
+                ],
               ],
             ),
           ),
@@ -596,7 +620,7 @@ class _EditorPageState extends State<EditorPage> {
                     onChanged: (value) => setState(() => _search = value),
                     decoration: InputDecoration(
                       prefixIcon: const Icon(Icons.search),
-                      labelText: '搜索角色或文本',
+                      labelText: compactToolbar ? '搜索' : '搜索角色或文本',
                       hintText: '也可输入条目编号',
                       suffixIcon: _search.isEmpty
                           ? null
@@ -624,18 +648,28 @@ class _EditorPageState extends State<EditorPage> {
                     onPressed: () => _showEditorFilters(script),
                   ),
                   const SizedBox(width: 4),
-                  OutlinedButton(
-                    key: const ValueKey('editor-card-layout-toggle'),
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(0, 44),
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      backgroundColor: _cardLayout
-                          ? Theme.of(context).colorScheme.primaryContainer
-                          : null,
+                  if (compactToolbar)
+                    IconButton.outlined(
+                      key: layoutKey,
+                      tooltip: _cardLayout ? '切换到列表模式' : '切换到卡片模式',
+                      isSelected: _cardLayout,
+                      icon: const Icon(Icons.view_agenda_outlined),
+                      selectedIcon: const Icon(Icons.view_carousel_outlined),
+                      onPressed: () => _setCardLayout(script, !_cardLayout),
+                    )
+                  else
+                    OutlinedButton(
+                      key: layoutKey,
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, 44),
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        backgroundColor: _cardLayout
+                            ? Theme.of(context).colorScheme.primaryContainer
+                            : null,
+                      ),
+                      onPressed: () => _setCardLayout(script, !_cardLayout),
+                      child: Text(_cardLayout ? '卡片模式' : '列表模式'),
                     ),
-                    onPressed: () => _setCardLayout(script, !_cardLayout),
-                    child: Text(_cardLayout ? '卡片模式' : '列表模式'),
-                  ),
                 ],
               ],
             ),
