@@ -45,7 +45,10 @@ class _MediaCacheSettingState extends State<MediaCacheSetting> {
       children: [
         const ListTile(
           title: Text('按最近使用自动清理'),
-          subtitle: Text('达到上限时先清除最久未使用的资源。正在试听的文件会保留到停止播放。'),
+          subtitle: Text(
+            '打开剧情后会在后台缓存语音。语音下载满 30 天自动清理，'
+            '达到容量上限时优先清理最久未使用的资源。正在试听的文件会保留到停止播放。',
+          ),
         ),
         for (final limit in MediaStore.limitsMiB)
           Builder(
@@ -70,7 +73,9 @@ class _MediaCacheSettingState extends State<MediaCacheSetting> {
     setState(() => _busy = true);
     try {
       if (action == 0) {
+        final prefetchStopped = VoicePlaybackService.cancelPrefetch();
         await VoicePlaybackService.stop();
+        await prefetchStopped;
         await MediaStore.cache.trim(clear: true);
       } else {
         await SettingsService.saveMediaLimitMiB(action);

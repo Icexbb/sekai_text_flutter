@@ -56,12 +56,16 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    unawaited(MediaStore.maintainCache());
     unawaited(DownloadTaskService.resumePending());
     unawaited(_initializeIncomingFiles());
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(MediaStore.maintainCache());
+    }
     if (state == AppLifecycleState.hidden ||
         state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached) {
@@ -74,6 +78,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _saveTimer?.cancel();
+    unawaited(VoicePlaybackService.cancelPrefetch());
     unawaited(_flushPendingSave());
     _projectSaveState.dispose();
     super.dispose();
@@ -83,6 +88,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     await _persistCurrentProjectBeforeSwitch();
     if (!mounted) return;
     final project = ProjectSnapshot.create(script);
+    unawaited(VoicePlaybackService.prefetchScript(script));
     setState(() {
       _script = script;
       _project = project;
@@ -284,6 +290,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       _selectedIndex = 2;
       _homeRevision++;
     });
+    unawaited(VoicePlaybackService.prefetchScript(_script!));
     _projectSaveState.value = ProjectSaveState.saved;
   }
 
@@ -393,6 +400,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       }
       rethrow;
     }
+    if (active != null && _script == null) {
+      unawaited(VoicePlaybackService.cancelPrefetch());
+    }
     if (mounted) setState(() => _homeRevision++);
   }
 
@@ -446,6 +456,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     }
     if (!mounted) return;
     _projectSaveState.value = ProjectSaveState.saved;
+    unawaited(VoicePlaybackService.prefetchScript(project.script));
     setState(() {
       _project = project;
       _script = project.script;

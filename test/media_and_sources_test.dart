@@ -1,12 +1,111 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sekai_text_flutter/media_cache.dart';
 import 'package:sekai_text_flutter/models.dart';
 import 'package:sekai_text_flutter/services.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('prefetches each distinct voice and reuses it when reopening', () async {
+    final root = await Directory.systemTemp.createTemp('sekai-prefetch-test-');
+    addTearDown(() => root.delete(recursive: true));
+    const channel = MethodChannel('plugins.flutter.io/path_provider');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (_) async => root.path);
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    await SettingsService.saveDataSourceName(StoryDataSource.sekaiBest.name);
+
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    final requests = <String>[];
+    server.listen((request) {
+      requests.add(request.uri.pathSegments.last);
+      request.response.add([0x49, 0x44, 0x33]);
+      unawaited(request.response.close());
+    });
+    final script = ScriptDocument(
+      name: 'story.json',
+      scenarioId: 'story',
+      lines: [
+        for (final (index, id) in ['first', 'first', 'second'].indexed)
+          StoryLine(
+            sourceIndex: index,
+            kind: StoryLineKind.dialogue,
+            speaker: '一歌',
+            sourceText: id,
+            voiceIds: [id],
+          ),
+      ],
+    );
+
+    await HttpOverrides.runWithHttpOverrides(() async {
+      await VoicePlaybackService.prefetchScript(script);
+      await VoicePlaybackService.prefetchScript(script);
+    }, _LoopbackHttpOverrides(server.port));
+    expect(requests, ['first.mp3', 'second.mp3']);
+    expect(await MediaStore.cache.sizeBytes(), 6);
+  });
+
+  test('expires voices by download date and protects files in use', () async {
+    final root = await Directory.systemTemp.createTemp('sekai-voice-age-test-');
+    addTearDown(() => root.delete(recursive: true));
+    final cache = MediaCache(
+      directory: () async => root,
+      limitBytes: () async => 1024,
+    );
+    final voice = Uri.parse('https://assets.example/voice');
+    final artwork = Uri.parse('https://assets.example/artwork');
+    var voiceDownloads = 0;
+    Future<MediaLease> openVoice() => cache.acquire(
+      voice,
+      extension: 'mp3',
+      fetch: () async {
+        voiceDownloads++;
+        return [1];
+      },
+    );
+    final first = await openVoice();
+    await first.close();
+    // Simulate a legacy entry downloaded 29 days ago.
+    final now = DateTime.now();
+    await first.file.setLastModified(now.subtract(const Duration(days: 29)));
+    final active = await openVoice();
+    expect(voiceDownloads, 1);
+    expect(
+      (await active.file.stat()).modified.isAfter(
+        now.subtract(const Duration(minutes: 1)),
+      ),
+      isTrue,
+    );
+
+    final marker = File('${active.file.path}.downloaded');
+    await marker.writeAsString(
+      '${now.subtract(const Duration(days: 31)).millisecondsSinceEpoch}',
+    );
+    final image = await cache.acquire(
+      artwork,
+      extension: 'img',
+      fetch: () async => [2],
+    );
+    await image.file.setLastModified(now.subtract(const Duration(days: 31)));
+    await image.close();
+    await cache.trim();
+    expect(await active.file.exists(), isTrue);
+    await active.close();
+    expect(await active.file.exists(), isFalse);
+    expect(await marker.exists(), isFalse);
+    expect(await image.file.exists(), isTrue);
+    final downloadedAgain = await openVoice();
+    expect(voiceDownloads, 2);
+    await downloadedAgain.close();
+  });
+
   test(
     'discovers validated sources and ranks reachable sources first',
     () async {
@@ -119,4 +218,36 @@ void main() {
       expect(await cache.sizeBytes(), 0);
     },
   );
+}
+
+class _LoopbackHttpOverrides extends HttpOverrides {
+  _LoopbackHttpOverrides(this.port);
+
+  final int port;
+
+  @override
+  HttpClient createHttpClient(SecurityContext? context) =>
+      _LoopbackHttpClient(super.createHttpClient(context), port);
+}
+
+class _LoopbackHttpClient implements HttpClient {
+  _LoopbackHttpClient(this._client, this._port);
+
+  final HttpClient _client;
+  final int _port;
+
+  @override
+  set connectionTimeout(Duration? timeout) =>
+      _client.connectionTimeout = timeout;
+
+  @override
+  Future<HttpClientRequest> getUrl(Uri url) => _client.getUrl(
+    url.replace(scheme: 'http', host: '127.0.0.1', port: _port),
+  );
+
+  @override
+  void close({bool force = false}) => _client.close(force: force);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

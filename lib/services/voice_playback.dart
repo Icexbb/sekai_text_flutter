@@ -87,6 +87,55 @@ class VoicePlaybackService {
   static MediaLease? _lease;
   static int _revision = 0;
   static Future<void> _playerQueue = Future.value();
+  static int _prefetchRevision = 0;
+  static Future<void> _prefetchQueue = Future.value();
+
+  static Future<void> prefetchScript(ScriptDocument script) {
+    final revision = ++_prefetchRevision;
+    final ids = {
+      for (final line in script.lines)
+        for (final id in line.voiceIds)
+          if (id.trim().isNotEmpty) id.trim(),
+    };
+    if (ids.isEmpty) return _prefetchQueue;
+    _prefetchQueue = _prefetchQueue.then((_) async {
+      var consecutiveFailures = 0;
+      for (final id in ids) {
+        if (revision != _prefetchRevision) return;
+        var cached = false;
+        try {
+          await for (final uri in _voiceUrls(
+            id,
+            script.scenarioId,
+            script.name,
+          )) {
+            if (revision != _prefetchRevision) return;
+            try {
+              if (!await MediaStore.cache.contains(uri, extension: 'mp3')) {
+                if (revision != _prefetchRevision) return;
+                final lease = await MediaStore._load(uri, 'mp3');
+                await lease.close();
+              }
+              cached = true;
+              break;
+            } catch (_) {
+              // Try the next source, just as on-demand playback does.
+            }
+          }
+        } catch (_) {
+          // Prefetch is optional and must not interfere with editing offline.
+        }
+        consecutiveFailures = cached ? 0 : consecutiveFailures + 1;
+        if (consecutiveFailures >= 3) return;
+      }
+    });
+    return _prefetchQueue;
+  }
+
+  static Future<void> cancelPrefetch() {
+    _prefetchRevision++;
+    return _prefetchQueue;
+  }
 
   static Future<void> _withPlayer(Future<void> Function() action) {
     final operation = _playerQueue.then((_) => action());

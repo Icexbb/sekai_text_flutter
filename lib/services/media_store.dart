@@ -18,6 +18,14 @@ class MediaStore {
     fetch: () => FileService._fetchBytes(uri.toString(), maxBytes: 24 * mib),
   );
 
+  static Future<void> maintainCache() async {
+    try {
+      await cache.trim();
+    } catch (_) {
+      // Cache maintenance is optional when application storage is unavailable.
+    }
+  }
+
   static Future<Uint8List> image(List<Uri> urls) async {
     Object? error;
     for (final url in urls.toSet()) {
