@@ -452,6 +452,8 @@ class _EditorLineCardState extends State<EditorLineCard> {
                 ),
               ),
             ),
+          if (widget.flashbackOrigins.isNotEmpty && line.sourceText.isNotEmpty)
+            const SizedBox(height: 8),
           if (line.sourceText.isNotEmpty) ...[
             _ReadingSection(
               title: '原文',
