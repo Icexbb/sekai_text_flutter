@@ -260,6 +260,23 @@ class _HomePageState extends State<HomePage> {
                       (_, true) => '没有符合条件的项目',
                       _ => '显示 ${visible.length} / ${projects.length} 个项目',
                     }),
+                  if (!snapshot.hasError &&
+                      projects.isNotEmpty &&
+                      visible.isEmpty)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        onPressed: () {
+                          FocusManager.instance.primaryFocus?.unfocus();
+                          setState(() {
+                            _search.clear();
+                            _filter = _ProjectFilter.all;
+                          });
+                        },
+                        icon: const Icon(Icons.filter_alt_off_outlined),
+                        label: const Text('清除搜索和筛选'),
+                      ),
+                    ),
                 ],
               ),
             ),

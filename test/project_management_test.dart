@@ -127,6 +127,17 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(beta);
       expect(opened?.id, 'b');
+
+      await tester.enterText(find.byType(TextField), 'missing');
+      await tester.pumpAndSettle();
+      expect(find.text('没有符合条件的项目'), findsOneWidget);
+      final reset = find.text('清除搜索和筛选');
+      await tester.ensureVisible(reset);
+      await tester.tap(reset);
+      await tester.pumpAndSettle();
+      expect(find.text('显示 3 / 3 个项目'), findsOneWidget);
+      expect(find.text('alpha.json'), findsOneWidget);
+      expect(tester.getTopLeft(beta).dy, lessThan(tester.getTopLeft(zeta).dy));
       expect(tester.takeException(), isNull);
     },
   );
