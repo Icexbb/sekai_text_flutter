@@ -219,7 +219,7 @@ extension _EditorReview on _EditorPageState {
       final matchesQuery =
           query.isEmpty ||
           number == line.sourceIndex + 1 ||
-          '${line.speaker} ${line.speakerTranslation} ${line.reference} '
+          '${line.label} ${line.speakerTranslation} ${line.reference} '
                   '${line.sourceText} ${line.translation}'
               .toLowerCase()
               .contains(query);
@@ -233,7 +233,9 @@ extension _EditorReview on _EditorPageState {
       final flashback =
           !_onlyFlashbacks ||
           (_flashbacks?.originsOf(line).isNotEmpty ?? false);
-      final speaker = _speakerFilter == null || line.speaker == _speakerFilter;
+      final speaker =
+          _speakerFilter == null ||
+          (line.isDialogue && line.label == _speakerFilter);
       final mode = switch (_editorMode) {
         _EditorMode.translate => true,
         _EditorMode.proofread =>
@@ -257,7 +259,7 @@ extension _EditorReview on _EditorPageState {
   List<String> _speakers(ScriptDocument script) {
     final names = <String>{
       for (final line in script.lines)
-        if (line.isDialogue) line.speaker,
+        if (line.isDialogue) line.label,
     }.toList()..sort();
     return names;
   }
@@ -397,7 +399,7 @@ extension _EditorReview on _EditorPageState {
   Future<void> _showSpeakerStats(ScriptDocument script) async {
     final stats = <String, _SpeakerStat>{};
     for (final line in script.lines.where((line) => line.isDialogue)) {
-      final stat = stats.putIfAbsent(line.speaker, _SpeakerStat.new);
+      final stat = stats.putIfAbsent(line.label, _SpeakerStat.new);
       stat.lines++;
       stat.translated += line.translation.trim().isEmpty ? 0 : 1;
       stat.characters += line.translation.replaceAll('\n', '').length;

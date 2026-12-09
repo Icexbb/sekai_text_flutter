@@ -113,7 +113,17 @@ class StoryLine {
 
   bool get isUntranslated => bodyState == TranslationBodyState.untranslated;
 
-  String get label => isDialogue ? speaker : '场景';
+  // Imported scripts and saved projects can use a placeholder for a blank name.
+  bool get isNarration =>
+      isDialogue &&
+      (speaker.trim().isEmpty ||
+          (speaker == '未知角色' &&
+              windowDisplayName.split('_').first.trim().isEmpty));
+
+  String get label => switch (kind) {
+    StoryLineKind.dialogue => isNarration ? '旁白' : speaker,
+    StoryLineKind.scene => '场景',
+  };
 
   String get effectiveSpeaker =>
       speakerTranslation.trim().isEmpty ? speaker : speakerTranslation;

@@ -5,6 +5,45 @@ import 'package:sekai_text_flutter/main.dart';
 import 'package:sekai_text_flutter/models.dart';
 
 void main() {
+  testWidgets('shows unnamed dialogue as narration in both editor layouts', (
+    tester,
+  ) async {
+    final script = ScriptDocument.fromJsonText('narration.json', '''
+    {
+      "TalkData": [
+        {"WindowDisplayName": "  ", "Body": "旁白原文"},
+        {"WindowDisplayName": "一歌_01", "Body": "角色原文"}
+      ],
+      "Snippets": [{"Action": 1}, {"Action": 1}]
+    }
+    ''');
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: EditorPage(script: script, onScriptChanged: (_) async {}),
+        ),
+      ),
+    );
+    final speakerField = find.widgetWithText(TextFormField, '说话人译名');
+    final bodyField = find.widgetWithText(TextFormField, '译文');
+    expect(find.text('1 · 旁白'), findsOneWidget);
+    expect(speakerField, findsNothing);
+    expect(bodyField, findsOneWidget);
+
+    await tester.tap(find.text('卡片模式'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 · 旁白'), findsOneWidget);
+    expect(find.text('2 · 一歌'), findsOneWidget);
+    expect(speakerField, findsOneWidget);
+    expect(bodyField, findsNWidgets(2));
+
+    await tester.enterText(find.widgetWithText(TextField, '搜索角色或文本'), '旁白');
+    await tester.pumpAndSettle();
+    expect(find.text('1 · 旁白'), findsOneWidget);
+    expect(speakerField, findsNothing);
+    expect(bodyField, findsOneWidget);
+  });
+
   testWidgets('shows the mobile workspace', (tester) async {
     await tester.pumpWidget(const SekaiTextApp());
 

@@ -241,7 +241,7 @@ class _EditorLineCardState extends State<EditorLineCard> {
   @override
   Widget build(BuildContext context) {
     final line = widget.line;
-    final character = widget.character;
+    final character = line.isNarration ? null : widget.character;
     final onChanged = widget.onChanged;
     final onInsertLine = widget.onInsertLine;
     final onRemoveLine = widget.onRemoveLine;
@@ -317,15 +317,15 @@ class _EditorLineCardState extends State<EditorLineCard> {
         : compareTranslationText(line.translation, loaded!);
     final speakerReference = _speakerController.reference;
     final speakerBaseline = _speakerController.baseline;
+    final canEditSpeaker = line.isDialogue && !line.isNarration;
+    final showReferenceSpeaker =
+        canEditSpeaker && line.referenceSpeaker.trim().isNotEmpty;
     final background = widget.highlighted
         ? colorScheme.secondaryContainer
         : colorScheme.surfaceContainerLow;
     final avatarColors = _characterAvatarColors(context, character);
     final avatarText =
-        character?.avatarLabel ??
-        (line.speaker.trim().isEmpty
-            ? '?'
-            : line.speaker.trim().substring(0, 1));
+        character?.avatarLabel ?? line.label.trim().substring(0, 1);
 
     final content = Padding(
       padding: widget.fixedFrame
@@ -412,7 +412,8 @@ class _EditorLineCardState extends State<EditorLineCard> {
                   if (line.effectType == 18) '地点角标',
                   if (line.mismatch) '顺序不一致',
                   if (isDifferent) '与参考有差异',
-                  if (line.hasReferenceSpeakerDifference) '参考角色名不同',
+                  if (canEditSpeaker && line.hasReferenceSpeakerDifference)
+                    '参考角色名不同',
                   if (line.closeWindow) '结束对话框',
                   if (line.shake) '震动',
                 ].join(' · '),
@@ -469,7 +470,7 @@ class _EditorLineCardState extends State<EditorLineCard> {
             const SizedBox(height: 10),
           ],
           if (widget.showReference &&
-              (line.hasReferenceBody || line.referenceSpeaker.isNotEmpty)) ...[
+              (line.hasReferenceBody || showReferenceSpeaker)) ...[
             _ReadingSection(
               title: '参考译文',
               compact: widget.fixedFrame,
@@ -495,7 +496,7 @@ class _EditorLineCardState extends State<EditorLineCard> {
                           },
                     child: const Text('采用正文'),
                   ),
-                if (line.isDialogue && line.referenceSpeaker.trim().isNotEmpty)
+                if (showReferenceSpeaker)
                   TextButton(
                     onPressed: () {
                       onEditStart();
@@ -505,7 +506,7 @@ class _EditorLineCardState extends State<EditorLineCard> {
                   ),
               ],
               children: [
-                if (line.referenceSpeaker.trim().isNotEmpty) ...[
+                if (showReferenceSpeaker) ...[
                   Text(
                     line.referenceSpeaker,
                     style: editorStyle.copyWith(fontWeight: FontWeight.w600),
@@ -558,7 +559,7 @@ class _EditorLineCardState extends State<EditorLineCard> {
             ),
             SizedBox(height: widget.fixedFrame ? 12 : 16),
           ],
-          if (line.isDialogue) ...[
+          if (canEditSpeaker) ...[
             Focus(
               skipTraversal: true,
               onFocusChange: (focused) {
