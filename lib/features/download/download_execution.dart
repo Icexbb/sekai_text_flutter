@@ -145,6 +145,8 @@ extension _DownloadExecution on _DownloadPageState {
         );
       }
       if (mounted) _update(() => _message = '已生成并打开：${chapter.title}');
+    } on ProjectSwitchBlocked {
+      if (mounted) _update(() => _message = '已生成章节，可从文件列表打开');
     } catch (error) {
       if (mounted) _update(() => _message = '生成失败：$error');
     } finally {
@@ -349,6 +351,8 @@ extension _DownloadExecution on _DownloadPageState {
         await widget.onScriptDownloaded(script);
       }
       if (mounted) _update(() => _message = successMessage);
+    } on ProjectSwitchBlocked {
+      if (mounted) _update(() => _message = '已下载章节，可从文件列表打开');
     } catch (error) {
       if (mounted) {
         _update(

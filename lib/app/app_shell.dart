@@ -46,6 +46,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   var _homeRevision = 0;
   var _translationLoadRevision = 0;
   Timer? _saveTimer;
+  bool _openingLocalScript = false;
+  bool _checkingProjectSwitch = false;
+  bool _writingImportedProject = false;
   final _projectSaveState = ValueNotifier(ProjectSaveState.saved);
   late final ProjectSaveQueue _saveQueue = ProjectSaveQueue(
     ProjectService.save,
@@ -85,7 +88,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   }
 
   Future<void> _setScript(ScriptDocument script) async {
-    await _persistCurrentProjectBeforeSwitch();
+    if (!await _persistCurrentProjectBeforeSwitch()) {
+      throw const ProjectSwitchBlocked();
+    }
     if (!mounted) return;
     final project = ProjectSnapshot.create(script);
     unawaited(VoicePlaybackService.prefetchScript(script));
@@ -99,11 +104,73 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     unawaited(_saveEditedProject(project));
   }
 
-  Future<void> _persistCurrentProjectBeforeSwitch() async {
-    _saveTimer?.cancel();
-    _saveTimer = null;
-    final project = _project;
-    if (project != null) await _queueProjectSave(project);
+  Future<bool> _persistCurrentProjectBeforeSwitch() async {
+    if (_checkingProjectSwitch || _writingImportedProject) return false;
+    _checkingProjectSwitch = true;
+    try {
+      while (mounted) {
+        _saveTimer?.cancel();
+        _saveTimer = null;
+        final project = _project;
+        if (project == null) return true;
+        final saved = await _queueProjectSave(project);
+        if (!mounted) return false;
+        if (saved) {
+          if (identical(project, _project)) return true;
+          continue;
+        }
+        final retry = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('当前项目保存失败'),
+            content: const Text('当前译文仍在编辑器中。可以重试保存，或导出项目快照备份。'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('留在当前项目'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('导出快照'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('重试保存'),
+              ),
+            ],
+          ),
+        );
+        if (!mounted) return false;
+        if (retry == true) continue;
+        _selectPage(2);
+        if (retry == false) await _exportProject(_project ?? project);
+        return false;
+      }
+      return false;
+    } finally {
+      _checkingProjectSwitch = false;
+    }
+  }
+
+  Future<void> _openLocalScript() async {
+    if (_openingLocalScript) return;
+    _openingLocalScript = true;
+    try {
+      final picked = await FileService.pickTextFile();
+      if (!mounted || picked == null) return;
+      final script = ScriptDocument.fromJsonText(picked.name, picked.content);
+      if (script.lines.isEmpty) throw const FormatException('文件没有可编辑的剧本事件');
+      await _setScript(script);
+    } on ProjectSwitchBlocked {
+      // The current project's recovery dialog already handled the failure.
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('打开剧本失败：$error')));
+      }
+    } finally {
+      _openingLocalScript = false;
+    }
   }
 
   Future<void> _initializeIncomingFiles() async {
@@ -137,6 +204,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         }
         return;
       }
+    } on ProjectSwitchBlocked {
+      return;
     } on FormatException {
       // Non-JSON files continue through the translation-file path below.
     } catch (error) {
@@ -282,8 +351,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   }
 
   Future<void> _openProject(ProjectSnapshot project) async {
-    await _persistCurrentProjectBeforeSwitch();
-    if (!mounted) return;
+    if (!await _persistCurrentProjectBeforeSwitch() || !mounted) return;
     setState(() {
       _project = _project?.id == project.id ? _project : project;
       _script = _project!.script;
@@ -349,6 +417,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   }
 
   Future<void> _saveEditedProject(ProjectSnapshot project) async {
+    if (_writingImportedProject) return;
     await _queueProjectSave(project);
     if (mounted) setState(() => _homeRevision++);
   }
@@ -357,7 +426,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     _saveTimer?.cancel();
     _saveTimer = null;
     final project = _project;
-    if (project == null) return;
+    if (project == null || _writingImportedProject) return;
     await _queueProjectSave(project);
     if (mounted) setState(() => _homeRevision++);
   }
@@ -450,9 +519,15 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       );
       if (!mounted || confirmed != true) return;
     }
-    await _persistCurrentProjectBeforeSwitch();
-    if (!await _queueProjectSave(project)) {
-      throw const FileSystemException('无法写入导入的项目');
+    if (!await _persistCurrentProjectBeforeSwitch() || !mounted) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() => _writingImportedProject = true);
+    try {
+      if (!await _queueProjectSave(project)) {
+        throw const FileSystemException('无法写入导入的项目');
+      }
+    } finally {
+      if (mounted) setState(() => _writingImportedProject = false);
     }
     if (!mounted) return;
     _projectSaveState.value = ProjectSaveState.saved;
@@ -512,7 +587,13 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       HomePage(
         script: _script,
         refreshToken: _homeRevision,
-        onOpenEditor: () => _selectPage(2),
+        onOpenEditor: () {
+          if (_script == null) {
+            unawaited(_openLocalScript());
+          } else {
+            _selectPage(2);
+          }
+        },
         onOpenDownloads: () => _selectPage(1),
         onOpenProject: _openProject,
         onDeleteProject: _deleteProject,
@@ -550,22 +631,25 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       ),
     ];
     return Scaffold(
-      body: SafeArea(
-        child: IndexedStack(
-          index: _selectedIndex,
-          children: [
-            for (var i = 0; i < pages.length; i++)
-              if (_visitedPages.contains(i))
-                TickerMode(
-                  enabled: i == _selectedIndex,
-                  child: ExcludeFocus(
-                    excluding: i != _selectedIndex,
-                    child: pages[i],
-                  ),
-                )
-              else
-                const SizedBox.shrink(),
-          ],
+      body: AbsorbPointer(
+        absorbing: _writingImportedProject,
+        child: SafeArea(
+          child: IndexedStack(
+            index: _selectedIndex,
+            children: [
+              for (var i = 0; i < pages.length; i++)
+                if (_visitedPages.contains(i))
+                  TickerMode(
+                    enabled: i == _selectedIndex,
+                    child: ExcludeFocus(
+                      excluding: i != _selectedIndex,
+                      child: pages[i],
+                    ),
+                  )
+                else
+                  const SizedBox.shrink(),
+            ],
+          ),
         ),
       ),
       bottomNavigationBar: keyboardOpen

@@ -18,6 +18,8 @@ extension _EditorFiles on _EditorPageState {
       }
       await widget.onScriptChanged(script);
       _update(() => _message = '已加载 ${script.lines.length} 个剧本事件');
+    } on ProjectSwitchBlocked {
+      // The current project's recovery dialog already handled the failure.
     } catch (error) {
       if (mounted) _update(() => _message = '读取剧本失败：$error');
     } finally {

@@ -69,6 +69,8 @@ extension _DownloadFileActions on _DownloadPageState {
       final script = ScriptDocument.fromJsonText(downloaded.name, content);
       await widget.onScriptDownloaded(script);
       if (mounted) _update(() => _message = '已打开 ${downloaded.name}');
+    } on ProjectSwitchBlocked {
+      // The current project's recovery dialog already handled the failure.
     } catch (error) {
       if (mounted) _update(() => _message = '该文件不是可识别的剧本 JSON：$error');
     }
