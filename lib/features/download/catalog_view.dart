@@ -40,20 +40,45 @@ extension _CatalogView on _DownloadPageState {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (catalog == null && !_catalogLoading)
+        if (_catalogError case final error?)
           Padding(
             padding: const EdgeInsets.fromLTRB(8, 22, 8, 12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('目录暂不可用', style: theme.textTheme.titleLarge),
+                Text(
+                  catalog == null ? '目录暂不可用' : '目录刷新失败',
+                  style: theme.textTheme.titleLarge,
+                ),
                 const SizedBox(height: 8),
-                const Text('检查连接后可以重新载入。'),
+                Text(catalog == null ? '检查连接后可以重新载入。' : '仍可浏览上次加载的目录。'),
                 const SizedBox(height: 12),
-                OutlinedButton.icon(
-                  onPressed: () => _loadCatalog(refresh: true),
-                  icon: const Icon(Icons.refresh),
-                  label: const Text('重新载入'),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: () => _loadCatalog(refresh: true),
+                      icon: const Icon(Icons.refresh),
+                      label: const Text('重新载入'),
+                    ),
+                    TextButton(
+                      onPressed: () => showDialog<void>(
+                        context: context,
+                        builder: (context) => AlertDialog(
+                          title: const Text('目录加载详情'),
+                          scrollable: true,
+                          content: SelectableText('$error'),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(context),
+                              child: const Text('关闭'),
+                            ),
+                          ],
+                        ),
+                      ),
+                      child: const Text('查看详情'),
+                    ),
+                  ],
                 ),
               ],
             ),

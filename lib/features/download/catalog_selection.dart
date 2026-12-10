@@ -224,7 +224,7 @@ extension _CatalogSelection on _DownloadPageState {
     final revision = ++_catalogRevision;
     _update(() {
       _catalogLoading = true;
-      _message = refresh ? '正在刷新故事目录…' : '正在加载故事目录…';
+      _catalogError = null;
     });
     try {
       final catalog = await CatalogService.load(refresh: refresh);
@@ -232,11 +232,10 @@ extension _CatalogSelection on _DownloadPageState {
       _update(() {
         _catalog = catalog;
         _resetCatalogSelection();
-        _message = null;
       });
     } catch (error) {
       if (mounted && revision == _catalogRevision) {
-        _update(() => _message = '故事目录加载失败：$error');
+        _update(() => _catalogError = error);
       }
     } finally {
       if (mounted && revision == _catalogRevision) {

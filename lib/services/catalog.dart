@@ -26,7 +26,7 @@ class CatalogService {
       try {
         return await _loadCatalog(candidate, refresh: refresh);
       } catch (error) {
-        lastError = error;
+        lastError = Exception('${candidate.name}：$error');
       }
     }
     throw lastError ?? const FormatException('没有可用的故事数据源');

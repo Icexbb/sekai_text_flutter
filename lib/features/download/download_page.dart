@@ -66,6 +66,7 @@ class _DownloadPageState extends State<DownloadPage> {
   bool _downloading = false;
   bool _batchSubmitting = false;
   bool _catalogLoading = false;
+  Object? _catalogError;
   StoryCatalog? _catalog;
   StoryCategory _category = StoryCategory.main;
   int _catalogCharacterFilter = 0;
@@ -298,6 +299,7 @@ class _DownloadPageState extends State<DownloadPage> {
                       _category == StoryCategory.main ||
                       _category == StoryCategory.event) &&
                   _catalog != null &&
+                  _catalogError == null &&
                   constraints.maxHeight >=
                       (_category == StoryCategory.area
                           ? 540
