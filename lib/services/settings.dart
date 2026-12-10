@@ -30,6 +30,12 @@ class SettingsService {
     await MediaStore.cache.trim();
   }
 
+  static Future<bool> loadVoiceWifiOnly() async =>
+      (await _read())['voiceWifiOnly'] == true;
+
+  static Future<void> saveVoiceWifiOnly(bool value) =>
+      _update('voiceWifiOnly', value);
+
   static Future<String?> loadDataSourceName() async {
     final settings = await _read();
     return settings['dataSource'] is String

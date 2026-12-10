@@ -68,6 +68,10 @@ class StoryLine {
     return '$type:$number';
   }
 
+  String get editorWorkspaceKey =>
+      translationKey ??
+      jsonEncode([sourceIndex, kind.name, speaker, sourceText]);
+
   String _translation;
   TranslationBodyState? _bodyState;
 

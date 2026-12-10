@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
@@ -194,14 +193,7 @@ class _EditorPageState extends State<EditorPage> {
     }
   }
 
-  String _loadedKey(StoryLine line) =>
-      line.translationKey ??
-      jsonEncode([
-        line.sourceIndex,
-        line.kind.name,
-        line.speaker,
-        line.sourceText,
-      ]);
+  String _loadedKey(StoryLine line) => line.editorWorkspaceKey;
 
   void _restoreTranslationWorkspace() {
     final workspace = widget.translationWorkspace;
@@ -672,6 +664,13 @@ class _EditorPageState extends State<EditorPage> {
                     ),
                 ],
               ],
+            ),
+          ),
+        if (!keyboardOpen)
+          VoiceCacheControl(
+            script: script,
+            startAt: () => script.lines.indexWhere(
+              (line) => _loadedKey(line) == _activeLineKey,
             ),
           ),
         if (!keyboardOpen && _message != null)

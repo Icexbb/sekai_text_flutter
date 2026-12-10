@@ -73,7 +73,9 @@ class _MediaCacheSettingState extends State<MediaCacheSetting> {
     setState(() => _busy = true);
     try {
       if (action == 0) {
-        final prefetchStopped = VoicePlaybackService.cancelPrefetch();
+        final prefetchStopped = VoicePlaybackService.pausePrefetch(
+          resetProgress: true,
+        );
         await VoicePlaybackService.stop();
         await prefetchStopped;
         await MediaStore.cache.trim(clear: true);

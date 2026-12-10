@@ -20,6 +20,21 @@ void main() {
     messenger.setMockMethodCallHandler(channel, (_) async => root.path);
     addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
     await SettingsService.saveDataSourceName(StoryDataSource.sekaiBest.name);
+    await SettingsService.saveVoiceWifiOnly(true);
+    const connectivity = MethodChannel(
+      'dev.fluttercommunity.plus/connectivity',
+    );
+    const events = MethodChannel(
+      'dev.fluttercommunity.plus/connectivity_status',
+    );
+    var connection = 'mobile';
+    messenger.setMockMethodCallHandler(connectivity, (_) async => [connection]);
+    messenger.setMockMethodCallHandler(events, (_) async => null);
+    addTearDown(() async {
+      await VoicePlaybackService.cancelPrefetch();
+      messenger.setMockMethodCallHandler(connectivity, null);
+      messenger.setMockMethodCallHandler(events, null);
+    });
 
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     addTearDown(() => server.close(force: true));
@@ -45,10 +60,27 @@ void main() {
     );
 
     await HttpOverrides.runWithHttpOverrides(() async {
-      await VoicePlaybackService.prefetchScript(script);
+      await VoicePlaybackService.prefetchScript(script, startAt: 2);
+      expect(requests, isEmpty);
+      expect(
+        VoicePlaybackService.prefetchState.value?.phase,
+        VoicePrefetchPhase.waitingForWifi,
+      );
+      await VoicePlaybackService.pausePrefetch();
+      expect(
+        VoicePlaybackService.prefetchState.value?.phase,
+        VoicePrefetchPhase.paused,
+      );
+      connection = 'wifi';
+      await VoicePlaybackService.prefetchScript(script, startAt: 2);
+      expect(VoicePlaybackService.prefetchState.value?.cached, 2);
+      expect(
+        VoicePlaybackService.prefetchState.value?.phase,
+        VoicePrefetchPhase.complete,
+      );
       await VoicePlaybackService.prefetchScript(script);
     }, _LoopbackHttpOverrides(server.port));
-    expect(requests, ['first.mp3', 'second.mp3']);
+    expect(requests, ['second.mp3', 'first.mp3']);
     expect(await MediaStore.cache.sizeBytes(), 6);
   });
 

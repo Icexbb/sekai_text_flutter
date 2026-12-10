@@ -358,7 +358,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       _selectedIndex = 2;
       _homeRevision++;
     });
-    unawaited(VoicePlaybackService.prefetchScript(_script!));
+    _prefetchProjectVoices(_project!);
     _projectSaveState.value = ProjectSaveState.saved;
   }
 
@@ -531,7 +531,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     }
     if (!mounted) return;
     _projectSaveState.value = ProjectSaveState.saved;
-    unawaited(VoicePlaybackService.prefetchScript(project.script));
+    _prefetchProjectVoices(project);
     setState(() {
       _project = project;
       _script = project.script;
@@ -559,6 +559,16 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
             .showSnackBar(SnackBar(content: Text('项目导出失败：$error')));
       }
     }
+  }
+
+  void _prefetchProjectVoices(ProjectSnapshot project) {
+    final key = project.translationWorkspace?.lineKey;
+    final start = project.script.lines.indexWhere(
+      (line) => line.editorWorkspaceKey == key,
+    );
+    unawaited(
+      VoicePlaybackService.prefetchScript(project.script, startAt: start),
+    );
   }
 
   Future<void> _shareProject(ProjectSnapshot project) async {

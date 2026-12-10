@@ -1,7 +1,131 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
+import '../../../models.dart';
 import '../../../services.dart';
 import '../../../shared/widgets/workspace_sheet.dart';
+
+class VoiceCacheControl extends StatelessWidget {
+  const VoiceCacheControl({
+    super.key,
+    required this.script,
+    required this.startAt,
+  });
+
+  final ScriptDocument script;
+  final int Function() startAt;
+
+  String _label(VoicePrefetch progress) {
+    final status = switch (progress.phase) {
+      VoicePrefetchPhase.caching => '缓存中',
+      VoicePrefetchPhase.paused => '已暂停',
+      VoicePrefetchPhase.waitingForWifi => '等待 Wi-Fi',
+      VoicePrefetchPhase.complete => '已缓存',
+      VoicePrefetchPhase.incomplete => '缓存未完成',
+    };
+    return '$status ${progress.cached} / ${progress.total}';
+  }
+
+  void _restart() {
+    unawaited(VoicePlaybackService.prefetchScript(script, startAt: startAt()));
+  }
+
+  Future<void> _manage(BuildContext context) async {
+    var wifiOnly = await SettingsService.loadVoiceWifiOnly();
+    var savingSetting = false;
+    if (!context.mounted) return;
+    await showWorkspaceSheet<void>(
+      context,
+      title: '剧情语音缓存',
+      children: [
+        ValueListenableBuilder<VoicePrefetch?>(
+          valueListenable: VoicePlaybackService.prefetchState,
+          builder: (context, progress, _) {
+            if (progress == null || !identical(progress.script, script)) {
+              return const SizedBox.shrink();
+            }
+            final caching = progress.phase == VoicePrefetchPhase.caching;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(_label(progress)),
+                const SizedBox(height: 8),
+                LinearProgressIndicator(
+                  value: progress.cached / progress.total,
+                ),
+                const SizedBox(height: 8),
+                if (progress.phase != VoicePrefetchPhase.complete)
+                  OutlinedButton.icon(
+                    onPressed: caching
+                        ? VoicePlaybackService.pausePrefetch
+                        : _restart,
+                    icon: Icon(caching ? Icons.pause : Icons.refresh),
+                    label: Text(caching ? '暂停预缓存' : '重新检查并缓存'),
+                  ),
+              ],
+            );
+          },
+        ),
+        StatefulBuilder(
+          builder: (context, setState) => SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('仅在 Wi-Fi 下自动缓存'),
+            subtitle: const Text('手动试听仍可使用当前网络'),
+            value: wifiOnly,
+            onChanged: savingSetting
+                ? null
+                : (value) async {
+                    setState(() => savingSetting = true);
+                    try {
+                      await SettingsService.saveVoiceWifiOnly(value);
+                      if (!context.mounted) return;
+                      setState(() => wifiOnly = value);
+                      final progress = VoicePlaybackService.prefetchState.value;
+                      if (identical(progress?.script, script) &&
+                          progress?.phase != VoicePrefetchPhase.paused &&
+                          progress?.phase != VoicePrefetchPhase.complete) {
+                        _restart();
+                      }
+                    } catch (_) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('无法保存语音缓存设置')),
+                        );
+                      }
+                    } finally {
+                      if (context.mounted) {
+                        setState(() => savingSetting = false);
+                      }
+                    }
+                  },
+          ),
+        ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<VoicePrefetch?>(
+    valueListenable: VoicePlaybackService.prefetchState,
+    builder: (context, progress, _) {
+      if (progress == null || !identical(progress.script, script)) {
+        return const SizedBox.shrink();
+      }
+      return Align(
+        alignment: Alignment.centerLeft,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: TextButton.icon(
+            onPressed: () => _manage(context),
+            icon: const Icon(Icons.cloud_download_outlined),
+            label: Text('语音 · ${_label(progress)}'),
+          ),
+        ),
+      );
+    },
+  );
+}
 
 class VoiceButton extends StatelessWidget {
   const VoiceButton({super.key, required this.id, required this.onPressed});
