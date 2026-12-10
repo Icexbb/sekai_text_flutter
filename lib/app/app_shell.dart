@@ -44,6 +44,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   ScriptDocument? _script;
   ProjectSnapshot? _project;
   var _homeRevision = 0;
+  var _reviewJumpRevision = 0;
   var _translationLoadRevision = 0;
   Timer? _saveTimer;
   bool _openingLocalScript = false;
@@ -350,13 +351,17 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     }
   }
 
-  Future<void> _openProject(ProjectSnapshot project) async {
+  Future<void> _openProject(
+    ProjectSnapshot project, {
+    bool jumpToReview = false,
+  }) async {
     if (!await _persistCurrentProjectBeforeSwitch() || !mounted) return;
     setState(() {
       _project = _project?.id == project.id ? _project : project;
       _script = _project!.script;
       _selectedIndex = 2;
       _homeRevision++;
+      if (jumpToReview) _reviewJumpRevision++;
     });
     _prefetchProjectVoices(_project!);
     _projectSaveState.value = ProjectSaveState.saved;
@@ -606,6 +611,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         },
         onOpenDownloads: () => _selectPage(1),
         onOpenProject: _openProject,
+        onOpenProjectReview: (project) =>
+            _openProject(project, jumpToReview: true),
         onDeleteProject: _deleteProject,
         onImportProject: _importProject,
         onExportProject: _exportProject,
@@ -618,6 +625,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         active: _selectedIndex == 1,
       ),
       EditorPage(
+        reviewJumpRevision: _reviewJumpRevision,
         translationLoadRevision: _translationLoadRevision,
         translationSync: _project?.translationSync ?? defaultTranslationSync,
         onTranslationSyncChanged: _onTranslationSyncChanged,

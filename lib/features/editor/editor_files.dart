@@ -142,7 +142,7 @@ extension _EditorFiles on _EditorPageState {
         .where(
           (line) =>
               !validateLine(line, rules: _translationRules).isValid ||
-              _needsReview(line),
+              line.needsReview,
         )
         .length;
     final extras =

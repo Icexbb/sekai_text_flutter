@@ -12,6 +12,7 @@ class HomePage extends StatefulWidget {
     required this.onOpenEditor,
     required this.onOpenDownloads,
     required this.onOpenProject,
+    required this.onOpenProjectReview,
     required this.onDeleteProject,
     required this.onImportProject,
     required this.onExportProject,
@@ -24,6 +25,7 @@ class HomePage extends StatefulWidget {
   final VoidCallback onOpenEditor;
   final VoidCallback onOpenDownloads;
   final Future<void> Function(ProjectSnapshot) onOpenProject;
+  final Future<void> Function(ProjectSnapshot) onOpenProjectReview;
   final Future<void> Function(ProjectSnapshot) onDeleteProject;
   final Future<void> Function() onImportProject;
   final Future<void> Function(ProjectSnapshot) onExportProject;
@@ -58,10 +60,18 @@ class _ProjectEntry {
     : processed = project.script.lines
           .where((line) => !line.isUntranslated)
           .length,
+      reviewTotal = project.script.lines
+          .where((line) => line.isReviewCandidate)
+          .length,
+      pendingReview = project.script.lines
+          .where((line) => line.needsReview)
+          .length,
       fileName = project.script.name.split(RegExp(r'[/\\]')).last;
 
   final ProjectSnapshot project;
   final int processed;
+  final int reviewTotal;
+  final int pendingReview;
   final String fileName;
 
   int get total => project.script.lines.length;
@@ -172,76 +182,83 @@ class _HomePageState extends State<HomePage> {
                     script: widget.script,
                     onOpenEditor: widget.onOpenEditor,
                     onOpenDownloads: widget.onOpenDownloads,
+                    onImportProject: projects.isEmpty
+                        ? widget.onImportProject
+                        : null,
+                    empty: snapshot.hasData && projects.isEmpty,
                   ),
-                  const SizedBox(height: 20),
-                  Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 8,
-                    children: [
-                      Text(
-                        '项目管理',
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
-                      TextButton.icon(
-                        onPressed: widget.onImportProject,
-                        icon: const Icon(Icons.file_upload_outlined),
-                        label: const Text('导入项目快照'),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: _search,
-                    onChanged: (_) => setState(() {}),
-                    textInputAction: TextInputAction.search,
-                    decoration: InputDecoration(
-                      labelText: '搜索文件名',
-                      prefixIcon: const Icon(Icons.search),
-                      suffixIcon: _search.text.isEmpty
-                          ? null
-                          : IconButton(
-                              tooltip: '清除搜索',
-                              onPressed: () => setState(_search.clear),
-                              icon: const Icon(Icons.clear),
-                            ),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    children: [
-                      PopupMenuButton<_ProjectFilter>(
-                        tooltip: '筛选项目',
-                        onSelected: (value) => setState(() => _filter = value),
-                        itemBuilder: (context) => [
-                          for (final option in _ProjectFilter.values)
-                            CheckedPopupMenuItem(
-                              value: option,
-                              checked: _filter == option,
-                              child: Text(option.label),
-                            ),
-                        ],
-                        child: _ProjectMenuLabel(
-                          Icons.filter_list,
-                          _filter.label,
+                  if (projects.isNotEmpty) ...[
+                    const SizedBox(height: 16),
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
+                      children: [
+                        Text(
+                          '项目管理',
+                          style: Theme.of(context).textTheme.titleLarge,
                         ),
+                        TextButton.icon(
+                          onPressed: widget.onImportProject,
+                          icon: const Icon(Icons.file_upload_outlined),
+                          label: const Text('导入项目快照'),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: _search,
+                      onChanged: (_) => setState(() {}),
+                      textInputAction: TextInputAction.search,
+                      decoration: InputDecoration(
+                        labelText: '搜索文件名',
+                        prefixIcon: const Icon(Icons.search),
+                        suffixIcon: _search.text.isEmpty
+                            ? null
+                            : IconButton(
+                                tooltip: '清除搜索',
+                                onPressed: () => setState(_search.clear),
+                                icon: const Icon(Icons.clear),
+                              ),
                       ),
-                      PopupMenuButton<_ProjectSort>(
-                        tooltip: '排序项目',
-                        onSelected: (value) => setState(() => _sort = value),
-                        itemBuilder: (context) => [
-                          for (final option in _ProjectSort.values)
-                            CheckedPopupMenuItem(
-                              value: option,
-                              checked: _sort == option,
-                              child: Text(option.label),
-                            ),
-                        ],
-                        child: _ProjectMenuLabel(Icons.sort, _sort.label),
-                      ),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        PopupMenuButton<_ProjectFilter>(
+                          tooltip: '筛选项目',
+                          onSelected: (value) =>
+                              setState(() => _filter = value),
+                          itemBuilder: (context) => [
+                            for (final option in _ProjectFilter.values)
+                              CheckedPopupMenuItem(
+                                value: option,
+                                checked: _filter == option,
+                                child: Text(option.label),
+                              ),
+                          ],
+                          child: _ProjectMenuLabel(
+                            Icons.filter_list,
+                            _filter.label,
+                          ),
+                        ),
+                        PopupMenuButton<_ProjectSort>(
+                          tooltip: '排序项目',
+                          onSelected: (value) => setState(() => _sort = value),
+                          itemBuilder: (context) => [
+                            for (final option in _ProjectSort.values)
+                              CheckedPopupMenuItem(
+                                value: option,
+                                checked: _sort == option,
+                                child: Text(option.label),
+                              ),
+                          ],
+                          child: _ProjectMenuLabel(Icons.sort, _sort.label),
+                        ),
+                      ],
+                    ),
+                  ],
                   if (snapshot.connectionState == ConnectionState.waiting)
                     const LinearProgressIndicator(),
                   if (snapshot.hasError) ...[
@@ -254,12 +271,12 @@ class _HomePageState extends State<HomePage> {
                         child: const Text('重试'),
                       ),
                     ),
-                  ] else if (snapshot.hasData)
-                    Text(switch ((projects.isEmpty, visible.isEmpty)) {
-                      (true, _) => '暂无已保存项目',
-                      (_, true) => '没有符合条件的项目',
-                      _ => '显示 ${visible.length} / ${projects.length} 个项目',
-                    }),
+                  ] else if (projects.isNotEmpty)
+                    Text(
+                      visible.isEmpty
+                          ? '没有符合条件的项目'
+                          : '显示 ${visible.length} / ${projects.length} 个项目',
+                    ),
                   if (!snapshot.hasError &&
                       projects.isNotEmpty &&
                       visible.isEmpty)
@@ -300,38 +317,66 @@ class _HomePageState extends State<HomePage> {
     return Card(
       key: ValueKey(project.id),
       margin: const EdgeInsets.only(bottom: 8),
-      child: ListTile(
-        leading: const Icon(Icons.book_outlined),
-        title: Text(
-          entry.fileName,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-        ),
-        subtitle: Text(
-          '${entry.status.label} · ${entry.processed}/${entry.total}\n$date',
-        ),
-        onTap: () {
-          FocusScope.of(context).unfocus();
-          unawaited(widget.onOpenProject(project));
-        },
-        trailing: PopupMenuButton<String>(
-          tooltip: '项目操作',
-          onSelected: (value) {
-            switch (value) {
-              case 'export':
-                unawaited(widget.onExportProject(project));
-              case 'share':
-                unawaited(widget.onShareProject(project));
-              case 'delete':
-                unawaited(_confirmDelete(entry));
-            }
-          },
-          itemBuilder: (context) => const [
-            PopupMenuItem(value: 'export', child: Text('导出项目快照')),
-            PopupMenuItem(value: 'share', child: Text('分享项目快照')),
-            PopupMenuItem(value: 'delete', child: Text('删除项目')),
-          ],
-        ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ListTile(
+            leading: const Icon(Icons.book_outlined),
+            title: Text(
+              entry.fileName,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+            subtitle: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('翻译 · 已处理 ${entry.processed} / ${entry.total}'),
+                Text(
+                  entry.reviewTotal == 0
+                      ? '校对 · ${project.script.referenceExtras.isEmpty ? '未导入参考译文' : '无可匹配条目'}'
+                      : '校对 · ${entry.reviewTotal - entry.pendingReview} / ${entry.reviewTotal}',
+                ),
+                if (project.script.referenceExtras.isNotEmpty)
+                  Text('参考稿多出 ${project.script.referenceExtras.length} 条'),
+                Text(date, style: Theme.of(context).textTheme.bodySmall),
+              ],
+            ),
+            onTap: () {
+              FocusScope.of(context).unfocus();
+              unawaited(widget.onOpenProject(project));
+            },
+            trailing: PopupMenuButton<String>(
+              tooltip: '项目操作',
+              onSelected: (value) {
+                switch (value) {
+                  case 'export':
+                    unawaited(widget.onExportProject(project));
+                  case 'share':
+                    unawaited(widget.onShareProject(project));
+                  case 'delete':
+                    unawaited(_confirmDelete(entry));
+                }
+              },
+              itemBuilder: (context) => const [
+                PopupMenuItem(value: 'export', child: Text('导出项目快照')),
+                PopupMenuItem(value: 'share', child: Text('分享项目快照')),
+                PopupMenuItem(value: 'delete', child: Text('删除项目')),
+              ],
+            ),
+          ),
+          if (entry.pendingReview > 0)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
+              child: TextButton.icon(
+                onPressed: () {
+                  FocusScope.of(context).unfocus();
+                  unawaited(widget.onOpenProjectReview(project));
+                },
+                icon: const Icon(Icons.arrow_forward),
+                label: Text('跳到待确认 · ${entry.pendingReview} 条'),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -363,11 +408,15 @@ class _ProjectSpotlight extends StatelessWidget {
     required this.script,
     required this.onOpenEditor,
     required this.onOpenDownloads,
+    required this.onImportProject,
+    required this.empty,
   });
 
   final ScriptDocument? script;
   final VoidCallback onOpenEditor;
   final VoidCallback onOpenDownloads;
+  final VoidCallback? onImportProject;
+  final bool empty;
 
   @override
   Widget build(BuildContext context) {
@@ -385,12 +434,6 @@ class _ProjectSpotlight extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Icon(
-              Icons.auto_stories_outlined,
-              color: Color(0xff8eeadd),
-              size: 30,
-            ),
-            const SizedBox(height: 14),
             Text(
               script?.name ?? '翻译编辑',
               style: Theme.of(context).textTheme.headlineSmall
@@ -398,9 +441,9 @@ class _ProjectSpotlight extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             if (script == null)
-              const Text(
-                '打开本地剧本，或从故事目录下载章节。',
-                style: TextStyle(color: Color(0xffd9e7f5)),
+              Text(
+                empty ? '暂无已保存项目' : '打开本地剧本，或从故事目录下载章节。',
+                style: const TextStyle(color: Color(0xffd9e7f5)),
               )
             else ...[
               Text(
@@ -437,6 +480,13 @@ class _ProjectSpotlight extends StatelessWidget {
                   icon: const Icon(Icons.download_outlined),
                   label: const Text('下载剧本'),
                 ),
+                if (onImportProject != null)
+                  TextButton.icon(
+                    style: TextButton.styleFrom(foregroundColor: Colors.white),
+                    onPressed: onImportProject,
+                    icon: const Icon(Icons.file_upload_outlined),
+                    label: const Text('导入项目快照'),
+                  ),
               ],
             ),
           ],

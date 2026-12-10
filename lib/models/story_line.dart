@@ -158,6 +158,11 @@ class StoryLine {
               (hasEmptyReference && isUntranslated))) ||
       hasReferenceSpeakerDifference;
 
+  bool get needsReview => mismatch || hasReferenceDifference;
+
+  bool get isReviewCandidate =>
+      needsReview || hasReferenceBody || referenceSpeaker.isNotEmpty;
+
   Map<String, dynamic> toJson() => {
     'sourceIndex': sourceIndex,
     'kind': kind.name,

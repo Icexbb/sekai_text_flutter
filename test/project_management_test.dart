@@ -13,6 +13,92 @@ import 'package:sekai_text_flutter/models.dart';
 import 'package:sekai_text_flutter/services.dart';
 
 void main() {
+  testWidgets('empty projects show entry actions without list controls', (
+    tester,
+  ) async {
+    _mockProjectStorage(tester);
+    await tester.runAsync(() => tester.pumpWidget(const SekaiTextApp()));
+    await _waitForProjectUi(tester, find.text('暂无已保存项目'));
+    expect(find.text('打开剧本').hitTestable(), findsOneWidget);
+    expect(find.text('下载剧本').hitTestable(), findsOneWidget);
+    expect(find.text('导入项目快照').hitTestable(), findsOneWidget);
+    expect(find.text('搜索文件名'), findsNothing);
+    expect(find.byTooltip('筛选项目'), findsNothing);
+    expect(find.byTooltip('排序项目'), findsNothing);
+  });
+
+  for (final cardLayout in [true, false]) {
+    testWidgets('opens the first pending review with cardLayout=$cardLayout', (
+      tester,
+    ) async {
+      _mockProjectStorage(tester);
+      tester.view
+        ..physicalSize = const Size(390, 844)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final script = ScriptDocument(
+        name: '待校对剧情.json',
+        lines: [
+          for (var i = 1; i <= 24; i++)
+            StoryLine(
+              sourceIndex: i - 1,
+              kind: StoryLineKind.dialogue,
+              speaker: '一歌',
+              sourceText: '第 $i 条原文',
+              translation: i == 24 ? '' : '已翻译。',
+              reference: i == 20
+                  ? '待确认的参考正文。'
+                  : i < 20
+                  ? '已翻译。'
+                  : '',
+            ),
+        ],
+        referenceExtras: ['超出剧本的参考条目'],
+      );
+      final project = ProjectSnapshot.create(script).withScript(
+        script,
+        translationWorkspace: TranslationWorkspaceState(
+          cardLayout: cardLayout,
+          lineKey: script.lines.first.editorWorkspaceKey,
+          showReference: false,
+        ),
+      );
+      await tester.runAsync(() async {
+        await ProjectService.save(project);
+        await tester.pumpWidget(const SekaiTextApp());
+      });
+      final action = find.text('跳到待确认 · 1 条');
+      await _waitForProjectUi(tester, action);
+      expect(find.text('翻译 · 已处理 23 / 24'), findsOneWidget);
+      expect(find.text('校对 · 19 / 20'), findsOneWidget);
+      expect(find.text('参考稿多出 1 条'), findsOneWidget);
+
+      Future<void> openReview() async {
+        await tester.ensureVisible(action);
+        await tester.runAsync(() => tester.tap(action));
+        await _waitForProjectUi(tester, find.text('第 20 条原文').hitTestable());
+        expect(find.text('待确认的参考正文。'), findsOneWidget);
+        expect(find.text(cardLayout ? '卡片模式' : '列表模式'), findsOneWidget);
+      }
+
+      await openReview();
+      final search = find.widgetWithText(TextField, '搜索角色或文本');
+      await tester.enterText(search, '#1');
+      await tester.pumpAndSettle();
+      expect(find.text('第 20 条原文').hitTestable(), findsNothing);
+      await tester.runAsync(() async {
+        await tester.tap(find.text('项目'));
+        await tester.pump();
+      });
+      await _waitForProjectUi(tester, action);
+      await openReview();
+      await tester.runAsync(() async {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await Future<void>.delayed(const Duration(milliseconds: 30));
+      });
+    });
+  }
+
   testWidgets('keeps the previous project snapshot after interrupted writes', (
     tester,
   ) async {
@@ -215,6 +301,7 @@ void main() {
                     onOpenEditor: () {},
                     onOpenDownloads: () {},
                     onOpenProject: (value) async => opened = value,
+                    onOpenProjectReview: (_) async {},
                     onDeleteProject: (_) async {},
                     onImportProject: () async {},
                     onExportProject: (_) async {},
@@ -279,6 +366,16 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+}
+
+Future<void> _waitForProjectUi(WidgetTester tester, Finder finder) async {
+  await tester.runAsync(() async {
+    for (var i = 0; i < 100 && finder.evaluate().isEmpty; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      await tester.pump();
+    }
+  });
+  expect(finder, findsWidgets);
 }
 
 Directory _mockProjectStorage(WidgetTester tester) {

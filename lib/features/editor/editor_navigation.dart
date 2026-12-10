@@ -56,13 +56,37 @@ extension _EditorNavigation on _EditorPageState {
       final candidate = lines[(start + step) % lines.length];
       final matches = warning
           ? !validateLine(candidate, rules: _translationRules).isValid ||
-                _needsReview(candidate)
+                candidate.needsReview
           : candidate.isUntranslated;
       if (!matches) continue;
       unawaited(_revealLine(script, candidate));
       return;
     }
     _update(() => _message = warning ? '没有带提示的条目' : '没有未译条目');
+  }
+
+  void _scheduleReviewJump() {
+    final script = widget.script;
+    final revision = widget.reviewJumpRevision;
+    if (script == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted ||
+          !identical(widget.script, script) ||
+          widget.reviewJumpRevision != revision) {
+        return;
+      }
+      final target = script.lines.where((line) => line.needsReview).firstOrNull;
+      if (target == null) {
+        _update(() => _message = '没有待确认条目');
+        return;
+      }
+      _update(() {
+        _resetLineFilters();
+        _editorMode = _EditorMode.proofread;
+        _showReference = true;
+      });
+      unawaited(_revealLine(script, target));
+    });
   }
 
   StoryLine? _firstVisibleLine(ScriptDocument script) {

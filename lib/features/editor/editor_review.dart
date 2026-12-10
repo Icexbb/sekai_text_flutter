@@ -144,9 +144,6 @@ extension _EditorReview on _EditorPageState {
     _update(() => _message = count == 0 ? '没有需要规范的对白标点' : '已规范 $count 行对白');
   }
 
-  bool _needsReview(StoryLine line) =>
-      line.mismatch || line.hasReferenceDifference;
-
   Future<void> _showIssues() async {
     final script = widget.script;
     if (script == null) return;
@@ -223,11 +220,11 @@ extension _EditorReview on _EditorPageState {
                   '${line.sourceText} ${line.translation}'
               .toLowerCase()
               .contains(query);
-      final differs = !_onlyDiff || _needsReview(line);
+      final differs = !_onlyDiff || line.needsReview;
       final problem =
           !_onlyProblems ||
           !validateLine(line, rules: _translationRules).isValid ||
-          _needsReview(line);
+          line.needsReview;
       final untranslated = !_onlyUntranslated || line.isUntranslated;
       final scene = !_sceneOnly || !line.isDialogue;
       final flashback =
@@ -238,12 +235,7 @@ extension _EditorReview on _EditorPageState {
           (line.isDialogue && line.label == _speakerFilter);
       final mode = switch (_editorMode) {
         _EditorMode.translate => true,
-        _EditorMode.proofread =>
-          !hasReference ||
-              line.hasReferenceBody ||
-              line.referenceSpeaker.isNotEmpty ||
-              line.mismatch ||
-              line.hasReferenceDifference,
+        _EditorMode.proofread => !hasReference || line.isReviewCandidate,
       };
       return matchesQuery &&
           differs &&

@@ -52,6 +52,7 @@ class EditorPage extends StatefulWidget {
     this.keyboardOpen = false,
     this.enableFileDrop = false,
     this.translationLoadRevision = 0,
+    this.reviewJumpRevision = 0,
     this.translationSync = defaultTranslationSync,
     this.onTranslationSyncChanged,
     this.translationWorkspace,
@@ -69,6 +70,7 @@ class EditorPage extends StatefulWidget {
   final bool keyboardOpen;
   final bool enableFileDrop;
   final int translationLoadRevision;
+  final int reviewJumpRevision;
   final TranslationSyncOptions translationSync;
   final ValueChanged<TranslationSyncOptions>? onTranslationSyncChanged;
   final TranslationWorkspaceState? translationWorkspace;
@@ -124,7 +126,11 @@ class _EditorPageState extends State<EditorPage> {
     _loadCharacterDirectory();
     _loadFlashbacks();
     _restoreTranslationWorkspace();
-    _scheduleScrollRestore();
+    if (widget.reviewJumpRevision > 0) {
+      _scheduleReviewJump();
+    } else {
+      _scheduleScrollRestore();
+    }
     if (widget.enableFileDrop) _setFileDropEnabled(true);
   }
 
@@ -162,6 +168,8 @@ class _EditorPageState extends State<EditorPage> {
   @override
   void didUpdateWidget(covariant EditorPage oldWidget) {
     super.didUpdateWidget(oldWidget);
+    final jumpToReview =
+        oldWidget.reviewJumpRevision != widget.reviewJumpRevision;
     if (oldWidget.enableFileDrop != widget.enableFileDrop) {
       _fileHover = null;
       _setFileDropEnabled(widget.enableFileDrop);
@@ -185,8 +193,9 @@ class _EditorPageState extends State<EditorPage> {
       _navigationRequest++;
       _restoreTranslationWorkspace();
       _message = null;
-      _scheduleScrollRestore();
+      if (!jumpToReview) _scheduleScrollRestore();
     }
+    if (jumpToReview) _scheduleReviewJump();
     if (oldWidget.translationLoadRevision != widget.translationLoadRevision) {
       _captureLoadedTranslation(imported: true);
       _saveTranslationWorkspace();
@@ -373,7 +382,7 @@ class _EditorPageState extends State<EditorPage> {
         script?.lines.where((line) => !line.isUntranslated).length ?? 0;
     final issueCount =
         (script?.lines.indexed
-                .where((entry) => !checks[entry.$1] || _needsReview(entry.$2))
+                .where((entry) => !checks[entry.$1] || entry.$2.needsReview)
                 .length ??
             0) +
         (script?.referenceExtras.length ?? 0) +
