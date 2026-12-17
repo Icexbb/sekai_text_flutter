@@ -9,6 +9,7 @@ import '../../shared/widgets/cached_artwork.dart';
 import '../../shared/widgets/workspace_sheet.dart';
 import 'widgets/activity_picker_row.dart';
 import 'widgets/card_artwork_preview.dart';
+import 'widgets/download_header_title.dart';
 import 'widgets/catalog_tabs.dart';
 import 'widgets/area_dialogue_filters.dart';
 import 'widgets/chapter_checklist.dart';
@@ -146,7 +147,6 @@ class _DownloadPageState extends State<DownloadPage> {
     const headerText = Color(0xfff9f5ff);
     const secondaryText = Color(0xffd1c9e6);
     const indicator = Color(0xffd9c2ff);
-    final source = _catalog?.source.name;
     return Material(
       color: header,
       child: Column(
@@ -156,23 +156,12 @@ class _DownloadPageState extends State<DownloadPage> {
             child: Row(
               children: [
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '下载',
-                        style: theme.textTheme.headlineSmall?.copyWith(
-                          color: headerText,
-                        ),
-                      ),
-                      if (_panel == _DownloadPanel.catalog && source != null)
-                        Text(
-                          source,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: secondaryText,
-                          ),
-                        ),
-                    ],
+                  child: DownloadHeaderTitle(
+                    source: _panel == _DownloadPanel.catalog
+                        ? _catalog?.source.name
+                        : null,
+                    titleColor: headerText,
+                    sourceColor: secondaryText,
                   ),
                 ),
                 PopupMenuButton<DownloadConflictPolicy>(
