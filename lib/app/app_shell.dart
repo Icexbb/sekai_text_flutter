@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 
 import '../models.dart';
 import '../services.dart';
+import '../l10n/app_localizations.dart';
+import '../l10n/app_localizations_zh.dart';
 import '../features/download/download_page.dart';
 import '../features/editor/editor_page.dart';
 import '../features/projects/home_page.dart';
@@ -596,6 +598,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
+    final messages =
+        Localizations.of<AppLocalizations>(context, AppLocalizations) ??
+        AppLocalizationsZh();
     _visitedPages.add(_selectedIndex);
     final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
     final pages = [
@@ -683,11 +688,11 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                 ),
                 child: Row(
                   children: [
-                    for (final (index, item) in const [
-                      (Icons.folder_outlined, '项目'),
-                      (Icons.explore_outlined, '下载'),
-                      (Icons.edit_note, '编辑'),
-                      (Icons.settings_outlined, '设置'),
+                    for (final (index, item) in [
+                      (Icons.folder_outlined, messages.projectsTab),
+                      (Icons.explore_outlined, messages.downloadsTab),
+                      (Icons.edit_note, messages.editorTab),
+                      (Icons.settings_outlined, messages.settingsTab),
                     ].indexed)
                       WorkspaceAction(
                         icon: item.$1,

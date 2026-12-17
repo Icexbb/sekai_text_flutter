@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../services.dart';
+import '../l10n/app_localizations.dart';
 import 'app_shell.dart';
 import 'workbench_theme.dart';
 
@@ -54,6 +55,9 @@ class _SekaiTextAppState extends State<SekaiTextApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      locale: const Locale('zh'),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
       title: 'Sekai Text',
       debugShowCheckedModeBanner: false,
       theme: workbenchTheme(Brightness.light),
