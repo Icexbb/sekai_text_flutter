@@ -210,6 +210,34 @@ class _EditorLineCardState extends State<EditorLineCard> {
     ],
   );
 
+  static final _brackets = RegExp(r'([「『（“‘【(])|[」』）”’】)]');
+
+  Future<void> _showBracketOptions() => showWorkspaceActions(
+    context,
+    title: '转换本条译文中的所有括号和引号',
+    actions: [
+      for (final pair in const ['「」', '『』', '（）', '“”', '‘’'])
+        (Icons.format_quote, '转换为$pair', () => _convertBrackets(pair)),
+    ],
+  );
+
+  void _convertBrackets(String pair) {
+    if (!mounted) return;
+    final line = widget.line;
+    final converted = line.translation.replaceAllMapped(
+      _brackets,
+      (match) => match[1] != null ? pair[0] : pair[1],
+    );
+    if (converted == line.translation) return;
+    widget.onEditStart();
+    line.translation = converted;
+    _translationController.value = _translationController.value.copyWith(
+      text: converted,
+      composing: TextRange.empty,
+    );
+    widget.onChanged();
+  }
+
   void _insertCharacter(String character) {
     if (!mounted) return;
     final line = widget.line;
@@ -365,6 +393,8 @@ class _EditorLineCardState extends State<EditorLineCard> {
                   title: '第 ${line.sourceIndex + 1} 个事件',
                   actions: [
                     (Icons.text_fields, '插入特殊字符', _showSpecialCharacters),
+                    if (_brackets.hasMatch(line.translation))
+                      (Icons.format_quote, '转换括号和引号', _showBracketOptions),
                     for (final state in [
                       TranslationBodyState.untranslated,
                       TranslationBodyState.intentionallyEmpty,

@@ -5,6 +5,47 @@ import 'package:sekai_text_flutter/main.dart';
 import 'package:sekai_text_flutter/models.dart';
 
 void main() {
+  testWidgets('converts brackets in one event and undoes in one step', (
+    tester,
+  ) async {
+    addTearDown(tester.view.reset);
+    tester.view
+      ..physicalSize = const Size(360, 640)
+      ..devicePixelRatio = 1;
+    const original = '【甲】“乙”\n(丙)『丁』';
+    final script = ScriptDocument(
+      name: 'input.json',
+      lines: [
+        for (var i = 0; i < 2; i++)
+          StoryLine(
+            sourceIndex: i,
+            kind: StoryLineKind.dialogue,
+            speaker: '一歌',
+            sourceText: '原文',
+            translation: original,
+          ),
+      ],
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: EditorPage(script: script, onScriptChanged: (_) async {}),
+        ),
+      ),
+    );
+    await tester.tap(find.byTooltip('事件操作').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('转换括号和引号'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('转换为「」'));
+    await tester.pumpAndSettle();
+    expect(script.lines.first.translation, '「甲」「乙」\n「丙」「丁」');
+    expect(script.lines.last.translation, original);
+    await tester.tap(find.byTooltip('撤销'));
+    await tester.pumpAndSettle();
+    expect(script.lines.first.translation, original);
+  });
+
   testWidgets(
     'restores independent text size and markers, and inserts symbols',
     (tester) async {
