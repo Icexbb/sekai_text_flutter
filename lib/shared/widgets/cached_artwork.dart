@@ -13,6 +13,7 @@ class CachedArtwork extends StatelessWidget {
     this.fit = BoxFit.cover,
     this.label,
     this.cacheWidth,
+    this.cardBundle,
     this.width,
     this.height,
   });
@@ -22,6 +23,7 @@ class CachedArtwork extends StatelessWidget {
   final BoxFit fit;
   final String? label;
   final int? cacheWidth;
+  final String? cardBundle;
   final double? width;
   final double? height;
 
@@ -30,7 +32,11 @@ class CachedArtwork extends StatelessWidget {
     if (urls.isEmpty) return fallback;
 
     return Image(
-      image: ResizeImage.resizeIfNeeded(cacheWidth, null, _ArtworkImage(urls)),
+      image: ResizeImage.resizeIfNeeded(
+        cacheWidth,
+        null,
+        _ArtworkImage(urls, cardBundle),
+      ),
       fit: fit,
       width: width,
       height: height,
@@ -44,9 +50,11 @@ class CachedArtwork extends StatelessWidget {
 }
 
 class _ArtworkImage extends ImageProvider<_ArtworkImage> {
-  _ArtworkImage(List<Uri> urls) : urls = List.unmodifiable(urls);
+  _ArtworkImage(List<Uri> urls, this.cardBundle)
+    : urls = List.unmodifiable(urls);
 
   final List<Uri> urls;
+  final String? cardBundle;
 
   @override
   Future<_ArtworkImage> obtainKey(ImageConfiguration configuration) =>
@@ -59,14 +67,18 @@ class _ArtworkImage extends ImageProvider<_ArtworkImage> {
   ) => MultiFrameImageStreamCompleter(codec: key._decode(decode), scale: 1);
 
   Future<ui.Codec> _decode(ImageDecoderCallback decode) async {
-    final bytes = await MediaStore.image(urls);
+    final bytes = cardBundle == null
+        ? await MediaStore.image(urls)
+        : (await MediaStore.cardImage(cardBundle!, false, urls)).bytes;
     return decode(await ui.ImmutableBuffer.fromUint8List(bytes));
   }
 
   @override
   bool operator ==(Object other) =>
-      other is _ArtworkImage && listEquals(urls, other.urls);
+      other is _ArtworkImage &&
+      cardBundle == other.cardBundle &&
+      listEquals(urls, other.urls);
 
   @override
-  int get hashCode => Object.hashAll(urls);
+  int get hashCode => Object.hash(cardBundle, Object.hashAll(urls));
 }

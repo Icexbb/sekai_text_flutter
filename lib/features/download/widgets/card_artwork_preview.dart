@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -13,7 +12,7 @@ class CardArtworkPreview extends StatefulWidget {
     required this.export,
   });
   final StoryCollection story;
-  final Future<Uint8List> Function(bool trained) load;
+  final Future<({Uint8List bytes, bool saved})> Function(bool trained) load;
   final Future<String?> Function(
     Uint8List bytes,
     String bundle,
@@ -31,11 +30,17 @@ class _CardArtworkPreviewState extends State<CardArtworkPreview> {
   bool trained = false;
   bool busy = false;
   String? message;
-  late Future<Uint8List> image = widget.load(false);
+  late Future<({Uint8List bytes, bool saved})> image = widget.load(false);
+  bool justSaved = false;
+  bool get mobile => switch (Theme.of(context).platform) {
+    TargetPlatform.android || TargetPlatform.iOS => true,
+    _ => false,
+  };
 
   void select(bool value) => setState(() {
     trained = value;
     message = null;
+    justSaved = false;
     image = widget.load(value);
   });
 
@@ -51,10 +56,9 @@ class _CardArtworkPreviewState extends State<CardArtworkPreview> {
         widget.story.artworkBundle,
         trained,
         !share,
-        Platform.isAndroid || Platform.isIOS
-            ? box.localToGlobal(Offset.zero) & box.size
-            : null,
+        mobile ? box.localToGlobal(Offset.zero) & box.size : null,
       );
+      if (!share) justSaved = true;
     } catch (error) {
       message = '${share ? '分享' : '保存'}失败：$error';
     } finally {
@@ -81,7 +85,7 @@ class _CardArtworkPreviewState extends State<CardArtworkPreview> {
               ),
           ],
         ),
-      FutureBuilder<Uint8List>(
+      FutureBuilder<({Uint8List bytes, bool saved})>(
         future: image,
         builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
@@ -90,14 +94,16 @@ class _CardArtworkPreviewState extends State<CardArtworkPreview> {
               child: Center(child: CircularProgressIndicator()),
             );
           }
-          final bytes = snapshot.data;
-          if (bytes == null) {
+          final loaded = snapshot.data;
+          if (loaded == null) {
             return TextButton.icon(
               onPressed: () => select(trained),
               icon: const Icon(Icons.refresh),
               label: const Text('卡图加载失败，重试'),
             );
           }
+          final bytes = loaded.bytes;
+          final saved = loaded.saved || justSaved;
           return Column(
             children: [
               Image.memory(
@@ -110,12 +116,15 @@ class _CardArtworkPreviewState extends State<CardArtworkPreview> {
                 spacing: 12,
                 runSpacing: 8,
                 children: [
-                  FilledButton.icon(
-                    onPressed: busy ? null : () => send(bytes),
-                    icon: const Icon(Icons.download_outlined),
-                    label: const Text('保存卡图'),
-                  ),
-                  if (Platform.isAndroid || Platform.isIOS)
+                  if (!saved)
+                    FilledButton.icon(
+                      onPressed: busy ? null : () => send(bytes),
+                      icon: const Icon(Icons.download_outlined),
+                      label: const Text('保存卡图'),
+                    )
+                  else if (!mobile)
+                    const Text('已保存'),
+                  if (mobile)
                     OutlinedButton.icon(
                       onPressed: busy ? null : () => send(bytes, share: true),
                       icon: const Icon(Icons.share_outlined),

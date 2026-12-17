@@ -195,6 +195,7 @@ extension _CatalogView on _DownloadPageState {
                                 : 2.2,
                             child: CachedArtwork(
                               urls: artwork,
+                              cardBundle: story.artworkBundle,
                               cacheWidth: 960,
                               fallback: ColoredBox(
                                 color: cover,

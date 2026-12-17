@@ -34,7 +34,20 @@ void main() {
     'card files keep source names per bundle and exist before sharing',
     () async {
       StorageRoot.current = await open(mobile: true);
-      final bytes = Uint8List.fromList([0x89, 0x50, 0x4e, 0x47]);
+      final bytes = Uint8List.fromList([
+        0x89,
+        0x50,
+        0x4e,
+        0x47,
+        13,
+        10,
+        26,
+        10,
+        0,
+        0,
+        0,
+        13,
+      ]);
       const channel = MethodChannel('dev.fluttercommunity.plus/share');
       final messenger =
           TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger;
@@ -59,6 +72,9 @@ void main() {
       await FileService.exportArtwork(bytes, 'card2', false, true, null);
       await FileService.clearCaches();
       expect(await File(shared!).readAsBytes(), bytes);
+      final offline = await MediaStore.cardImage('card1', false, const []);
+      expect(offline.saved, isTrue);
+      expect(offline.bytes, bytes);
       expect(
         await File('${documents.path}/artwork/card1/card_after_training.png')
             .exists(),

@@ -26,6 +26,23 @@ class MediaStore {
     }
   }
 
+  static Future<({Uint8List bytes, bool saved})> cardImage(
+    String bundle,
+    bool trained,
+    List<Uri> urls,
+  ) async {
+    final file = await FileService.artworkFile(bundle, trained);
+    try {
+      if (await file.exists()) {
+        final bytes = await file.readAsBytes();
+        if (_isImage(bytes)) return (bytes: bytes, saved: true);
+      }
+    } on FileSystemException {
+      // If a saved image was moved, try the cache and then the network.
+    }
+    return (bytes: await image(urls), saved: false);
+  }
+
   static Future<Uint8List> image(List<Uri> urls) async {
     Object? error;
     for (final url in urls.toSet()) {

@@ -93,6 +93,16 @@ class FileService {
     );
   }
 
+  static Future<File> artworkFile(String bundle, bool trained) async {
+    if (!RegExp(r'^[A-Za-z0-9_-]+$').hasMatch(bundle)) {
+      throw const FormatException('无效的卡图资源包名');
+    }
+    final root = await StorageRoot.directory();
+    return File(
+      '${root.path}/artwork/$bundle/${StoryDataSource.cardImageName(trained)}',
+    );
+  }
+
   static Future<String?> exportArtwork(
     Uint8List bytes,
     String bundle,
@@ -100,9 +110,7 @@ class FileService {
     bool save,
     Rect? shareOrigin,
   ) async {
-    if (!RegExp(r'^[A-Za-z0-9_-]+$').hasMatch(bundle)) {
-      throw const FormatException('无效的卡图资源包名');
-    }
+    final file = await artworkFile(bundle, trained);
     final mime = switch (bytes.first) {
       0x89 => 'image/png',
       0xff => 'image/jpeg',
@@ -112,10 +120,7 @@ class FileService {
     final name = StoryDataSource.cardImageName(trained);
     File? saved;
     if (save) {
-      final root = await StorageRoot.directory();
-      final folder = Directory('${root.path}/artwork/$bundle');
-      await folder.create(recursive: true);
-      final file = File('${folder.path}/$name');
+      await file.parent.create(recursive: true);
       final part = File(
         '${file.path}.${DateTime.now().microsecondsSinceEpoch}.part',
       );
@@ -125,6 +130,8 @@ class FileService {
       } finally {
         if (await part.exists()) await part.delete();
       }
+    } else if (await file.exists()) {
+      saved = file;
     }
     if (shareOrigin != null) {
       try {

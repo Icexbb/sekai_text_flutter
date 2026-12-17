@@ -50,8 +50,11 @@ extension _CatalogPreviews on _DownloadPageState {
         if (story.category == StoryCategory.character)
           CardArtworkPreview(
             story: story,
-            load: (trained) =>
-                MediaStore.image(_artworkUrls(story, trained: trained)),
+            load: (trained) => MediaStore.cardImage(
+              story.artworkBundle,
+              trained,
+              _artworkUrls(story, trained: trained),
+            ),
             export: FileService.exportArtwork,
           )
         else
