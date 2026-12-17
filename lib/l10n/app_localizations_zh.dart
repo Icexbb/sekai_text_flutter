@@ -608,27 +608,27 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String backgroundDownload1(Object displayName, Object progress) {
+  String backgroundDownload1(String displayName, String progress) {
     return '正在下载：$displayName · $progress';
   }
 
   @override
-  String backgroundDownload2(Object displayName) {
+  String backgroundDownload2(String displayName) {
     return '已完成：$displayName';
   }
 
   @override
-  String backgroundDownload3(Object displayName) {
+  String backgroundDownload3(String displayName) {
     return '下载失败：$displayName';
   }
 
   @override
-  String backgroundDownload4(Object displayName) {
+  String backgroundDownload4(String displayName) {
     return '已暂停：$displayName';
   }
 
   @override
-  String backgroundDownload5(Object displayName) {
+  String backgroundDownload5(String displayName) {
     return '已取消：$displayName';
   }
 

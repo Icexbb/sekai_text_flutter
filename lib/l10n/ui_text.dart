@@ -107,11 +107,6 @@ abstract final class UiText {
   static const translationDocument18 = "TXT v2 缺少版本或剧本标识";
   static const translationRules1 = "请填写匹配规则和检查提示";
   static const translationValidation1 = "译文为空";
-  static const backgroundDownload1 = "正在下载：{displayName} · {progress}";
-  static const backgroundDownload2 = "已完成：{displayName}";
-  static const backgroundDownload3 = "下载失败：{displayName}";
-  static const backgroundDownload4 = "已暂停：{displayName}";
-  static const backgroundDownload5 = "已取消：{displayName}";
   static const backgroundDownload7 = "后台下载任务不存在";
   static const catalog1 = "没有可用的故事数据源";
   static const catalog3 = "服务器返回的目录不是有效 JSON";

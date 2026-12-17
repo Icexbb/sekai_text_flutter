@@ -5,9 +5,21 @@
     "description": "Android 原生文件导入失败"
   },
   "projectsTab": "项目",
+  "@projectsTab": {
+    "description": "底部导航的项目页标签"
+  },
   "downloadsTab": "下载",
+  "@downloadsTab": {
+    "description": "底部导航的下载页标签"
+  },
   "editorTab": "编辑",
+  "@editorTab": {
+    "description": "底部导航的编辑页标签"
+  },
   "settingsTab": "设置",
+  "@settingsTab": {
+    "description": "底部导航的设置页标签"
+  },
   "main1": "无法初始化应用数据目录，请检查设备存储空间和目录权限后重启。\n{value1}",
   "@main1": {
     "description": "界面文案 · main",
@@ -958,23 +970,31 @@
   },
   "backgroundDownload1": "正在下载：{displayName} · {progress}",
   "@backgroundDownload1": {
-    "description": "界面文案 · background_download"
+    "description": "后台下载进度通知，下载插件在运行时替换任务名称和进度",
+    "placeholders": {
+      "displayName": { "type": "String" },
+      "progress": { "type": "String" }
+    }
   },
   "backgroundDownload2": "已完成：{displayName}",
   "@backgroundDownload2": {
-    "description": "界面文案 · background_download"
+    "description": "后台下载完成通知",
+    "placeholders": { "displayName": { "type": "String" } }
   },
   "backgroundDownload3": "下载失败：{displayName}",
   "@backgroundDownload3": {
-    "description": "界面文案 · background_download"
+    "description": "后台下载失败通知",
+    "placeholders": { "displayName": { "type": "String" } }
   },
   "backgroundDownload4": "已暂停：{displayName}",
   "@backgroundDownload4": {
-    "description": "界面文案 · background_download"
+    "description": "后台下载暂停通知",
+    "placeholders": { "displayName": { "type": "String" } }
   },
   "backgroundDownload5": "已取消：{displayName}",
   "@backgroundDownload5": {
-    "description": "界面文案 · background_download"
+    "description": "后台下载取消通知",
+    "placeholders": { "displayName": { "type": "String" } }
   },
   "backgroundDownload6": "后台下载失败{value1}",
   "@backgroundDownload6": {

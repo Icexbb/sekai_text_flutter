@@ -15,25 +15,25 @@ class BackgroundDownloadService {
   static Future<void> _initialize() async {
     _updatesSubscription ??= _downloader.updates.listen(_handleUpdate);
     _downloader.configureNotification(
-      running: const bd.TaskNotification(
+      running: bd.TaskNotification(
         'Sekai Text',
-        UiText.backgroundDownload1,
+        uiMessages.backgroundDownload1('{displayName}', '{progress}'),
       ),
-      complete: const bd.TaskNotification(
+      complete: bd.TaskNotification(
         'Sekai Text',
-        UiText.backgroundDownload2,
+        uiMessages.backgroundDownload2('{displayName}'),
       ),
-      error: const bd.TaskNotification(
+      error: bd.TaskNotification(
         'Sekai Text',
-        UiText.backgroundDownload3,
+        uiMessages.backgroundDownload3('{displayName}'),
       ),
-      paused: const bd.TaskNotification(
+      paused: bd.TaskNotification(
         'Sekai Text',
-        UiText.backgroundDownload4,
+        uiMessages.backgroundDownload4('{displayName}'),
       ),
-      canceled: const bd.TaskNotification(
+      canceled: bd.TaskNotification(
         'Sekai Text',
-        UiText.backgroundDownload5,
+        uiMessages.backgroundDownload5('{displayName}'),
       ),
       progressBar: true,
     );

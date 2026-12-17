@@ -100,25 +100,25 @@ abstract class AppLocalizations {
   /// **'无法读取外部文件'**
   String get androidReadExternalFileFailed;
 
-  /// No description provided for @projectsTab.
+  /// 底部导航的项目页标签
   ///
   /// In zh, this message translates to:
   /// **'项目'**
   String get projectsTab;
 
-  /// No description provided for @downloadsTab.
+  /// 底部导航的下载页标签
   ///
   /// In zh, this message translates to:
   /// **'下载'**
   String get downloadsTab;
 
-  /// No description provided for @editorTab.
+  /// 底部导航的编辑页标签
   ///
   /// In zh, this message translates to:
   /// **'编辑'**
   String get editorTab;
 
-  /// No description provided for @settingsTab.
+  /// 底部导航的设置页标签
   ///
   /// In zh, this message translates to:
   /// **'设置'**
@@ -1053,35 +1053,35 @@ abstract class AppLocalizations {
   /// **'第 {value1} 行破折号建议使用“——”'**
   String translationValidation14(String value1);
 
-  /// 界面文案 · background_download
+  /// 后台下载进度通知，下载插件在运行时替换任务名称和进度
   ///
   /// In zh, this message translates to:
   /// **'正在下载：{displayName} · {progress}'**
-  String backgroundDownload1(Object displayName, Object progress);
+  String backgroundDownload1(String displayName, String progress);
 
-  /// 界面文案 · background_download
+  /// 后台下载完成通知
   ///
   /// In zh, this message translates to:
   /// **'已完成：{displayName}'**
-  String backgroundDownload2(Object displayName);
+  String backgroundDownload2(String displayName);
 
-  /// 界面文案 · background_download
+  /// 后台下载失败通知
   ///
   /// In zh, this message translates to:
   /// **'下载失败：{displayName}'**
-  String backgroundDownload3(Object displayName);
+  String backgroundDownload3(String displayName);
 
-  /// 界面文案 · background_download
+  /// 后台下载暂停通知
   ///
   /// In zh, this message translates to:
   /// **'已暂停：{displayName}'**
-  String backgroundDownload4(Object displayName);
+  String backgroundDownload4(String displayName);
 
-  /// 界面文案 · background_download
+  /// 后台下载取消通知
   ///
   /// In zh, this message translates to:
   /// **'已取消：{displayName}'**
-  String backgroundDownload5(Object displayName);
+  String backgroundDownload5(String displayName);
 
   /// 界面文案 · background_download
   ///
