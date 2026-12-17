@@ -31,9 +31,8 @@ class BackgroundDownloadService {
     );
   }
 
-  static Future<void> requestNotificationPermission() async {
-    if (!supportsNative) return;
-    await initialize();
+  static Future<void> _requestIosNotificationPermission() async {
+    if (!Platform.isIOS) return;
     try {
       final permissions = _downloader.permissions;
       final status = await permissions.status(bd.PermissionType.notifications);
@@ -88,7 +87,7 @@ class BackgroundDownloadService {
   }) async {
     await initialize();
     if (requestNotifications) {
-      await requestNotificationPermission();
+      await _requestIosNotificationPermission();
     }
     final nativeTask = _taskFor(task);
     final existing = await _downloader.database.recordForId(task.id);
@@ -151,7 +150,7 @@ class BackgroundDownloadService {
   static Future<bool> enqueue(DownloadTaskRecord task) async {
     if (!supportsNative) return false;
     await initialize();
-    await requestNotificationPermission();
+    await _requestIosNotificationPermission();
     final existing = await _downloader.database.recordForId(task.id);
     if (existing != null && existing.status.isNotFinalState) return true;
     if (existing != null) {
