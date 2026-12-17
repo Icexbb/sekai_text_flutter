@@ -175,6 +175,60 @@ class StoryCatalog {
   List<StoryCollection> forGreetSort({bool byTime = false}) =>
       byTime ? greetTimeStories : greetStories;
 
+  // Resolve old download names without changing paths held by background tasks.
+  Map<String, String> legacyDownloadLabels(Iterable<String> names) {
+    final pattern = RegExp(
+      r'^(mainStory|eventStory|specialStory|card|area_\d+|greet)_(?:source_[a-f0-9]+|sekai_best|haruki_neo)_(.+)\.json$',
+    );
+    final pending = <String, List<String>>{};
+    final prefixes = <String>{};
+    for (final name in names) {
+      final match = pattern.firstMatch(name);
+      if (match != null) {
+        prefixes.add(match[1]!.split('_').first);
+        (pending['${match[1]}_${match[2]}'] ??= []).add(name);
+      }
+    }
+    final labels = <String, String>{};
+    if (pending.isEmpty) return labels;
+    final unsafe = RegExp(r'[^A-Za-z0-9.-]+');
+    for (final category in StoryCategory.values) {
+      final prefix = switch (category) {
+        StoryCategory.main => 'mainStory',
+        StoryCategory.event => 'eventStory',
+        StoryCategory.special => 'specialStory',
+        StoryCategory.character => 'card',
+        StoryCategory.area => 'area',
+        StoryCategory.greet => 'greet',
+      };
+      if (!prefixes.contains(prefix)) continue;
+      for (final story in forCategory(category)) {
+        for (final chapter in story.chapters) {
+          final asset = chapter.assetName;
+          final scenario = chapter.scenarioId;
+          final key = switch (category) {
+            StoryCategory.main ||
+            StoryCategory.event ||
+            StoryCategory.special => '${prefix}_${asset}_$scenario',
+            StoryCategory.character =>
+              'card_${story.artworkBundle}-${story.id.split(':').last}-${asset}_$scenario',
+            StoryCategory.area =>
+              'area_${chapter.id.split(':')[1]}_${asset}_$scenario',
+            StoryCategory.greet =>
+              'greet_${chapter.characterIds.first}-${asset}_${chapter.id.split(':').last}-$scenario',
+          };
+          final matches = pending.remove(key.replaceAll(unsafe, '_'));
+          if (matches == null) continue;
+          for (final name in matches) {
+            labels[name] = chapter.fileName;
+          }
+          if (pending.isEmpty) return labels;
+        }
+      }
+    }
+    return labels;
+  }
+
   factory StoryCatalog.fromJson({
     required List<dynamic> events,
     required List<dynamic> eventStories,
@@ -206,6 +260,7 @@ class StoryCatalog {
         for (final episode in _mapList(group['episodes'])) {
           final scenarioId = '${episode['scenarioId'] ?? ''}';
           if (scenarioId.isEmpty) continue;
+          episodeNumber++;
           chapters.add(
             _chapter(
               id: 'main:$assetName:$scenarioId',
@@ -213,10 +268,11 @@ class StoryCatalog {
               assetName: chapterAssetName,
               scenarioId: scenarioId,
               url: source.unitStoryUrl(chapterAssetName, scenarioId),
-              prefix: 'mainStory',
+              category: StoryCategory.main,
+              collection: unitName,
+              episode: '第${chapterIndex + 1}章${_episodeLabel(episodeNumber)}',
               mainChapterNumber: chapterIndex + 1,
-              mainEpisodeNumber: ++episodeNumber,
-              source: source,
+              mainEpisodeNumber: episodeNumber,
             ),
           );
         }
@@ -263,6 +319,8 @@ class StoryCatalog {
     final activity = <StoryCollection>[];
     for (final entry in eventMetadata.entries) {
       final metadata = entry.value;
+      final eventName = '${metadata['name'] ?? ''}'.trim();
+      final eventTitle = eventName.isEmpty ? '活动 ${entry.key}' : eventName;
       final story = eventStoriesByEventId[entry.key];
       final assetName =
           '${story?['assetbundleName'] ?? story?['assetBundleName'] ?? metadata['assetbundleName'] ?? metadata['assetBundleName'] ?? ''}';
@@ -286,8 +344,9 @@ class StoryCatalog {
             assetName: assetName,
             scenarioId: scenarioId,
             url: source.eventStoryUrl(assetName, scenarioId),
-            prefix: 'eventStory',
-            source: source,
+            category: StoryCategory.event,
+            collection: eventTitle,
+            episode: _episodeLabel(chapters.length + 1, episode['episodeNo']),
             characterIds: eventCharacterIds,
           ),
         );
@@ -296,7 +355,7 @@ class StoryCatalog {
         activity.add(
           StoryCollection(
             id: 'event:${entry.key}',
-            title: '${metadata['name'] ?? '活动 ${entry.key}'}',
+            title: eventTitle,
             category: StoryCategory.event,
             chapters: chapters,
             characterIds: eventCharacterIds,
@@ -347,8 +406,12 @@ class StoryCatalog {
             assetName: assetName,
             scenarioId: scenarioId,
             url: source.specialStoryUrl(assetName, scenarioId),
-            prefix: 'specialStory',
-            source: source,
+            category: StoryCategory.special,
+            collection: title.isEmpty ? assetName : title,
+            episode: _episodeLabel(
+              chapters.length + 1,
+              episode['episodeNo'] ?? episode['seq'],
+            ),
           ),
         );
       }
@@ -471,9 +534,9 @@ class StoryCatalog {
           assetName: 'group$group',
           url: source.actionSetUrl('group$group', scenarioId),
           fileName: _storyFileName(
-            prefix: 'area_$actionId',
-            source: source,
-            assetName: 'group$group',
+            category: StoryCategory.area,
+            collection: areaLabel,
+            episode: '对话$actionId',
             scenarioId: scenarioId,
           ),
           scenarioId: scenarioId,
@@ -537,10 +600,10 @@ class StoryCatalog {
         scenarioId: voice,
         url: '',
         fileName: _storyFileName(
-          prefix: 'greet',
-          source: source,
-          assetName: '$characterId-$assetName',
-          scenarioId: '$rowId-$voice',
+          category: StoryCategory.greet,
+          collection: characterLabel(characterId),
+          episode: '语音$rowId',
+          scenarioId: voice,
         ),
         characterIds: [characterId],
         archivePublishedAt: publishedAt,
@@ -620,16 +683,17 @@ class StoryCatalog {
     required String assetName,
     required String scenarioId,
     required String url,
-    required String prefix,
-    required StoryDataSource source,
+    required StoryCategory category,
+    required String collection,
+    required String episode,
     List<int> characterIds = const [],
     int? mainChapterNumber,
     int? mainEpisodeNumber,
   }) {
     final fileName = _storyFileName(
-      prefix: prefix,
-      source: source,
-      assetName: assetName,
+      category: category,
+      collection: collection,
+      episode: episode,
       scenarioId: scenarioId,
     );
     return StoryChapter(
@@ -769,7 +833,7 @@ class StoryCatalog {
       final sortedEpisodes = List<Map<String, dynamic>>.from(episodes)
         ..sort((a, b) => _intValue(a['seq']).compareTo(_intValue(b['seq'])));
       return [
-        for (final episode in sortedEpisodes)
+        for (final (index, episode) in sortedEpisodes.indexed)
           () {
             final scenarioId = '${episode['scenarioId'] ?? ''}'.trim();
             final episodeAsset = '${episode['assetbundleName'] ?? assetName}'
@@ -783,9 +847,9 @@ class StoryCatalog {
               assetName: episodeAsset,
               url: source.memberStoryUrl(episodeAsset, scenarioId),
               fileName: _storyFileName(
-                prefix: prefix,
-                source: source,
-                assetName: '$assetName-$cardId-$episodeAsset',
+                category: StoryCategory.character,
+                collection: _cardStoryTitle(card, characterId),
+                episode: _episodeLabel(index + 1, episode['seq']),
                 scenarioId: scenarioId,
               ),
               scenarioId: scenarioId,
@@ -798,16 +862,32 @@ class StoryCatalog {
     return const <StoryChapter>[];
   }
 
+  static String _episodeLabel(int fallback, [Object? number]) {
+    final value = _intValue(number);
+    return '第${(value > 0 ? value : fallback).toString().padLeft(2, '0')}话';
+  }
+
   static String _storyFileName({
-    required String prefix,
-    required StoryDataSource source,
-    required String assetName,
+    required StoryCategory category,
+    required String collection,
+    required String episode,
     required String scenarioId,
   }) {
-    String clean(String value) => value
-        .replaceAll(RegExp(r'[^A-Za-z0-9_.-]'), '_')
-        .replaceAll(RegExp(r'_+'), '_');
-    return '${clean(prefix)}_${clean(source.cacheKey)}_${clean(assetName)}_${clean(scenarioId)}.json';
+    String clean(String value) =>
+        value.trim().replaceAll(RegExp(r'[\x00-\x1f<>:"/\\|?*]'), '_');
+    final original = clean(scenarioId)
+        .replaceFirst(RegExp(r'\.(json|asset)$', caseSensitive: false), '');
+    // Leave room for temporary download suffixes on 255-byte filesystems.
+    final suffix = '-$episode-$original.json';
+    final prefix = '${category.label}-';
+    var remaining = 230 - utf8.encode(prefix + suffix).length;
+    final name = StringBuffer();
+    for (final rune in clean(collection).runes) {
+      remaining -= utf8.encode(String.fromCharCode(rune)).length;
+      if (remaining < 0) break;
+      name.writeCharCode(rune);
+    }
+    return '$prefix$name$suffix';
   }
 
   static List<Map<String, dynamic>> _mapList(dynamic value) {

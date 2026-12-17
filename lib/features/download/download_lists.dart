@@ -91,7 +91,7 @@ extension _DownloadLists on _DownloadPageState {
       Card(
         child: ListTile(
           leading: const Icon(Icons.insert_drive_file_outlined),
-          title: Text(file.name, maxLines: 2, overflow: TextOverflow.ellipsis),
+          title: DownloadFileTitle(_legacyLabels[file.name] ?? file.name),
           trailing: IconButton(
             tooltip: '文件操作',
             icon: const Icon(Icons.more_horiz),

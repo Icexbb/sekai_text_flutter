@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:sekai_text_flutter/models.dart';
@@ -320,6 +322,27 @@ void main() {
       [(1, 1), (2, 1)],
     );
     expect(mainEpisodes.last.url, contains('/unitstory_02/'));
+    expect(
+      mainEpisodes.last.fileName,
+      '主线剧情-Leo_need-第2章第01话-unit_story_02.json',
+    );
+    expect(
+      catalog.eventStories.single.chapters.single.fileName,
+      '活动剧情-测试活动-第01话-event_story_01.json',
+    );
+    const old =
+        'eventStory_source_cf4310c699a8c27c_event_007_event_story_01.json';
+    expect(catalog.legacyDownloadLabels([old, 'unknown.json']), {
+      old: '活动剧情-测试活动-第01话-event_story_01.json',
+    });
+    expect(
+      catalog.areaStories.single.chapters.single.fileName,
+      '地图对话-宫益坂女子学园-对话201-area_talk_01.json',
+    );
+    expect(
+      catalog.characterStories.first.chapters.last.fileName,
+      '角色剧情-星乃一歌 · # 101-第02话-001001_ichika02.json',
+    );
 
     expect(catalog.eventStories.single.title, '测试活动');
     expect(catalog.eventStories.single.eventNumber, 1);
@@ -332,7 +355,7 @@ void main() {
     );
     expect(
       catalog.specialStories.single.chapters.single.fileName,
-      'specialStory_sekai_best_special_01_special_story_01.json',
+      '特殊剧情-special_01-第01话-special_story_01.json',
     );
     expect(catalog.characterStories, hasLength(3));
     expect(
@@ -409,6 +432,43 @@ void main() {
       catalog.eventStories.single.chapters.single.url,
       contains('/event_story_007/scenario/event_story_01.asset'),
     );
+  });
+
+  test('uses official episode numbers and safe localized file names across mirrors', () {
+    for (final source in StoryDataSource.presets) {
+      final catalog = StoryCatalog.fromJson(
+        source: source,
+        events: [
+          {'id': 1, 'name': '夏/日:星空', 'assetbundleName': 'summer'},
+        ],
+        eventStories: [
+          {
+            'id': 1,
+            'eventStoryEpisodes': [
+              {'scenarioId': 'episode_07', 'episodeNo': 7},
+              {'scenarioId': 'bonus'},
+            ],
+          },
+        ],
+        unitStories: const [],
+        specialStories: [
+          {
+            'title': '星空🌟' * 100,
+            'assetbundleName': 'long',
+            'episodes': [
+              {'scenarioId': 'special_01'},
+            ],
+          },
+        ],
+      );
+      expect(catalog.eventStories.single.chapters.map((c) => c.fileName), [
+        '活动剧情-夏_日_星空-第07话-episode_07.json',
+        '活动剧情-夏_日_星空-第02话-bonus.json',
+      ]);
+      final long = catalog.specialStories.single.chapters.single.fileName;
+      expect(utf8.encode(long).length, lessThanOrEqualTo(230));
+      expect(long, endsWith('-第01话-special_01.json'));
+    }
   });
 
   test('keeps same scenario IDs from different stories in separate files', () {
@@ -707,6 +767,7 @@ void main() {
       final chapter = catalog.greetStories.single.chapters.single;
       expect(chapter.generatedContent, isNotNull);
       expect(chapter.voiceId, 'home_001');
+      expect(chapter.fileName, '主界面语音-星乃一歌-语音10-home_001.json');
       final script = ScriptDocument.fromJsonText(
         chapter.fileName,
         chapter.generatedContent!,

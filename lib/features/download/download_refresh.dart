@@ -3,7 +3,17 @@ part of 'download_page.dart';
 extension _DownloadRefresh on _DownloadPageState {
   Future<void> _refreshFiles() async {
     final files = await FileService.listDownloads();
-    if (mounted) _update(() => _files = files);
+    if (!mounted) return;
+    _update(() {
+      _files = files;
+      _refreshLegacyLabels();
+    });
+  }
+
+  void _refreshLegacyLabels() {
+    _legacyLabels =
+        _catalog?.legacyDownloadLabels(_files.map((file) => file.name)) ??
+        const {};
   }
 
   Future<void> _refreshTasks() async {

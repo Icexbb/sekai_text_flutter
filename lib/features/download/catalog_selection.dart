@@ -231,6 +231,7 @@ extension _CatalogSelection on _DownloadPageState {
       if (!mounted || revision != _catalogRevision) return;
       _update(() {
         _catalog = catalog;
+        _refreshLegacyLabels();
         _resetCatalogSelection();
       });
     } catch (error) {
