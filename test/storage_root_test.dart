@@ -4,6 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sekai_text_flutter/features/settings/widgets/storage_root_setting.dart';
+import 'package:sekai_text_flutter/l10n/app_localizations.dart';
+import 'package:sekai_text_flutter/l10n/app_localizations_en.dart';
+import 'package:sekai_text_flutter/l10n/ui_text.dart';
 import 'package:sekai_text_flutter/models.dart';
 import 'package:sekai_text_flutter/services.dart';
 
@@ -221,6 +224,23 @@ void main() {
       expect(find.text('当前目录'), findsOneWidget);
       expect(find.text('选择文件夹'), findsOneWidget);
       expect(find.text('恢复默认目录'), findsOneWidget);
+      Navigator.of(tester.element(find.text('当前目录'))).pop();
+      await tester.pumpAndSettle();
+      uiMessages = AppLocalizationsEn();
+      addTearDown(() => uiMessages = sourceMessages);
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('en'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          home: Scaffold(body: StorageRootSetting(storage: storage)),
+        ),
+      );
+      expect(find.text('Data root folder'), findsOneWidget);
+      expect(find.text(storage.active.path), findsOneWidget);
+      await tester.tap(find.text('Data root folder'));
+      await tester.pumpAndSettle();
+      expect(find.text('Current Directory'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

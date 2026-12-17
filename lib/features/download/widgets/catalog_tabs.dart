@@ -6,6 +6,43 @@ import 'package:flutter/material.dart';
 
 import '../../../models.dart';
 
+class CatalogCategoryStrip extends StatelessWidget {
+  const CatalogCategoryStrip({
+    super.key,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final StoryCategory selected;
+  final ValueChanged<StoryCategory> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final behavior = ScrollConfiguration.of(context);
+    return ScrollConfiguration(
+      behavior: behavior.copyWith(
+        dragDevices: {...behavior.dragDevices, PointerDeviceKind.mouse},
+      ),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            for (final category in storyDirectoryCategories)
+              Padding(
+                padding: const EdgeInsetsDirectional.only(end: 5),
+                child: CatalogCategoryButton(
+                  category: category,
+                  selected: category == selected,
+                  onPressed: () => onSelected(category),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class CatalogCategoryButton extends StatelessWidget {
   const CatalogCategoryButton({
     super.key,

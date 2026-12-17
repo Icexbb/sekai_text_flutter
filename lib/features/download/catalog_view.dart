@@ -86,25 +86,13 @@ extension _CatalogView on _DownloadPageState {
             ),
           ),
         if (catalog != null) ...[
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                for (final category in storyDirectoryCategories)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 5),
-                    child: CatalogCategoryButton(
-                      category: category,
-                      selected: _category == category,
-                      onPressed: () {
-                        if (category == _category) return;
-                        _update(() => _filtersExpanded = false);
-                        _selectCategory(category);
-                      },
-                    ),
-                  ),
-              ],
-            ),
+          CatalogCategoryStrip(
+            selected: _category,
+            onSelected: (category) {
+              if (category == _category) return;
+              _update(() => _filtersExpanded = false);
+              _selectCategory(category);
+            },
           ),
           const SizedBox(height: 10),
           if (!isArea && !isMain)
