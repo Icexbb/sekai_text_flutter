@@ -1,7 +1,13 @@
 part of '../services.dart';
 
 class DownloadedFile {
-  const DownloadedFile({required this.name, required this.path});
+  const DownloadedFile({
+    required this.name,
+    required this.path,
+    this.storyLabel = '',
+  });
+  final String storyLabel;
+  String get displayName => FileService.downloadLabel(name, storyLabel);
 
   final String name;
   final String path;
@@ -149,26 +155,44 @@ class FileService {
     );
   }
 
-  static Future<DownloadedFile?> existingDownload(String fileName) async {
+  static String downloadLabel(String name, String label) =>
+      label.isEmpty ? name : '$label-$name';
+
+  static String downloadFolder(String label) =>
+      label.isEmpty ? 'downloads' : 'downloads/story-${_safeFileName(label)}';
+
+  static Future<DownloadedFile?> existingDownload(
+    String fileName, {
+    String storyLabel = '',
+  }) async {
     final directory = await getApplicationDocumentsDirectory();
     final name = _safeFileName(fileName);
-    final file = File('${directory.path}/downloads/$name');
+    final file = File('${directory.path}/${downloadFolder(storyLabel)}/$name');
     return await file.exists()
-        ? DownloadedFile(name: name, path: file.path)
+        ? DownloadedFile(name: name, path: file.path, storyLabel: storyLabel)
         : null;
   }
 
   static Future<DownloadedFile> _publishDownload(DownloadedFile staged) async {
     final directory = await getApplicationDocumentsDirectory();
-    final path = '${directory.path}/downloads/${staged.name}';
+    final folder = Directory(
+      '${directory.path}/${downloadFolder(staged.storyLabel)}',
+    );
+    await folder.create(recursive: true);
+    final path = '${folder.path}/${staged.name}';
     await File(staged.path).rename(path);
-    return DownloadedFile(name: staged.name, path: path);
+    return DownloadedFile(
+      name: staged.name,
+      path: path,
+      storyLabel: staged.storyLabel,
+    );
   }
 
   static Future<DownloadedFile> downloadText({
     required String url,
     String? fileName,
     String? stagingId,
+    String storyLabel = '',
     DownloadCancellationToken? cancellationToken,
     void Function(double? progress)? onProgress,
   }) async {
@@ -176,7 +200,9 @@ class FileService {
     final directory = await getApplicationDocumentsDirectory();
     final base = '${directory.path}/downloads';
     final downloadDirectory = Directory(
-      stagingId == null ? base : '$base/.staging-${_safeFileName(stagingId)}',
+      stagingId == null
+          ? '${directory.path}/${downloadFolder(storyLabel)}'
+          : '$base/.staging-${_safeFileName(stagingId)}',
     );
     await downloadDirectory.create(recursive: true);
     final safeName = _safeFileName(
@@ -192,7 +218,7 @@ class FileService {
       cancellationToken: cancellationToken,
       onProgress: onProgress,
     );
-    return DownloadedFile(name: safeName, path: path);
+    return DownloadedFile(name: safeName, path: path, storyLabel: storyLabel);
   }
 
   static Future<DownloadedFile> downloadBinary({
@@ -223,15 +249,22 @@ class FileService {
   static Future<DownloadedFile> saveGeneratedJson({
     required String fileName,
     required String content,
+    String storyLabel = '',
     DownloadConflictPolicy conflictPolicy = DownloadConflictPolicy.skip,
   }) async {
     final directory = await getApplicationDocumentsDirectory();
-    final downloadDirectory = Directory('${directory.path}/downloads');
+    final downloadDirectory = Directory(
+      '${directory.path}/${downloadFolder(storyLabel)}',
+    );
     await downloadDirectory.create(recursive: true);
     final safeName = _safeFileName(fileName);
     final file = File('${downloadDirectory.path}/$safeName');
     if (conflictPolicy == DownloadConflictPolicy.skip && await file.exists()) {
-      return DownloadedFile(name: safeName, path: file.path);
+      return DownloadedFile(
+        name: safeName,
+        path: file.path,
+        storyLabel: storyLabel,
+      );
     }
     final temporary = File(
       '${file.path}.${DateTime.now().microsecondsSinceEpoch}.part',
@@ -242,7 +275,11 @@ class FileService {
     } finally {
       if (await temporary.exists()) await temporary.delete();
     }
-    return DownloadedFile(name: safeName, path: file.path);
+    return DownloadedFile(
+      name: safeName,
+      path: file.path,
+      storyLabel: storyLabel,
+    );
   }
 
   static Future<void> _downloadToFile({
@@ -396,7 +433,22 @@ class FileService {
     final downloadDirectory = Directory('${directory.path}/downloads');
     if (!await downloadDirectory.exists()) return const [];
     final files = <DownloadedFile>[];
-    await for (final entity in downloadDirectory.list()) {
+    await for (final entity in downloadDirectory.list(followLinks: false)) {
+      if (entity is Directory) {
+        final folder = entity.uri.pathSegments.where((s) => s.isNotEmpty).last;
+        if (!folder.startsWith('story-')) continue;
+        await for (final child in entity.list(followLinks: false)) {
+          if (child is File && child.path.endsWith('.json')) {
+            files.add(
+              DownloadedFile(
+                name: child.uri.pathSegments.last,
+                path: child.path,
+                storyLabel: folder.substring(6),
+              ),
+            );
+          }
+        }
+      }
       if (entity is File &&
           !entity.path.endsWith('.part') &&
           !entity.path.endsWith('tasks.json')) {
@@ -405,7 +457,7 @@ class FileService {
         );
       }
     }
-    files.sort((a, b) => a.name.compareTo(b.name));
+    files.sort((a, b) => a.displayName.compareTo(b.displayName));
     return files;
   }
 
@@ -418,7 +470,12 @@ class FileService {
     final prefix = root.endsWith('/') ? root : '$root/';
     if (!candidate.startsWith(prefix)) return false;
     final relative = candidate.substring(prefix.length);
-    return relative.isNotEmpty && !relative.contains('/');
+    final parts = relative.split('/');
+    if (parts.any((p) => p.isEmpty || p == '.' || p == '..')) return false;
+    return parts.length == 1 ||
+        (parts.length == 2 &&
+            parts.first.startsWith('story-') &&
+            parts.last.endsWith('.json'));
   }
 
   static Future<void> deleteDownload(DownloadedFile downloaded) async {

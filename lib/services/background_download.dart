@@ -69,7 +69,7 @@ class BackgroundDownloadService {
       taskId: task.id,
       url: task.url,
       filename: FileService.sanitizeFileName(task.fileName),
-      directory: 'downloads',
+      directory: FileService.downloadFolder(task.storyLabel),
       baseDirectory: bd.BaseDirectory.applicationDocuments,
       updates: bd.Updates.statusAndProgress,
       retries: 3,

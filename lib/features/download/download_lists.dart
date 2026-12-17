@@ -33,12 +33,16 @@ extension _DownloadLists on _DownloadPageState {
       ..._tasks.map(
         (task) => Card(
           child: ListTile(
-            leading: Icon(
-              task.status == DownloadTaskStatus.completed
-                  ? Icons.check_circle_outline
-                  : Icons.downloading_outlined,
-            ),
-            title: Text(task.title.isEmpty ? task.fileName : task.title),
+            leading: task.storyLabel.isNotEmpty
+                ? null
+                : Icon(
+                    task.status == DownloadTaskStatus.completed
+                        ? Icons.check_circle_outline
+                        : Icons.downloading_outlined,
+                  ),
+            title: task.storyLabel.isEmpty
+                ? Text(task.title.isEmpty ? task.fileName : task.title)
+                : DownloadFileTitle(task.fileName, storyLabel: task.storyLabel),
             subtitle: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -84,14 +88,19 @@ extension _DownloadLists on _DownloadPageState {
     ],
   ];
 
+  String _displayName(DownloadedFile file) =>
+      _legacyLabels[file.name] ?? file.displayName;
+
   List<Widget> _buildDownloadedFiles() => [
     if (_files.isEmpty)
       const ListTile(leading: Icon(Icons.folder_open), title: Text('暂无已下载文件')),
     for (final file in _files)
       Card(
         child: ListTile(
-          leading: const Icon(Icons.insert_drive_file_outlined),
-          title: DownloadFileTitle(_legacyLabels[file.name] ?? file.name),
+          title: DownloadFileTitle(
+            _legacyLabels[file.name] ?? file.name,
+            storyLabel: file.storyLabel,
+          ),
           trailing: IconButton(
             tooltip: '文件操作',
             icon: const Icon(Icons.more_horiz),

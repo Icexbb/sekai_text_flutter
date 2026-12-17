@@ -37,6 +37,7 @@ class DownloadTaskService {
   static Future<DownloadTaskRecord> enqueue({
     required String url,
     required String fileName,
+    String storyLabel = '',
     required String title,
     DownloadConflictPolicy conflictPolicy = DownloadConflictPolicy.skip,
   }) => _withWriteLock(() async {
@@ -45,6 +46,7 @@ class DownloadTaskService {
       id: DateTime.now().microsecondsSinceEpoch.toString(),
       url: url.trim(),
       fileName: fileName,
+      storyLabel: storyLabel,
       title: title,
       status: DownloadTaskStatus.queued,
       conflictPolicy: conflictPolicy,
@@ -65,19 +67,23 @@ class DownloadTaskService {
       for (final task in tasks)
         if (task.status != DownloadTaskStatus.completed ||
             conflictPolicy == DownloadConflictPolicy.skip)
-          (task.url, task.fileName),
+          (task.url, task.fileName, task.storyLabel),
     };
     final created = <DownloadTaskRecord>[];
     final now = DateTime.now();
     for (final chapter in chapters) {
       final url = chapter.url.trim();
-      if (url.isEmpty || !existing.add((url, chapter.fileName))) continue;
+      if (url.isEmpty ||
+          !existing.add((url, chapter.fileName, chapter.storyLabel))) {
+        continue;
+      }
       FileService.validateUrl(url);
       created.add(
         DownloadTaskRecord(
           id: '${now.microsecondsSinceEpoch}-${created.length}',
           url: url,
           fileName: chapter.fileName,
+          storyLabel: chapter.storyLabel,
           title: chapter.title,
           status: DownloadTaskStatus.pending,
           conflictPolicy: conflictPolicy,
@@ -102,7 +108,10 @@ class DownloadTaskService {
     await _update(task);
     try {
       final replace = task.conflictPolicy == DownloadConflictPolicy.replace;
-      final existing = await FileService.existingDownload(task.fileName);
+      final existing = await FileService.existingDownload(
+        task.fileName,
+        storyLabel: task.storyLabel,
+      );
       final reuse = existing != null && !replace;
       var downloaded = reuse
           ? existing
@@ -119,6 +128,7 @@ class DownloadTaskService {
           : await FileService.downloadText(
               url: task.url,
               fileName: task.fileName,
+              storyLabel: task.storyLabel,
               stagingId: replace ? task.id : null,
               cancellationToken: cancellationToken,
               onProgress: (progress) {
@@ -163,7 +173,11 @@ class DownloadTaskService {
 
   static Future<bool> enqueueInBackground(DownloadTaskRecord task) async {
     final alreadyExists =
-        await FileService.existingDownload(task.fileName) != null;
+        await FileService.existingDownload(
+          task.fileName,
+          storyLabel: task.storyLabel,
+        ) !=
+        null;
     if (!BackgroundDownloadService.supportsNative ||
         task.conflictPolicy == DownloadConflictPolicy.replace ||
         alreadyExists) {

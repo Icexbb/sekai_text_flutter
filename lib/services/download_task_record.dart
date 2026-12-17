@@ -17,6 +17,7 @@ class DownloadTaskRecord {
     required this.id,
     required this.url,
     required this.fileName,
+    this.storyLabel = '',
     required this.title,
     required this.status,
     required this.updatedAt,
@@ -28,6 +29,8 @@ class DownloadTaskRecord {
   final String id;
   final String url;
   final String fileName;
+  final String storyLabel;
+  String get displayName => FileService.downloadLabel(fileName, storyLabel);
   final String title;
   final DownloadConflictPolicy conflictPolicy;
   DownloadTaskStatus status;
@@ -39,6 +42,7 @@ class DownloadTaskRecord {
     'id': id,
     'url': url,
     'fileName': fileName,
+    'storyLabel': storyLabel,
     'title': title,
     'status': status.name,
     'conflictPolicy': conflictPolicy.name,
@@ -57,6 +61,7 @@ class DownloadTaskRecord {
       id: '${json['id'] ?? DateTime.now().microsecondsSinceEpoch}',
       url: '${json['url'] ?? ''}',
       fileName: '${json['fileName'] ?? 'script.json'}',
+      storyLabel: '${json['storyLabel'] ?? ''}',
       title: '${json['title'] ?? ''}',
       status: status,
       conflictPolicy: json['conflictPolicy'] == 'replace'

@@ -77,6 +77,7 @@ extension _DownloadExecution on _DownloadPageState {
     final task = await _taskFor(
       url: chapter.url,
       fileName: chapter.fileName,
+      storyLabel: chapter.storyLabel,
       title: chapter.title,
     );
     if (!mounted) return;
@@ -132,6 +133,7 @@ extension _DownloadExecution on _DownloadPageState {
     try {
       final downloaded = await FileService.saveGeneratedJson(
         fileName: chapter.fileName,
+        storyLabel: chapter.storyLabel,
         content: content,
         conflictPolicy: _conflictPolicy,
       );
@@ -139,7 +141,7 @@ extension _DownloadExecution on _DownloadPageState {
       if (openScript && mounted) {
         await widget.onScriptDownloaded(
           ScriptDocument.fromJsonText(
-            downloaded.name,
+            chapter.displayName,
             await File(downloaded.path).readAsString(),
           ),
         );
@@ -168,7 +170,7 @@ extension _DownloadExecution on _DownloadPageState {
     final names = <String>{};
     for (final chapter in chapters) {
       try {
-        if (!names.add(FileService.sanitizeFileName(chapter.fileName))) {
+        if (!names.add(chapter.displayName)) {
           skipped++;
           continue;
         }
@@ -176,6 +178,7 @@ extension _DownloadExecution on _DownloadPageState {
         if (content != null) {
           await FileService.saveGeneratedJson(
             fileName: chapter.fileName,
+            storyLabel: chapter.storyLabel,
             content: content,
             conflictPolicy: _conflictPolicy,
           );
@@ -185,13 +188,19 @@ extension _DownloadExecution on _DownloadPageState {
         final previous = existing
             .where(
               (task) =>
-                  task.url == chapter.url && task.fileName == chapter.fileName,
+                  task.url == chapter.url &&
+                  task.fileName == chapter.fileName &&
+                  task.storyLabel == chapter.storyLabel,
             )
             .firstOrNull;
         if (previous?.status == DownloadTaskStatus.downloading ||
             (previous?.status == DownloadTaskStatus.completed &&
                 _conflictPolicy == DownloadConflictPolicy.skip &&
-                await FileService.existingDownload(chapter.fileName) != null)) {
+                await FileService.existingDownload(
+                      chapter.fileName,
+                      storyLabel: chapter.storyLabel,
+                    ) !=
+                    null)) {
           skipped++;
           continue;
         }
@@ -204,6 +213,7 @@ extension _DownloadExecution on _DownloadPageState {
             await DownloadTaskService.enqueue(
               url: chapter.url,
               fileName: chapter.fileName,
+              storyLabel: chapter.storyLabel,
               title: chapter.title,
               conflictPolicy: _conflictPolicy,
             );
@@ -246,6 +256,7 @@ extension _DownloadExecution on _DownloadPageState {
   Future<DownloadTaskRecord> _taskFor({
     required String url,
     required String fileName,
+    required String storyLabel,
     required String title,
     DownloadConflictPolicy? conflictPolicy,
   }) async {
@@ -254,6 +265,7 @@ extension _DownloadExecution on _DownloadPageState {
       (task) =>
           task.url == url.trim() &&
           task.fileName == fileName &&
+          task.storyLabel == storyLabel &&
           task.conflictPolicy == policy &&
           task.status != DownloadTaskStatus.completed,
     );
@@ -261,6 +273,7 @@ extension _DownloadExecution on _DownloadPageState {
         ? DownloadTaskService.enqueue(
             url: url,
             fileName: fileName,
+            storyLabel: storyLabel,
             title: title,
             conflictPolicy: policy,
           )
@@ -294,7 +307,7 @@ extension _DownloadExecution on _DownloadPageState {
             ? (downloaded) async {
                 final content = await File(downloaded.path).readAsString();
                 final script = ScriptDocument.fromJsonText(
-                  downloaded.name,
+                  attempt.displayName,
                   content,
                 );
                 if (script.lines.isEmpty) {
@@ -322,6 +335,7 @@ extension _DownloadExecution on _DownloadPageState {
           final attempt = await _taskFor(
             url: alternative.url,
             fileName: alternative.fileName,
+            storyLabel: alternative.storyLabel,
             title: alternative.title,
             conflictPolicy: task.conflictPolicy,
           );

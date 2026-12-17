@@ -148,7 +148,7 @@ void main() {
         'UsageWeight': weight,
         'ActionSetTemplate': 'action/{abName}/{scenarioId}.json',
         'MemberStoryTemplate': 'member/{abName}/{scenarioId}.json',
-        'EventStoryTemplate': 'event/{abName}/{scenarioId}.json',
+        'EventStoryTemplate': 'event/{abName}/event_{scenarioId}.asset',
         'SpecialStoryTemplate': 'special/{abName}/{scenarioId}.json',
         'UnitStoryTemplate': 'unit/{abName}/{scenarioId}.json',
         'EventBannerUrl': 'event/{abName}/banner.png',
@@ -171,6 +171,25 @@ void main() {
       );
       expect(ranked.map((item) => item.name), ['备用', '推荐']);
       expect(ranked.last.storageBaseUrl, 'https://one.example/jp/');
+      final catalog = StoryCatalog.fromJson(
+        source: ranked.last,
+        events: const [
+          {'id': 1, 'name': '夏日星空', 'assetbundleName': 'summer'},
+        ],
+        eventStories: const [
+          {
+            'id': 1,
+            'eventStoryEpisodes': [
+              {'scenarioId': 'story_03', 'episodeNo': 3},
+            ],
+          },
+        ],
+        unitStories: const [],
+        specialStories: const [],
+      );
+      final chapter = catalog.eventStories.single.chapters.single;
+      expect(chapter.fileName, 'event_story_03.json');
+      expect(chapter.storyLabel, '活动剧情-夏日星空-第03话');
     },
   );
 

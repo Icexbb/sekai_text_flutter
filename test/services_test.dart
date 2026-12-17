@@ -13,6 +13,7 @@ void main() {
       id: 'task-1',
       url: 'https://example.com/story.json',
       fileName: 'story.json',
+      storyLabel: '活动剧情-夜空-第02话',
       title: '测试章节',
       status: DownloadTaskStatus.paused,
       updatedAt: DateTime.utc(2026, 1, 2),
@@ -22,6 +23,7 @@ void main() {
 
     final restored = DownloadTaskRecord.fromJson(task.toJson());
     expect(restored.id, task.id);
+    expect(restored.displayName, '活动剧情-夜空-第02话-story.json');
     expect(restored.url, task.url);
     expect(restored.status, DownloadTaskStatus.paused);
     expect(restored.error, task.error);
@@ -156,6 +158,34 @@ void main() {
       await SettingsService.loadDownloadConflictPolicy(),
       DownloadConflictPolicy.replace,
     );
+    for (final label in ['活动剧情-甲-第01话', '活动剧情-乙-第01话']) {
+      final saved = await FileService.saveGeneratedJson(
+        fileName: 'original.json',
+        storyLabel: label,
+        content: jsonEncode(label),
+      );
+      expect(File(saved.path).uri.pathSegments.last, 'original.json');
+      expect(
+        (await FileService.existingDownload(
+          'original.json',
+          storyLabel: label,
+        ))?.path,
+        saved.path,
+      );
+    }
+    final listed = await FileService.listDownloads();
+    expect(
+      listed.map((file) => file.displayName),
+      unorderedEquals([
+        '活动剧情-甲-第01话-original.json',
+        '活动剧情-乙-第01话-original.json',
+      ]),
+    );
+    for (final file in listed) {
+      expect(jsonDecode(await File(file.path).readAsString()), file.storyLabel);
+      await FileService.deleteDownload(file);
+    }
+    expect(await FileService.listDownloads(), isEmpty);
     final first = await FileService.saveGeneratedJson(
       fileName: 'same.json',
       content: '{"old":true}',

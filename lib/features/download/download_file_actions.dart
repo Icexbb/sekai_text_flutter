@@ -3,7 +3,7 @@ part of 'download_page.dart';
 extension _DownloadFileActions on _DownloadPageState {
   Future<void> _resumeTask(DownloadTaskRecord task) async {
     if (_batchSubmitting) return;
-    await _runTask(task, successMessage: '已完成下载：${task.fileName}');
+    await _runTask(task, successMessage: '已完成下载：${task.displayName}');
   }
 
   Future<void> _removeTask(DownloadTaskRecord task) async {
@@ -21,7 +21,7 @@ extension _DownloadFileActions on _DownloadPageState {
         title: Text(active ? '取消下载任务？' : '移除下载记录？'),
         content: Text(
           active
-              ? '将取消“${task.title.isEmpty ? task.fileName : task.title}”的后台任务，并移除任务记录。'
+              ? '将取消“${task.title.isEmpty ? task.displayName : task.title}”的后台任务，并移除任务记录。'
               : '只移除任务记录，不删除已下载文件。',
         ),
         actions: [
@@ -66,9 +66,12 @@ extension _DownloadFileActions on _DownloadPageState {
     try {
       final content = await File(downloaded.path).readAsString();
       if (!mounted) return;
-      final script = ScriptDocument.fromJsonText(downloaded.name, content);
+      final script = ScriptDocument.fromJsonText(
+        _displayName(downloaded),
+        content,
+      );
       await widget.onScriptDownloaded(script);
-      if (mounted) _update(() => _message = '已打开 ${downloaded.name}');
+      if (mounted) _update(() => _message = '已打开 ${_displayName(downloaded)}');
     } on ProjectSwitchBlocked {
       // The current project's recovery dialog already handled the failure.
     } catch (error) {
@@ -81,7 +84,7 @@ extension _DownloadFileActions on _DownloadPageState {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('删除下载文件？'),
-        content: Text('将从应用下载目录删除“${downloaded.name}”，不会影响本地翻译项目。'),
+        content: Text('将从应用下载目录删除“${_displayName(downloaded)}”，不会影响本地翻译项目。'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -98,7 +101,7 @@ extension _DownloadFileActions on _DownloadPageState {
     try {
       await FileService.deleteDownload(downloaded);
       await _refreshFiles();
-      if (mounted) _update(() => _message = '已删除 ${downloaded.name}');
+      if (mounted) _update(() => _message = '已删除 ${_displayName(downloaded)}');
     } catch (error) {
       if (mounted) _update(() => _message = '删除文件失败：$error');
     }
@@ -108,7 +111,7 @@ extension _DownloadFileActions on _DownloadPageState {
     final name = file.name.toLowerCase();
     return showWorkspaceActions(
       context,
-      title: file.name,
+      title: _displayName(file),
       actions: [
         if (!name.endsWith('.txt'))
           (Icons.menu_book_outlined, '作为剧本打开', () => _openDownloaded(file)),

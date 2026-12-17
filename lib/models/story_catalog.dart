@@ -7,6 +7,7 @@ class StoryChapter {
     required this.assetName,
     required this.url,
     required this.fileName,
+    this.storyLabel = '',
     this.scenarioId = '',
     this.characterIds = const [],
     this.areaId = 0,
@@ -30,6 +31,9 @@ class StoryChapter {
   final String assetName;
   final String url;
   final String fileName;
+  final String storyLabel;
+  String get displayName =>
+      storyLabel.isEmpty ? fileName : '$storyLabel-$fileName';
   final String scenarioId;
   final List<int> characterIds;
   final int areaId;
@@ -220,7 +224,7 @@ class StoryCatalog {
           final matches = pending.remove(key.replaceAll(unsafe, '_'));
           if (matches == null) continue;
           for (final name in matches) {
-            labels[name] = chapter.fileName;
+            labels[name] = chapter.displayName;
           }
           if (pending.isEmpty) return labels;
         }
@@ -527,13 +531,15 @@ class StoryCatalog {
                 .toList()
           : const <int>[];
       final areaLabel = areaNames[areaId] ?? '地图 $areaId';
+      final url = source.actionSetUrl('group$group', scenarioId);
       areaChapters.add(
         StoryChapter(
           id: 'area:$actionId:$scenarioId',
           title: '$areaLabel · $characters',
           assetName: 'group$group',
-          url: source.actionSetUrl('group$group', scenarioId),
-          fileName: _storyFileName(
+          url: url,
+          fileName: _sourceName(url),
+          storyLabel: _storyLabel(
             category: StoryCategory.area,
             collection: areaLabel,
             episode: '对话$actionId',
@@ -599,7 +605,8 @@ class StoryCatalog {
         assetName: assetName,
         scenarioId: voice,
         url: '',
-        fileName: _storyFileName(
+        fileName: _sourceName(voice),
+        storyLabel: _storyLabel(
           category: StoryCategory.greet,
           collection: characterLabel(characterId),
           episode: '语音$rowId',
@@ -690,7 +697,7 @@ class StoryCatalog {
     int? mainChapterNumber,
     int? mainEpisodeNumber,
   }) {
-    final fileName = _storyFileName(
+    final storyLabel = _storyLabel(
       category: category,
       collection: collection,
       episode: episode,
@@ -701,7 +708,8 @@ class StoryCatalog {
       title: title,
       assetName: assetName,
       url: url,
-      fileName: fileName,
+      fileName: _sourceName(url),
+      storyLabel: storyLabel,
       scenarioId: scenarioId,
       characterIds: characterIds,
       mainChapterNumber: mainChapterNumber,
@@ -841,12 +849,14 @@ class StoryCatalog {
             if (scenarioId.isEmpty || episodeAsset.isEmpty) {
               return null;
             }
+            final url = source.memberStoryUrl(episodeAsset, scenarioId);
             return StoryChapter(
               id: '$prefix:$cardId:$scenarioId',
               title: '${episode['title'] ?? '$character $scenarioId'}',
               assetName: episodeAsset,
-              url: source.memberStoryUrl(episodeAsset, scenarioId),
-              fileName: _storyFileName(
+              url: url,
+              fileName: _sourceName(url),
+              storyLabel: _storyLabel(
                 category: StoryCategory.character,
                 collection: _cardStoryTitle(card, characterId),
                 episode: _episodeLabel(index + 1, episode['seq']),
@@ -867,7 +877,16 @@ class StoryCatalog {
     return '第${(value > 0 ? value : fallback).toString().padLeft(2, '0')}话';
   }
 
-  static String _storyFileName({
+  static String _sourceName(String source) {
+    final name = Uri.tryParse(source)?.pathSegments.lastOrNull ?? source;
+    final stem = name
+        .trim()
+        .replaceAll(RegExp(r'[\x00-\x1f<>:"/\\|?*]'), '_')
+        .replaceFirst(RegExp(r'\.[^.]+$'), '');
+    return '$stem.json';
+  }
+
+  static String _storyLabel({
     required StoryCategory category,
     required String collection,
     required String episode,
@@ -875,10 +894,7 @@ class StoryCatalog {
   }) {
     String clean(String value) =>
         value.trim().replaceAll(RegExp(r'[\x00-\x1f<>:"/\\|?*]'), '_');
-    final original = clean(scenarioId)
-        .replaceFirst(RegExp(r'\.(json|asset)$', caseSensitive: false), '');
-    // Leave room for temporary download suffixes on 255-byte filesystems.
-    final suffix = '-$episode-$original.json';
+    final suffix = '-$episode-${_sourceName(scenarioId)}';
     final prefix = '${category.label}-';
     var remaining = 230 - utf8.encode(prefix + suffix).length;
     final name = StringBuffer();
@@ -887,7 +903,7 @@ class StoryCatalog {
       if (remaining < 0) break;
       name.writeCharCode(rune);
     }
-    return '$prefix$name$suffix';
+    return '$prefix$name-$episode';
   }
 
   static List<Map<String, dynamic>> _mapList(dynamic value) {

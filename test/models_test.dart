@@ -323,11 +323,11 @@ void main() {
     );
     expect(mainEpisodes.last.url, contains('/unitstory_02/'));
     expect(
-      mainEpisodes.last.fileName,
+      mainEpisodes.last.displayName,
       '主线剧情-Leo_need-第2章第01话-unit_story_02.json',
     );
     expect(
-      catalog.eventStories.single.chapters.single.fileName,
+      catalog.eventStories.single.chapters.single.displayName,
       '活动剧情-测试活动-第01话-event_story_01.json',
     );
     const old =
@@ -336,11 +336,11 @@ void main() {
       old: '活动剧情-测试活动-第01话-event_story_01.json',
     });
     expect(
-      catalog.areaStories.single.chapters.single.fileName,
+      catalog.areaStories.single.chapters.single.displayName,
       '地图对话-宫益坂女子学园-对话201-area_talk_01.json',
     );
     expect(
-      catalog.characterStories.first.chapters.last.fileName,
+      catalog.characterStories.first.chapters.last.displayName,
       '角色剧情-星乃一歌 · # 101-第02话-001001_ichika02.json',
     );
 
@@ -354,7 +354,7 @@ void main() {
       contains('/event_007/scenario/event_story_01.asset'),
     );
     expect(
-      catalog.specialStories.single.chapters.single.fileName,
+      catalog.specialStories.single.chapters.single.displayName,
       '特殊剧情-special_01-第01话-special_story_01.json',
     );
     expect(catalog.characterStories, hasLength(3));
@@ -462,10 +462,14 @@ void main() {
         ],
       );
       expect(catalog.eventStories.single.chapters.map((c) => c.fileName), [
+        'episode_07.json',
+        'bonus.json',
+      ]);
+      expect(catalog.eventStories.single.chapters.map((c) => c.displayName), [
         '活动剧情-夏_日_星空-第07话-episode_07.json',
         '活动剧情-夏_日_星空-第02话-bonus.json',
       ]);
-      final long = catalog.specialStories.single.chapters.single.fileName;
+      final long = catalog.specialStories.single.chapters.single.displayName;
       expect(utf8.encode(long).length, lessThanOrEqualTo(230));
       expect(long, endsWith('-第01话-special_01.json'));
     }
@@ -497,7 +501,7 @@ void main() {
 
     final files = [
       for (final story in catalog.eventStories)
-        for (final chapter in story.chapters) chapter.fileName,
+        for (final chapter in story.chapters) chapter.displayName,
     ];
     expect(files, hasLength(2));
     expect(files.toSet(), hasLength(2));
@@ -767,9 +771,10 @@ void main() {
       final chapter = catalog.greetStories.single.chapters.single;
       expect(chapter.generatedContent, isNotNull);
       expect(chapter.voiceId, 'home_001');
-      expect(chapter.fileName, '主界面语音-星乃一歌-语音10-home_001.json');
+      expect(chapter.fileName, 'home_001.json');
+      expect(chapter.displayName, '主界面语音-星乃一歌-语音10-home_001.json');
       final script = ScriptDocument.fromJsonText(
-        chapter.fileName,
+        chapter.displayName,
         chapter.generatedContent!,
       );
       expect(script.lines.single.sourceText, 'おはよう\n一歌。');
