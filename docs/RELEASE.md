@@ -1,5 +1,11 @@
 # 发布准备
 
+## 项目发布技能
+
+调用 [`$sekai-text-release`](../.agents/skills/sekai-text-release/SKILL.md) 默认递增版本、整理中文更新日志、验证构建、提交并创建本地附注标签。可指定版本，例如 `$sekai-text-release 发布 1.2.3 并推送到 origin`。
+
+标签工作流读取该提交的 `docs/releases/1.2.3.md` 作为 GitHub Release 正文。重跑时会同步该文件并替换同名 APK。手动打标签时若没有对应日志或文件为空，新建 Release 使用 GitHub 自动说明，已有 Release 保留原正文。
+
 ## GitHub Actions 自动打包
 
 - 推送任意分支后，在 Android Release APK 工作流的 Artifacts 下载 `SekaiText-Nightly.apk`。版本取当前提交可达的正式版本标签和 `pubspec.yaml` 中的较高版本。

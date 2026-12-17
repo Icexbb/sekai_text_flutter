@@ -52,6 +52,11 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: docs/releases
       - uses: actions/download-artifact@v4
         with:
           name: ${{ needs.apk.outputs.filename }}
@@ -61,8 +66,16 @@ jobs:
           GH_REPO: ${{ github.repository }}
           APK: ${{ needs.apk.outputs.filename }}
         run: |
+          notes="docs/releases/${GITHUB_REF_NAME#v}.md"
+          options=(--generate-notes)
+          if [[ -s "$notes" ]]; then
+            options=(--notes-file "$notes")
+          fi
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            if [[ -s "$notes" ]]; then
+              gh release edit "$GITHUB_REF_NAME" --notes-file "$notes"
+            fi
             gh release upload "$GITHUB_REF_NAME" "$APK" --clobber
           else
-            gh release create "$GITHUB_REF_NAME" "$APK" --verify-tag --generate-notes
+            gh release create "$GITHUB_REF_NAME" "$APK" --verify-tag "${options[@]}"
           fi
