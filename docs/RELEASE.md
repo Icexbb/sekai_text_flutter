@@ -1,5 +1,12 @@
 # 发布准备
 
+## GitHub Actions 自动打包
+
+- 推送任意分支后，在 Android Release APK 工作流的 Artifacts 下载 `SekaiText-Nightly.apk`。版本取当前提交可达的正式版本标签和 `pubspec.yaml` 中的较高版本。
+- 推送 `v1.0.0` 或 `1.0.0` 格式的标签后，工作流按标签版本构建并发布 GitHub Release，附件为 `SekaiText-1.0.0.apk`。重跑会替换同名附件。
+- Android versionCode 按主版本号 × 10000 + 次版本号 × 100 + 修订号计算，例如 `1.2.3` 对应 `10203`。次版本号和修订号各限两位。同一版本的多次构建使用相同的 versionCode。
+- 当前 CI 沿用项目的调试签名回退配置。不同运行生成的证书可能不同，无法保证覆盖安装。正式分发前应配置固定的发布密钥。
+
 ## 应用信息
 
 - 显示名：`Sekai Text`
