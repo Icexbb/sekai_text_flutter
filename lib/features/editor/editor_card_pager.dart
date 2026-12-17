@@ -175,201 +175,214 @@ class _EditorCardPagerState extends State<_EditorCardPager>
   }
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) {
-      final width = (constraints.maxWidth - 32).clamp(1.0, 600.0);
-      final leftEntryDistance = (constraints.maxWidth + width) / (2 * width);
-      final reducedMotion = MediaQuery.disableAnimationsOf(context);
-      Widget? preview(int delta) => _canMove(delta) && !reducedMotion
-          ? widget.previewBuilder(context, widget.selectedIndex + delta)
-          : null;
-      final previous = preview(-1);
-      final next = preview(1);
-      final scrubIndex = _scrubIndex;
-      final scrubReturning = scrubIndex != null && scrubIndex < _scrubFrom;
-      final outgoing = scrubIndex != null && !reducedMotion
-          ? widget.previewBuilder(context, _scrubFrom)
-          : null;
-      return Column(
-        children: [
-          Expanded(
-            child: ClipRect(
-              child: Center(
-                child: SizedBox(
-                  width: width,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(0, 8, 0, 14),
-                    child: scrubIndex != null
-                        ? TweenAnimationBuilder<double>(
-                            key: ValueKey(('scrub', scrubIndex)),
-                            tween: Tween(begin: 0.0, end: 1.0),
-                            duration: reducedMotion
-                                ? Duration.zero
-                                : const Duration(milliseconds: 150),
-                            curve: Curves.easeOutCubic,
-                            onEnd: reducedMotion
-                                ? null
-                                : () {
-                                    if (_scrubIndex != scrubIndex) return;
-                                    _scrubSettled = true;
-                                    if (_finishScrubOnArrival) {
-                                      _completeScrub(scrubIndex);
-                                    }
-                                  },
-                            builder: (context, value, child) => IgnorePointer(
-                              child: ExcludeFocus(
-                                child: Stack(
-                                  fit: StackFit.expand,
-                                  clipBehavior: Clip.none,
-                                  children: [
-                                    if (reducedMotion || !scrubReturning)
-                                      child!,
-                                    if (outgoing != null && value < 1)
-                                      ExcludeSemantics(
-                                        child: scrubReturning
-                                            ? outgoing
-                                            : _throwCard(
-                                                -value *
-                                                    width *
-                                                    leftEntryDistance *
-                                                    1.25,
-                                                width,
-                                                outgoing,
-                                              ),
-                                      ),
-                                    if (!reducedMotion && scrubReturning)
-                                      _returnCard(
-                                        value,
-                                        width,
-                                        leftEntryDistance,
-                                        child,
-                                      ),
-                                  ],
+  Widget build(BuildContext context) {
+    watchLanguage(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = (constraints.maxWidth - 32).clamp(1.0, 600.0);
+        final leftEntryDistance = (constraints.maxWidth + width) / (2 * width);
+        final reducedMotion = MediaQuery.disableAnimationsOf(context);
+        Widget? preview(int delta) => _canMove(delta) && !reducedMotion
+            ? widget.previewBuilder(context, widget.selectedIndex + delta)
+            : null;
+        final previous = preview(-1);
+        final next = preview(1);
+        final scrubIndex = _scrubIndex;
+        final scrubReturning = scrubIndex != null && scrubIndex < _scrubFrom;
+        final outgoing = scrubIndex != null && !reducedMotion
+            ? widget.previewBuilder(context, _scrubFrom)
+            : null;
+        return Column(
+          children: [
+            Expanded(
+              child: ClipRect(
+                child: Center(
+                  child: SizedBox(
+                    width: width,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(0, 8, 0, 14),
+                      child: scrubIndex != null
+                          ? TweenAnimationBuilder<double>(
+                              key: ValueKey(('scrub', scrubIndex)),
+                              tween: Tween(begin: 0.0, end: 1.0),
+                              duration: reducedMotion
+                                  ? Duration.zero
+                                  : const Duration(milliseconds: 150),
+                              curve: Curves.easeOutCubic,
+                              onEnd: reducedMotion
+                                  ? null
+                                  : () {
+                                      if (_scrubIndex != scrubIndex) return;
+                                      _scrubSettled = true;
+                                      if (_finishScrubOnArrival) {
+                                        _completeScrub(scrubIndex);
+                                      }
+                                    },
+                              builder: (context, value, child) => IgnorePointer(
+                                child: ExcludeFocus(
+                                  child: Stack(
+                                    fit: StackFit.expand,
+                                    clipBehavior: Clip.none,
+                                    children: [
+                                      if (reducedMotion || !scrubReturning)
+                                        child!,
+                                      if (outgoing != null && value < 1)
+                                        ExcludeSemantics(
+                                          child: scrubReturning
+                                              ? outgoing
+                                              : _throwCard(
+                                                  -value *
+                                                      width *
+                                                      leftEntryDistance *
+                                                      1.25,
+                                                  width,
+                                                  outgoing,
+                                                ),
+                                        ),
+                                      if (!reducedMotion && scrubReturning)
+                                        _returnCard(
+                                          value,
+                                          width,
+                                          leftEntryDistance,
+                                          child,
+                                        ),
+                                    ],
+                                  ),
                                 ),
                               ),
-                            ),
-                            child: KeyedSubtree(
-                              key: const ValueKey('editor-card-scrub-target'),
-                              child: widget.previewBuilder(context, scrubIndex),
-                            ),
-                          )
-                        : GestureDetector(
-                            key: const ValueKey('editor-card-swipe'),
-                            behavior: HitTestBehavior.opaque,
-                            onHorizontalDragStart: (_) {
-                              if (_committing) return;
-                              _motion.stop();
-                              _drag = _motion.value;
-                            },
-                            onHorizontalDragUpdate: (details) {
-                              if (_committing) return;
-                              _drag += details.primaryDelta ?? 0;
-                              final delta = _drag < 0 ? 1 : -1;
-                              if (!reducedMotion) {
-                                _motion.value = _canMove(delta)
-                                    ? _drag
-                                    : _drag * 0.2;
-                              }
-                            },
-                            onHorizontalDragEnd: (details) => _finishDrag(
-                              details.primaryVelocity ?? 0,
-                              width,
-                            ),
-                            onHorizontalDragCancel: () => _settle(0),
-                            child: AnimatedBuilder(
-                              animation: _motion,
-                              child: widget.itemBuilder(
-                                context,
-                                widget.selectedIndex,
+                              child: KeyedSubtree(
+                                key: const ValueKey('editor-card-scrub-target'),
+                                child: widget.previewBuilder(
+                                  context,
+                                  scrubIndex,
+                                ),
                               ),
-                              builder: (context, child) {
-                                final offset = _motion.value;
-                                final tilt = (offset / width).clamp(-1.0, 1.0);
-                                final depth = tilt.abs();
-                                final returning =
-                                    offset > 0 && previous != null;
-                                final foregroundOffset = returning
-                                    ? 0.0
-                                    : offset;
-                                final neighbor = next ?? previous;
-                                return Stack(
-                                  fit: StackFit.expand,
-                                  clipBehavior: Clip.none,
-                                  children: [
-                                    if (offset != 0 &&
-                                        !returning &&
-                                        neighbor != null)
-                                      Transform.translate(
-                                        offset: Offset(0, 9 * (1 - depth)),
-                                        child: Transform.scale(
-                                          scale: 0.96 + depth * 0.04,
-                                          child: ExcludeSemantics(
-                                            child: ExcludeFocus(
-                                              child: IgnorePointer(
-                                                child: neighbor,
+                            )
+                          : GestureDetector(
+                              key: const ValueKey('editor-card-swipe'),
+                              behavior: HitTestBehavior.opaque,
+                              onHorizontalDragStart: (_) {
+                                if (_committing) return;
+                                _motion.stop();
+                                _drag = _motion.value;
+                              },
+                              onHorizontalDragUpdate: (details) {
+                                if (_committing) return;
+                                _drag += details.primaryDelta ?? 0;
+                                final delta = _drag < 0 ? 1 : -1;
+                                if (!reducedMotion) {
+                                  _motion.value = _canMove(delta)
+                                      ? _drag
+                                      : _drag * 0.2;
+                                }
+                              },
+                              onHorizontalDragEnd: (details) => _finishDrag(
+                                details.primaryVelocity ?? 0,
+                                width,
+                              ),
+                              onHorizontalDragCancel: () => _settle(0),
+                              child: AnimatedBuilder(
+                                animation: _motion,
+                                child: widget.itemBuilder(
+                                  context,
+                                  widget.selectedIndex,
+                                ),
+                                builder: (context, child) {
+                                  final offset = _motion.value;
+                                  final tilt = (offset / width).clamp(
+                                    -1.0,
+                                    1.0,
+                                  );
+                                  final depth = tilt.abs();
+                                  final returning =
+                                      offset > 0 && previous != null;
+                                  final foregroundOffset = returning
+                                      ? 0.0
+                                      : offset;
+                                  final neighbor = next ?? previous;
+                                  return Stack(
+                                    fit: StackFit.expand,
+                                    clipBehavior: Clip.none,
+                                    children: [
+                                      if (offset != 0 &&
+                                          !returning &&
+                                          neighbor != null)
+                                        Transform.translate(
+                                          offset: Offset(0, 9 * (1 - depth)),
+                                          child: Transform.scale(
+                                            scale: 0.96 + depth * 0.04,
+                                            child: ExcludeSemantics(
+                                              child: ExcludeFocus(
+                                                child: IgnorePointer(
+                                                  child: neighbor,
+                                                ),
                                               ),
                                             ),
                                           ),
                                         ),
-                                      ),
-                                    _throwCard(foregroundOffset, width, child),
-                                    if (returning)
-                                      _returnCard(
-                                        depth,
+                                      _throwCard(
+                                        foregroundOffset,
                                         width,
-                                        leftEntryDistance,
-                                        ExcludeSemantics(
-                                          child: ExcludeFocus(
-                                            child: IgnorePointer(
-                                              child: previous,
+                                        child,
+                                      ),
+                                      if (returning)
+                                        _returnCard(
+                                          depth,
+                                          width,
+                                          leftEntryDistance,
+                                          ExcludeSemantics(
+                                            child: ExcludeFocus(
+                                              child: IgnorePointer(
+                                                child: previous,
+                                              ),
                                             ),
                                           ),
                                         ),
-                                      ),
-                                  ],
-                                );
-                              },
+                                    ],
+                                  );
+                                },
+                              ),
                             ),
-                          ),
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-          if (!widget.keyboardOpen)
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                IconButton(
-                  tooltip: UiText.editorCardPager1,
-                  onPressed: scrubIndex == null && _canMove(-1)
-                      ? () => _move(-1, width)
-                      : null,
-                  icon: const Icon(Icons.chevron_left),
-                ),
-                Flexible(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 520),
-                    child: _EditorCardProgress(
-                      status: widget.progress,
-                      visiblePositions: widget.visiblePositions,
-                      selectedIndex: widget.selectedIndex,
-                      onPreview: _previewScrub,
-                      onComplete: _completeScrub,
+            if (!widget.keyboardOpen)
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  IconButton(
+                    tooltip: UiText.editorCardPager1,
+                    onPressed: scrubIndex == null && _canMove(-1)
+                        ? () => _move(-1, width)
+                        : null,
+                    icon: const Icon(Icons.chevron_left),
+                  ),
+                  Flexible(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 520),
+                      child: _EditorCardProgress(
+                        status: widget.progress,
+                        visiblePositions: widget.visiblePositions,
+                        selectedIndex: widget.selectedIndex,
+                        onPreview: _previewScrub,
+                        onComplete: _completeScrub,
+                      ),
                     ),
                   ),
-                ),
-                IconButton(
-                  tooltip: UiText.editorCardPager2,
-                  onPressed: scrubIndex == null && _canMove(1)
-                      ? () => _move(1, width)
-                      : null,
-                  icon: const Icon(Icons.chevron_right),
-                ),
-              ],
-            ),
-        ],
-      );
-    },
-  );
+                  IconButton(
+                    tooltip: UiText.editorCardPager2,
+                    onPressed: scrubIndex == null && _canMove(1)
+                        ? () => _move(1, width)
+                        : null,
+                    icon: const Icon(Icons.chevron_right),
+                  ),
+                ],
+              ),
+          ],
+        );
+      },
+    );
+  }
 }

@@ -26,22 +26,24 @@ part 'editor_rules.dart';
 part 'editor_tools.dart';
 
 enum _EditorMode {
-  translate(UiText.editorFiles19),
-  proofread(UiText.editorFiles20);
+  translate(SourceText.editorFiles19),
+  proofread(SourceText.editorFiles20);
 
-  const _EditorMode(this.label);
+  const _EditorMode(this._label);
 
-  final String label;
+  final String _label;
+  String get label => localizeLabel(_label);
 }
 
 enum ProjectSaveState {
-  pending(UiText.editorPage1),
-  saved(UiText.editorPage2),
-  failed(UiText.editorPage3);
+  pending(SourceText.editorPage1),
+  saved(SourceText.editorPage2),
+  failed(SourceText.editorPage3);
 
-  const ProjectSaveState(this.label);
+  const ProjectSaveState(this._label);
 
-  final String label;
+  final String _label;
+  String get label => localizeLabel(_label);
 }
 
 class EditorPage extends StatefulWidget {
@@ -116,6 +118,16 @@ class _EditorPageState extends State<EditorPage> {
   bool _cardLayout = true;
   int _navigationRequest = 0;
   String? _message;
+  Locale? _messageLocale;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final locale = Localizations.maybeLocaleOf(context);
+    if (_messageLocale != null && _messageLocale != locale) _message = null;
+    _messageLocale = locale;
+  }
+
   bool _busy = false;
   CharacterDirectory? _characterDirectory;
   final _history = EditorHistory();
@@ -353,6 +365,7 @@ class _EditorPageState extends State<EditorPage> {
 
   @override
   Widget build(BuildContext context) {
+    watchLanguage(context);
     final editor = _buildEditor(context);
     final hover = _fileHover;
     if (defaultTargetPlatform != TargetPlatform.windows) return editor;
@@ -461,7 +474,7 @@ class _EditorPageState extends State<EditorPage> {
     if (script == null) {
       return Column(
         children: [
-          const ListTile(title: Text(UiText.editorPage6)),
+          ListTile(title: Text(UiText.editorPage6)),
           if (_message != null) ListTile(title: Text(_message!)),
           Expanded(
             child: _EmptyEditor(
@@ -562,7 +575,7 @@ class _EditorPageState extends State<EditorPage> {
                   style: FilledButton.styleFrom(
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                   ),
-                  child: const Text(UiText.editorPage10),
+                  child: Text(UiText.editorPage10),
                 ),
                 if (!compactToolbar) ...historyActions,
                 IconButton(
@@ -585,7 +598,7 @@ class _EditorPageState extends State<EditorPage> {
                     minimumSize: const Size(0, 44),
                     padding: const EdgeInsets.symmetric(horizontal: 10),
                   ),
-                  child: const Text(UiText.editorPage12),
+                  child: Text(UiText.editorPage12),
                 ),
                 if (compactToolbar) ...[
                   const Spacer(),
@@ -595,7 +608,7 @@ class _EditorPageState extends State<EditorPage> {
                     icon: const Icon(Icons.skip_next),
                     onSelected: (warning) =>
                         _jumpNext(script, warning: warning),
-                    itemBuilder: (context) => const [
+                    itemBuilder: (context) => [
                       PopupMenuItem(
                         value: false,
                         child: Text(UiText.editorPage14),
@@ -609,11 +622,11 @@ class _EditorPageState extends State<EditorPage> {
                 ] else ...[
                   TextButton(
                     onPressed: () => _jumpNext(script, warning: false),
-                    child: const Text(UiText.editorPage14),
+                    child: Text(UiText.editorPage14),
                   ),
                   TextButton(
                     onPressed: () => _jumpNext(script, warning: true),
-                    child: const Text(UiText.editorPage15),
+                    child: Text(UiText.editorPage15),
                   ),
                 ],
               ],
@@ -762,7 +775,7 @@ class _EditorPageState extends State<EditorPage> {
                     return index < 0 ? null : index;
                   },
                   itemBuilder: (context, index) => visible.isEmpty
-                      ? const Padding(
+                      ? Padding(
                           padding: EdgeInsets.all(24),
                           child: Center(child: Text(UiText.editorPage25)),
                         )
@@ -782,32 +795,35 @@ class _EmptyEditor extends StatelessWidget {
   final bool showDropHint;
 
   @override
-  Widget build(BuildContext context) => Center(
-    child: Padding(
-      padding: const EdgeInsets.all(32),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            Icons.edit_document,
-            size: 64,
-            color: Theme.of(context).colorScheme.primary,
-          ),
-          const SizedBox(height: 14),
-          Text(
-            showDropHint ? UiText.editorPage26 : UiText.editorPage27,
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 14),
-          FilledButton.icon(
-            onPressed: onOpen,
-            icon: const Icon(Icons.folder_open),
-            label: const Text(UiText.editorPage28),
-          ),
-        ],
+  Widget build(BuildContext context) {
+    watchLanguage(context);
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.edit_document,
+              size: 64,
+              color: Theme.of(context).colorScheme.primary,
+            ),
+            const SizedBox(height: 14),
+            Text(
+              showDropHint ? UiText.editorPage26 : UiText.editorPage27,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 14),
+            FilledButton.icon(
+              onPressed: onOpen,
+              icon: const Icon(Icons.folder_open),
+              label: Text(UiText.editorPage28),
+            ),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _SpeakerStat {

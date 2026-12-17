@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../services.dart';
 import '../l10n/app_localizations.dart';
+import '../l10n/ui_text.dart';
 import 'app_shell.dart';
 import 'workbench_theme.dart';
 
@@ -17,12 +18,47 @@ class SekaiTextApp extends StatefulWidget {
 class _SekaiTextAppState extends State<SekaiTextApp> {
   ThemeMode _themeMode = ThemeMode.system;
   double _textScale = 1.0;
+  Locale _locale = const Locale('zh');
+  bool _languageChanged = false;
 
   @override
   void initState() {
     super.initState();
     unawaited(_restoreThemeMode());
     unawaited(_restoreTextScale());
+    uiMessages = sourceMessages;
+    unawaited(_restoreLanguage());
+  }
+
+  Future<void> _restoreLanguage() async {
+    final tag = await SettingsService.loadLanguage();
+    if (!mounted || _languageChanged) return;
+    final locale = AppLocalizations.supportedLocales.firstWhere(
+      (item) => item.toLanguageTag() == tag,
+      orElse: () => const Locale('zh'),
+    );
+    _applyLanguage(locale);
+  }
+
+  void _applyLanguage(Locale locale) {
+    if (locale == _locale) return;
+    setState(() {
+      _locale = locale;
+      uiMessages = lookupAppLocalizations(locale);
+    });
+    BackgroundDownloadService.refreshNotificationLanguage();
+  }
+
+  void _setLanguage(Locale locale) {
+    _languageChanged = true;
+    _applyLanguage(locale);
+    unawaited(SettingsService.saveLanguage(locale.toLanguageTag()));
+  }
+
+  @override
+  void dispose() {
+    uiMessages = sourceMessages;
+    super.dispose();
   }
 
   Future<void> _restoreThemeMode() async {
@@ -55,7 +91,7 @@ class _SekaiTextAppState extends State<SekaiTextApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      locale: const Locale('zh'),
+      locale: _locale,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       title: 'Sekai Text',
@@ -76,6 +112,8 @@ class _SekaiTextAppState extends State<SekaiTextApp> {
         );
       },
       home: AppShell(
+        locale: _locale,
+        onLanguageChanged: _setLanguage,
         themeMode: _themeMode,
         onThemeModeChanged: _setThemeMode,
         textScale: _textScale,

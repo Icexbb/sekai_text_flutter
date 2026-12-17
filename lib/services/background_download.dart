@@ -14,6 +14,15 @@ class BackgroundDownloadService {
 
   static Future<void> _initialize() async {
     _updatesSubscription ??= _downloader.updates.listen(_handleUpdate);
+    refreshNotificationLanguage();
+    await _downloader.start(
+      markDownloadedComplete: true,
+      doRescheduleKilledTasks: true,
+    );
+  }
+
+  static void refreshNotificationLanguage() {
+    if (!supportsNative) return;
     _downloader.configureNotification(
       running: bd.TaskNotification(
         'Sekai Text',
@@ -36,10 +45,6 @@ class BackgroundDownloadService {
         uiMessages.backgroundDownload5('{displayName}'),
       ),
       progressBar: true,
-    );
-    await _downloader.start(
-      markDownloadedComplete: true,
-      doRescheduleKilledTasks: true,
     );
   }
 

@@ -100,7 +100,7 @@ class MediaCache {
         await _downloads.putIfAbsent(key, () async {
           try {
             final bytes = await fetch();
-            if (bytes.isEmpty) throw const FormatException(UiText.mediaCache1);
+            if (bytes.isEmpty) throw FormatException(UiText.mediaCache1);
             return await _onDisk(() async {
               await file.parent.create(recursive: true);
               final temporary = File('${file.path}.part');

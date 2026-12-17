@@ -34,7 +34,7 @@ extension _DownloadFileActions on _DownloadPageState {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text(UiText.appShell14),
+            child: Text(UiText.appShell14),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
@@ -105,16 +105,16 @@ extension _DownloadFileActions on _DownloadPageState {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text(UiText.downloadFileActions21),
+        title: Text(UiText.downloadFileActions21),
         content: Text(uiMessages.downloadFileActions22(name)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text(UiText.appShell14),
+            child: Text(UiText.appShell14),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text(UiText.downloadFileActions23),
+            child: Text(UiText.downloadFileActions23),
           ),
         ],
       ),

@@ -184,14 +184,15 @@ class AreaDialogue {
 }
 
 enum AreaDialogueFilter {
-  type(UiText.areaDialogue8),
-  batch(UiText.areaDialogue9),
-  release(UiText.areaDialogue10),
-  addition(UiText.areaDialogue11),
-  archive(UiText.areaDialogue12);
+  type(SourceText.areaDialogue8),
+  batch(SourceText.areaDialogue9),
+  release(SourceText.areaDialogue10),
+  addition(SourceText.areaDialogue11),
+  archive(SourceText.areaDialogue12);
 
-  const AreaDialogueFilter(this.label);
-  final String label;
+  const AreaDialogueFilter(this._label);
+  final String _label;
+  String get label => localizeLabel(_label);
 
   (String, String) option(StoryChapter chapter) {
     final dialogue = chapter.areaDialogue!;
@@ -199,18 +200,21 @@ enum AreaDialogueFilter {
       type => (
         chapter.actionSetType.isEmpty ? 'unclassified' : chapter.actionSetType,
         switch (chapter.actionSetType) {
-          'normal' => UiText.areaDialogue13,
-          'limited' => UiText.areaDialogue14,
-          '' => UiText.areaDialogue15,
+          'normal' => SourceText.areaDialogue13,
+          'limited' => SourceText.areaDialogue14,
+          '' => SourceText.areaDialogue15,
           final type => uiMessages.areaDialogue16(type),
         },
       ),
       batch => dialogue.batch,
-      release => _activity(dialogue.releaseActivity, UiText.areaDialogue17),
-      addition => _activity(dialogue.additionActivity, UiText.areaDialogue18),
+      release => _activity(dialogue.releaseActivity, SourceText.areaDialogue17),
+      addition => _activity(
+        dialogue.additionActivity,
+        SourceText.areaDialogue18,
+      ),
       archive => switch (archiveDay(chapter.archivePublishedAt)?.year) {
         final int year => ('$year', uiMessages.areaDialogue19('$year')),
-        null => ('unknown', UiText.areaDialogue20),
+        null => ('unknown', SourceText.areaDialogue20),
       },
     };
   }
@@ -232,5 +236,5 @@ enum AreaDialogueFilter {
 
   static String archiveDate(int value) =>
       archiveDay(value)?.toIso8601String().substring(0, 10) ??
-      UiText.areaDialogue21;
+      SourceText.areaDialogue21;
 }

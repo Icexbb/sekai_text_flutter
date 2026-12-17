@@ -42,6 +42,7 @@ class _ChapterChecklistState extends State<ChapterChecklist> {
 
   @override
   Widget build(BuildContext context) {
+    watchLanguage(context);
     final chapters = widget.chapters;
     final count = chapters
         .where((chapter) => widget.selectedIds.contains(chapter.id))
@@ -131,7 +132,7 @@ class _ChapterChecklistState extends State<ChapterChecklist> {
           ),
         ),
         if (chapters.isEmpty)
-          const ListTile(title: Text(UiText.chapterChecklist9))
+          ListTile(title: Text(UiText.chapterChecklist9))
         else
           _viewport(
             maxHeight: maxHeight,
@@ -194,11 +195,11 @@ class _ChapterChecklistState extends State<ChapterChecklist> {
                                   final int episode =>
                                     uiMessages.storyCatalog32(
                                       '$episode',
-                                      chapter.title,
+                                      chapter.displayTitle,
                                     ),
                                   null =>
                                     dialogue == null
-                                        ? chapter.title
+                                        ? chapter.displayTitle
                                         : chapter.areaName,
                                 },
                                 locale: const Locale('ja'),

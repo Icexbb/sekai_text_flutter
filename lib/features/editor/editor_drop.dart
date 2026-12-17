@@ -56,7 +56,7 @@ extension _EditorDrop on _EditorPageState {
 
     Future<PickedTextFile> read() async {
       final file = await FileService.readTextFilePath(path);
-      if (file == null) throw const FormatException(UiText.editorDrop3);
+      if (file == null) throw FormatException(UiText.editorDrop3);
       return file;
     }
 
@@ -76,6 +76,7 @@ class _EditorDropOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchLanguage(context);
     final blocked = blockedMessage;
     if (blocked != null) {
       return _region(context, blocked, Icons.info_outline, true);

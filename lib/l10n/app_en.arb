@@ -471,7 +471,7 @@
   "@storyCatalog3": {
     "description": "界面文案 · story_catalog"
   },
-  "storyCatalog4": "Word {value1}",
+  "storyCatalog4": "Episode {value1}",
   "@storyCatalog4": {
     "description": "界面文案 · story_catalog",
     "placeholders": {
@@ -3757,5 +3757,13 @@
         "type": "String"
       }
     }
+  },
+  "languageSetting": "Language",
+  "@languageSetting": {
+    "description": "设置页的语言选择"
+  },
+  "languageSettingHint": "Change the app display language",
+  "@languageSettingHint": {
+    "description": "设置页的语言选择"
   }
 }

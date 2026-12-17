@@ -972,29 +972,49 @@
   "@backgroundDownload1": {
     "description": "后台下载进度通知，下载插件在运行时替换任务名称和进度",
     "placeholders": {
-      "displayName": { "type": "String" },
-      "progress": { "type": "String" }
+      "displayName": {
+        "type": "String"
+      },
+      "progress": {
+        "type": "String"
+      }
     }
   },
   "backgroundDownload2": "已完成：{displayName}",
   "@backgroundDownload2": {
     "description": "后台下载完成通知",
-    "placeholders": { "displayName": { "type": "String" } }
+    "placeholders": {
+      "displayName": {
+        "type": "String"
+      }
+    }
   },
   "backgroundDownload3": "下载失败：{displayName}",
   "@backgroundDownload3": {
     "description": "后台下载失败通知",
-    "placeholders": { "displayName": { "type": "String" } }
+    "placeholders": {
+      "displayName": {
+        "type": "String"
+      }
+    }
   },
   "backgroundDownload4": "已暂停：{displayName}",
   "@backgroundDownload4": {
     "description": "后台下载暂停通知",
-    "placeholders": { "displayName": { "type": "String" } }
+    "placeholders": {
+      "displayName": {
+        "type": "String"
+      }
+    }
   },
   "backgroundDownload5": "已取消：{displayName}",
   "@backgroundDownload5": {
     "description": "后台下载取消通知",
-    "placeholders": { "displayName": { "type": "String" } }
+    "placeholders": {
+      "displayName": {
+        "type": "String"
+      }
+    }
   },
   "backgroundDownload6": "后台下载失败{value1}",
   "@backgroundDownload6": {
@@ -3737,5 +3757,13 @@
         "type": "String"
       }
     }
+  },
+  "languageSetting": "语言",
+  "@languageSetting": {
+    "description": "设置页的语言选择"
+  },
+  "languageSettingHint": "切换应用显示语言",
+  "@languageSettingHint": {
+    "description": "设置页的语言选择"
   }
 }

@@ -164,7 +164,7 @@ class TranslationDocument {
       speaker = name ?? '';
     }
     finishEntry();
-    if (!scenario) throw const FormatException(UiText.translationDocument18);
+    if (!scenario) throw FormatException(UiText.translationDocument18);
     final missing = source.keys
         .where((key) => !entries.containsKey(key))
         .firstOrNull;

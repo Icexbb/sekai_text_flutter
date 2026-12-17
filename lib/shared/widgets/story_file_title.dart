@@ -1,3 +1,5 @@
+import '../../l10n/ui_text.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../models.dart';
@@ -9,6 +11,7 @@ class StoryFileTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchLanguage(context);
     final title = origin.headline;
     if (title.isEmpty) return Text(origin.fileName);
     final theme = Theme.of(context);
@@ -33,7 +36,7 @@ class StoryFileTitle extends StatelessWidget {
                 borderRadius: BorderRadius.circular(5),
               ),
               child: Text(
-                origin.category,
+                origin.displayCategory,
                 style: theme.textTheme.labelSmall?.copyWith(
                   color: scheme.onSecondaryContainer,
                 ),

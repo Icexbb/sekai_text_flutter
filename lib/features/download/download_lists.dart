@@ -3,7 +3,7 @@ part of 'download_page.dart';
 extension _DownloadLists on _DownloadPageState {
   List<Widget> _buildDownloadTasks() => [
     if (_tasks.isEmpty)
-      const ListTile(
+      ListTile(
         leading: Icon(Icons.downloading_outlined),
         title: Text(UiText.downloadLists1),
         subtitle: Text(UiText.downloadLists2),
@@ -20,7 +20,7 @@ extension _DownloadLists on _DownloadPageState {
           if (_tasks.any((task) => task.status == DownloadTaskStatus.completed))
             TextButton(
               onPressed: _clearCompletedTasks,
-              child: const Text(UiText.downloadLists4),
+              child: Text(UiText.downloadLists4),
             ),
         ],
       ),
@@ -30,7 +30,7 @@ extension _DownloadLists on _DownloadPageState {
               ? null
               : _startPendingTasks,
           icon: const Icon(Icons.download_outlined),
-          label: const Text(UiText.downloadLists5),
+          label: Text(UiText.downloadLists5),
         ),
       const SizedBox(height: 8),
       ..._tasks.map(
@@ -115,7 +115,7 @@ extension _DownloadLists on _DownloadPageState {
     );
     return [
       if (_files.isEmpty)
-        const ListTile(
+        ListTile(
           leading: Icon(Icons.folder_open),
           title: Text(UiText.downloadLists8),
         )
@@ -132,7 +132,9 @@ extension _DownloadLists on _DownloadPageState {
                     value: category,
                     checked: selected == category,
                     child: Text(
-                      category.isEmpty ? UiText.downloadLists10 : category,
+                      category.isEmpty
+                          ? UiText.downloadLists10
+                          : localizeLabel(category),
                     ),
                   ),
               ],
@@ -142,7 +144,11 @@ extension _DownloadLists on _DownloadPageState {
                   children: [
                     const Icon(Icons.filter_list, size: 20),
                     const SizedBox(width: 8),
-                    Text(selected.isEmpty ? UiText.downloadLists10 : selected),
+                    Text(
+                      selected.isEmpty
+                          ? UiText.downloadLists10
+                          : localizeLabel(selected),
+                    ),
                     const Icon(Icons.arrow_drop_down),
                   ],
                 ),

@@ -25,24 +25,24 @@ class _StorageRootSettingState extends State<StorageRootSetting> {
     final storage = widget.storage;
     final choice = await showWorkspaceSheet<_Choice>(
       context,
-      title: UiText.storageRootSetting1,
+      title: SourceText.storageRootSetting1,
       children: [
         const SizedBox(height: 8),
-        const Text(UiText.storageRootSetting2),
+        const Text(SourceText.storageRootSetting2),
         SelectableText(storage.active.path),
         if (storage.next case final next?) ...[
           const SizedBox(height: 8),
-          const Text(UiText.storageRootSetting3),
+          const Text(SourceText.storageRootSetting3),
           SelectableText(next.path),
         ],
         const SizedBox(height: 12),
-        const Text(UiText.storageRootSetting4),
+        const Text(SourceText.storageRootSetting4),
         const SizedBox(height: 8),
         Builder(
           builder: (context) => ListTile(
             leading: const Icon(Icons.folder_open),
-            title: const Text(UiText.storageRootSetting5),
-            subtitle: const Text(UiText.storageRootSetting6),
+            title: const Text(SourceText.storageRootSetting5),
+            subtitle: const Text(SourceText.storageRootSetting6),
             onTap: () => Navigator.pop(context, _Choice.pick),
           ),
         ),
@@ -50,14 +50,14 @@ class _StorageRootSettingState extends State<StorageRootSetting> {
           Builder(
             builder: (context) => ListTile(
               leading: const Icon(Icons.create_new_folder_outlined),
-              title: const Text(UiText.storageRootSetting7),
+              title: const Text(SourceText.storageRootSetting7),
               onTap: () => Navigator.pop(context, _Choice.internal),
             ),
           ),
         Builder(
           builder: (context) => ListTile(
             leading: const Icon(Icons.restore),
-            title: const Text(UiText.storageRootSetting8),
+            title: const Text(SourceText.storageRootSetting8),
             subtitle: Text(storage.defaultDirectory.path),
             onTap: () => Navigator.pop(context, _Choice.reset),
           ),
@@ -70,7 +70,7 @@ class _StorageRootSettingState extends State<StorageRootSetting> {
       switch (choice) {
         case _Choice.pick:
           final path = await FilePicker.platform.getDirectoryPath(
-            dialogTitle: UiText.storageRootSetting9,
+            dialogTitle: SourceText.storageRootSetting9,
           );
           if (path == null) return;
           await storage.select(Directory(path));
@@ -80,12 +80,12 @@ class _StorageRootSettingState extends State<StorageRootSetting> {
             context: context,
             builder: (context) => AlertDialog(
               scrollable: true,
-              title: const Text(UiText.storageRootSetting10),
+              title: const Text(SourceText.storageRootSetting10),
               content: TextField(
                 autofocus: true,
                 maxLength: 48,
                 decoration: const InputDecoration(
-                  labelText: UiText.storageRootSetting11,
+                  labelText: SourceText.storageRootSetting11,
                   prefixText: 'SekaiText-',
                 ),
                 onChanged: (value) => name = value.trim(),
@@ -93,11 +93,11 @@ class _StorageRootSettingState extends State<StorageRootSetting> {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(context),
-                  child: const Text(UiText.appShell14),
+                  child: const Text(SourceText.appShell14),
                 ),
                 FilledButton(
                   onPressed: () => Navigator.pop(context, name),
-                  child: const Text(UiText.storageRootSetting12),
+                  child: const Text(SourceText.storageRootSetting12),
                 ),
               ],
             ),
@@ -109,7 +109,7 @@ class _StorageRootSettingState extends State<StorageRootSetting> {
       }
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text(UiText.storageRootSetting13)),
+          const SnackBar(content: Text(SourceText.storageRootSetting13)),
         );
       }
     } catch (error) {
@@ -128,7 +128,7 @@ class _StorageRootSettingState extends State<StorageRootSetting> {
     final storage = widget.storage;
     return ListTile(
       leading: const Icon(Icons.folder_outlined),
-      title: const Text(UiText.storageRootSetting1),
+      title: const Text(SourceText.storageRootSetting1),
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

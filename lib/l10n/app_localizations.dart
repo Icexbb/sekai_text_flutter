@@ -4315,6 +4315,18 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'{value1} 个章节'**
   String storyCardTitle4(String value1);
+
+  /// 设置页的语言选择
+  ///
+  /// In zh, this message translates to:
+  /// **'语言'**
+  String get languageSetting;
+
+  /// 设置页的语言选择
+  ///
+  /// In zh, this message translates to:
+  /// **'切换应用显示语言'**
+  String get languageSettingHint;
 }
 
 class _AppLocalizationsDelegate

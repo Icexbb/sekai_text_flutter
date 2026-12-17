@@ -48,7 +48,7 @@ class StorageRoot {
             ? Directory('${documents.path}/$path')
             : Directory(path);
         if (!await File('${custom.path}/$_marker').exists()) {
-          throw const FileSystemException(UiText.storageRoot1);
+          throw FileSystemException(UiText.storageRoot1);
         }
         await _probe(custom);
         store.active = custom;
@@ -148,7 +148,7 @@ class StorageRoot {
       return;
     }
     if (!selected.isAbsolute || !await selected.exists()) {
-      throw const FileSystemException(UiText.storageRoot6);
+      throw FileSystemException(UiText.storageRoot6);
     }
     final target = Directory(await selected.resolveSymbolicLinks());
     final normalized = FileService._normalizePath(target.path);
@@ -159,13 +159,13 @@ class StorageRoot {
             normalized == '$base/$name' ||
             normalized.startsWith('$base/$name/'),
       )) {
-        throw const FileSystemException(UiText.storageRoot7);
+        throw FileSystemException(UiText.storageRoot7);
       }
     }
     final marker = File('${target.path}/$_marker');
     if (!await marker.exists() &&
         !await target.list(followLinks: false).isEmpty) {
-      throw const FileSystemException(UiText.storageRoot8);
+      throw FileSystemException(UiText.storageRoot8);
     }
     await _probe(target);
     if (!await marker.exists()) await marker.create(exclusive: true);
@@ -189,7 +189,7 @@ class StorageRoot {
     if (name.trim().isEmpty ||
         name != FileService.sanitizeFileName(name) ||
         name.startsWith('.')) {
-      throw const FormatException(UiText.storageRoot9);
+      throw FormatException(UiText.storageRoot9);
     }
     final folder = Directory('${_documents.path}/SekaiText-$name');
     await folder.create();

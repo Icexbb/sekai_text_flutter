@@ -71,7 +71,7 @@ extension _CatalogPreviews on _DownloadPageState {
               urls: _artworkUrls(story),
               fit: BoxFit.contain,
               label: story.displayTitle,
-              fallback: const Center(child: Text(UiText.catalogPreviews11)),
+              fallback: Center(child: Text(UiText.catalogPreviews11)),
             ),
           ),
       ],
@@ -243,7 +243,7 @@ extension _CatalogPreviews on _DownloadPageState {
                     ),
                   Expanded(
                     child: rows.isEmpty
-                        ? const Center(child: Text(UiText.catalogPreviews18))
+                        ? Center(child: Text(UiText.catalogPreviews18))
                         : ListView.builder(
                             keyboardDismissBehavior:
                                 ScrollViewKeyboardDismissBehavior.onDrag,

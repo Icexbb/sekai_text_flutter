@@ -9,37 +9,33 @@ extension _EditorReview on _EditorPageState {
     final result = await showDialog<List<String>>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text(UiText.editorReview1),
+        title: Text(UiText.editorReview1),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
               controller: findController,
               autofocus: true,
-              decoration: const InputDecoration(
-                labelText: UiText.editorReview2,
-              ),
+              decoration: InputDecoration(labelText: UiText.editorReview2),
             ),
             const SizedBox(height: 10),
             TextField(
               controller: replaceController,
-              decoration: const InputDecoration(
-                labelText: UiText.editorReview3,
-              ),
+              decoration: InputDecoration(labelText: UiText.editorReview3),
             ),
           ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text(UiText.appShell14),
+            child: Text(UiText.appShell14),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, [
               findController.text,
               replaceController.text,
             ]),
-            child: const Text(UiText.downloadPage9),
+            child: Text(UiText.downloadPage9),
           ),
         ],
       ),
@@ -68,16 +64,16 @@ extension _EditorReview on _EditorPageState {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text(UiText.editorReview7),
-        content: const Text(UiText.editorReview8),
+        title: Text(UiText.editorReview7),
+        content: Text(UiText.editorReview8),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text(UiText.appShell14),
+            child: Text(UiText.appShell14),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text(UiText.editorReview9),
+            child: Text(UiText.editorReview9),
           ),
         ],
       ),
@@ -99,16 +95,16 @@ extension _EditorReview on _EditorPageState {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text(UiText.editorReview12),
-        content: const Text(UiText.editorReview13),
+        title: Text(UiText.editorReview12),
+        content: Text(UiText.editorReview13),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text(UiText.appShell14),
+            child: Text(UiText.appShell14),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text(UiText.editorReview14),
+            child: Text(UiText.editorReview14),
           ),
         ],
       ),
@@ -130,16 +126,16 @@ extension _EditorReview on _EditorPageState {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text(UiText.editorReview17),
-        content: const Text(UiText.editorReview18),
+        title: Text(UiText.editorReview17),
+        content: Text(UiText.editorReview18),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text(UiText.appShell14),
+            child: Text(UiText.appShell14),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text(UiText.editorReview19),
+            child: Text(UiText.editorReview19),
           ),
         ],
       ),
@@ -195,7 +191,7 @@ extension _EditorReview on _EditorPageState {
           width: 520,
           height: MediaQuery.sizeOf(context).height * 0.58,
           child: issues.isEmpty && extraGroups.isEmpty
-              ? const Center(child: Text(UiText.editorReview27))
+              ? Center(child: Text(UiText.editorReview27))
               : ListView.builder(
                   itemCount: issues.length + extraGroups.length,
                   itemBuilder: (context, index) {
@@ -226,7 +222,7 @@ extension _EditorReview on _EditorPageState {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text(UiText.projectSnapshot1),
+            child: Text(UiText.projectSnapshot1),
           ),
         ],
       ),
@@ -301,16 +297,16 @@ extension _EditorReview on _EditorPageState {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text(UiText.editorReview29),
+        title: Text(UiText.editorReview29),
         content: Text(uiMessages.editorReview30('${index + 1}', line.label)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text(UiText.appShell14),
+            child: Text(UiText.appShell14),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text(UiText.downloadFileActions23),
+            child: Text(UiText.downloadFileActions23),
           ),
         ],
       ),
@@ -412,15 +408,15 @@ extension _EditorReview on _EditorPageState {
             actions: [
               TextButton(
                 onPressed: selected.isEmpty ? null : () => moveSelected(-1),
-                child: const Text(UiText.editorReview43),
+                child: Text(UiText.editorReview43),
               ),
               TextButton(
                 onPressed: selected.isEmpty ? null : () => moveSelected(1),
-                child: const Text(UiText.editorReview44),
+                child: Text(UiText.editorReview44),
               ),
               FilledButton(
                 onPressed: () => Navigator.pop(dialogContext),
-                child: const Text(UiText.editorReview45),
+                child: Text(UiText.editorReview45),
               ),
             ],
           );
@@ -443,11 +439,11 @@ extension _EditorReview on _EditorPageState {
     await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text(UiText.editorReview46),
+        title: Text(UiText.editorReview46),
         content: SizedBox(
           width: 420,
           child: rows.isEmpty
-              ? const Text(UiText.editorReview47)
+              ? Text(UiText.editorReview47)
               : ListView.builder(
                   shrinkWrap: true,
                   itemCount: rows.length,
@@ -471,7 +467,7 @@ extension _EditorReview on _EditorPageState {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text(UiText.projectSnapshot1),
+            child: Text(UiText.projectSnapshot1),
           ),
         ],
       ),

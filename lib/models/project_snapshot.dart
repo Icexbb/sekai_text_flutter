@@ -17,13 +17,14 @@ typedef LoadedTranslation = ({String body, String speaker});
 enum TranslationExportFormat { v2, legacy, legacyWithoutMarkers }
 
 enum EditorNewlineMarker {
-  hidden(UiText.projectSnapshot1, ''),
+  hidden(SourceText.projectSnapshot1, ''),
   arrow('↵', '↵'),
   backslash(r'\N', r'\N');
 
-  const EditorNewlineMarker(this.label, this.symbol);
+  const EditorNewlineMarker(this._label, this.symbol);
 
-  final String label;
+  final String _label;
+  String get label => localizeLabel(_label);
   final String symbol;
 }
 

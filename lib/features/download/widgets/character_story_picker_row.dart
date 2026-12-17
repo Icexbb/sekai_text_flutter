@@ -19,6 +19,7 @@ class CharacterStoryPickerRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchLanguage(context);
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final caption = theme.textTheme.bodySmall?.copyWith(

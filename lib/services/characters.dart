@@ -10,7 +10,7 @@ class CharacterDirectoryService {
         lastError = error;
       }
     }
-    throw lastError ?? const FormatException(UiText.characters1);
+    throw lastError ?? FormatException(UiText.characters1);
   }
 
   static Future<CharacterDirectory> _load(
@@ -32,7 +32,7 @@ class CharacterDirectoryService {
     final gameDecoded = jsonDecode(gameCharacters);
     final character2dDecoded = jsonDecode(character2ds);
     if (gameDecoded is! List || character2dDecoded is! List) {
-      throw const FormatException(UiText.characters2);
+      throw FormatException(UiText.characters2);
     }
     return CharacterDirectory.fromJson(
       gameCharacters: gameDecoded,

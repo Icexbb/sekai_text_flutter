@@ -39,23 +39,25 @@ class HomePage extends StatefulWidget {
 }
 
 enum _ProjectFilter {
-  all(UiText.homePage1),
-  untouched(UiText.homePage2),
-  inProgress(UiText.homePage3),
-  complete(UiText.homePage4);
+  all(SourceText.homePage1),
+  untouched(SourceText.homePage2),
+  inProgress(SourceText.homePage3),
+  complete(SourceText.homePage4);
 
-  const _ProjectFilter(this.label);
-  final String label;
+  const _ProjectFilter(this._label);
+  final String _label;
+  String get label => localizeLabel(_label);
 }
 
 enum _ProjectSort {
-  recent(UiText.homePage5),
-  oldest(UiText.homePage6),
-  name(UiText.homePage7),
-  nameDescending(UiText.homePage8);
+  recent(SourceText.homePage5),
+  oldest(SourceText.homePage6),
+  name(SourceText.homePage7),
+  nameDescending(SourceText.homePage8);
 
-  const _ProjectSort(this.label);
-  final String label;
+  const _ProjectSort(this._label);
+  final String _label;
+  String get label => localizeLabel(_label);
 }
 
 class _ProjectEntry {
@@ -160,16 +162,16 @@ class _HomePageState extends State<HomePage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text(UiText.homePage9),
+        title: Text(UiText.homePage9),
         content: Text(uiMessages.homePage10(entry.fileName)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text(UiText.appShell14),
+            child: Text(UiText.appShell14),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text(UiText.downloadFileActions23),
+            child: Text(UiText.downloadFileActions23),
           ),
         ],
       ),
@@ -188,6 +190,7 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
+    watchLanguage(context);
     return FutureBuilder<List<_ProjectEntry>>(
       future: _projects,
       builder: (context, snapshot) {
@@ -229,7 +232,7 @@ class _HomePageState extends State<HomePage> {
                         TextButton.icon(
                           onPressed: widget.onImportProject,
                           icon: const Icon(Icons.file_upload_outlined),
-                          label: const Text(UiText.homePage13),
+                          label: Text(UiText.homePage13),
                         ),
                       ],
                     ),
@@ -290,13 +293,13 @@ class _HomePageState extends State<HomePage> {
                   if (snapshot.connectionState == ConnectionState.waiting)
                     const LinearProgressIndicator(),
                   if (snapshot.hasError) ...[
-                    const Text(UiText.homePage17),
+                    Text(UiText.homePage17),
                     Align(
                       alignment: Alignment.centerLeft,
                       child: TextButton(
                         onPressed: () =>
                             setState(() => _projects = _loadProjects()),
-                        child: const Text(UiText.homePage18),
+                        child: Text(UiText.homePage18),
                       ),
                     ),
                   ] else if (projects.isNotEmpty)
@@ -322,7 +325,7 @@ class _HomePageState extends State<HomePage> {
                           });
                         },
                         icon: const Icon(Icons.filter_alt_off_outlined),
-                        label: const Text(UiText.homePage21),
+                        label: Text(UiText.homePage21),
                       ),
                     ),
                 ],
@@ -401,7 +404,7 @@ class _HomePageState extends State<HomePage> {
                     unawaited(_confirmDelete(entry));
                 }
               },
-              itemBuilder: (context) => const [
+              itemBuilder: (context) => [
                 PopupMenuItem(
                   value: 'export',
                   child: Text(UiText.fileService9),
@@ -436,18 +439,21 @@ class _ProjectMenuLabel extends StatelessWidget {
   final String label;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 20),
-        const SizedBox(width: 6),
-        Text(label),
-        const Icon(Icons.arrow_drop_down),
-      ],
-    ),
-  );
+  Widget build(BuildContext context) {
+    watchLanguage(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 20),
+          const SizedBox(width: 6),
+          Text(label),
+          const Icon(Icons.arrow_drop_down),
+        ],
+      ),
+    );
+  }
 }
 
 class _ProjectSpotlight extends StatelessWidget {
@@ -467,6 +473,7 @@ class _ProjectSpotlight extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchLanguage(context);
     final script = this.script;
     final translated =
         script?.lines.where((line) => !line.isUntranslated).length ?? 0;
@@ -527,14 +534,14 @@ class _ProjectSpotlight extends StatelessWidget {
                   ),
                   onPressed: onOpenDownloads,
                   icon: const Icon(Icons.download_outlined),
-                  label: const Text(UiText.homePage37),
+                  label: Text(UiText.homePage37),
                 ),
                 if (onImportProject != null)
                   TextButton.icon(
                     style: TextButton.styleFrom(foregroundColor: Colors.white),
                     onPressed: onImportProject,
                     icon: const Icon(Icons.file_upload_outlined),
-                    label: const Text(UiText.homePage13),
+                    label: Text(UiText.homePage13),
                   ),
               ],
             ),

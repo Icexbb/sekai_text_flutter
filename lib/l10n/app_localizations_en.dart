@@ -321,7 +321,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String storyCatalog4(String value1) {
-    return 'Word $value1';
+    return 'Episode $value1';
   }
 
   @override
@@ -2501,4 +2501,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String storyCardTitle4(String value1) {
     return '$value1 Chapters';
   }
+
+  @override
+  String get languageSetting => 'Language';
+
+  @override
+  String get languageSettingHint => 'Change the app display language';
 }

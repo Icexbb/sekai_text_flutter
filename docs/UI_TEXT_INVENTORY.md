@@ -2,7 +2,7 @@
 
 以下是源码中含中文的候选文本与位置，涵盖界面、提示、错误和平台入口。清单也包含少量注释、专名和匹配规则，迁移时应保留用于数据匹配的原值。文件格式标记、剧本原文、文件名和外部目录数据不属于界面翻译资源。
 
-下方是迁移前的盘点记录。简体中文源文案在 `lib/l10n/app_zh.arb`，英语和繁体中文资源分别在 `app_en.arb` 和 `app_zh_Hant.arb`。应用当前固定使用简体中文，部分常量标签及 Android 原生提示仍由简体中文资源生成。修改 ARB 时需同步各语言的消息键和占位符，然后运行 `flutter gen-l10n`、`python tooling/generate_ui_text.py` 和 `dart format lib test`。
+下方是迁移前的盘点记录。简体中文源文案在 `lib/l10n/app_zh.arb`，英语和繁体中文资源分别在 `app_en.arb` 和 `app_zh_Hant.arb`。应用默认使用简体中文，可从「设置 → 语言」切换。修改 ARB 时需同步各语言的消息键和占位符，然后运行 `flutter gen-l10n`、`python tooling/generate_ui_text.py` 和 `dart format lib test`。
 
 重新扫描可运行下方命令。生成文件与 ARB 本身无需扫描。
 

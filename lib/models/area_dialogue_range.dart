@@ -31,12 +31,12 @@ class AreaDialogueRange {
     if ((start.trim().isNotEmpty && first == null) ||
         (end.trim().isNotEmpty && last == null)) {
       return field == AreaDialogueNumber.talkId
-          ? UiText.areaDialogueRange1
-          : UiText.areaDialogueRange2;
+          ? SourceText.areaDialogueRange1
+          : SourceText.areaDialogueRange2;
     }
     if (first != null && last != null) {
-      if (first.special != last.special) return UiText.areaDialogueRange3;
-      if (first.number > last.number) return UiText.areaDialogueRange4;
+      if (first.special != last.special) return SourceText.areaDialogueRange3;
+      if (first.number > last.number) return SourceText.areaDialogueRange4;
     }
     return null;
   }

@@ -50,7 +50,7 @@ extension _CatalogFilters on _DownloadPageState {
             : UiText.catalogFilters2,
       ),
       items: [
-        const DropdownMenuItem(value: 0, child: Text(UiText.catalogFilters3)),
+        DropdownMenuItem(value: 0, child: Text(UiText.catalogFilters3)),
         for (final id in characterIds)
           DropdownMenuItem(
             value: id,
@@ -67,9 +67,9 @@ extension _CatalogFilters on _DownloadPageState {
       key: ValueKey(('rarity', rarityValue)),
       initialValue: rarityValue,
       isExpanded: true,
-      decoration: const InputDecoration(labelText: UiText.catalogFilters4),
+      decoration: InputDecoration(labelText: UiText.catalogFilters4),
       items: [
-        const DropdownMenuItem(value: '', child: Text(UiText.catalogFilters5)),
+        DropdownMenuItem(value: '', child: Text(UiText.catalogFilters5)),
         for (final rarity in rarities)
           DropdownMenuItem(value: rarity, child: Text(cardRarityLabel(rarity))),
       ],
@@ -93,7 +93,7 @@ extension _CatalogFilters on _DownloadPageState {
             if (characterValue > 0 || rarityValue.isNotEmpty)
               TextButton(
                 onPressed: () => _setCatalogFilters(character: 0, rarity: ''),
-                child: const Text(UiText.catalogFilters6),
+                child: Text(UiText.catalogFilters6),
               ),
           ],
         ),
@@ -121,11 +121,11 @@ extension _CatalogFilters on _DownloadPageState {
                   child: DropdownButtonFormField<String>(
                     initialValue: eventTypeValue,
                     isExpanded: true,
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       labelText: UiText.catalogFilters8,
                     ),
                     items: [
-                      const DropdownMenuItem<String>(
+                      DropdownMenuItem<String>(
                         value: '',
                         child: Text(UiText.catalogFilters9),
                       ),
@@ -156,7 +156,7 @@ extension _CatalogFilters on _DownloadPageState {
                     actionFilter: '',
                   ),
                   icon: const Icon(Icons.clear),
-                  label: const Text(UiText.catalogFilters6),
+                  label: Text(UiText.catalogFilters6),
                 ),
             ],
           ),

@@ -52,6 +52,7 @@ class _CharacterAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchLanguage(context);
     final uri = character == null
         ? null
         : CharacterImageService.avatarUri(character!);
@@ -274,6 +275,7 @@ class _EditorLineCardState extends State<EditorLineCard> {
 
   @override
   Widget build(BuildContext context) {
+    watchLanguage(context);
     final line = widget.line;
     final character = line.isNarration ? null : widget.character;
     final onChanged = widget.onChanged;
@@ -499,7 +501,7 @@ class _EditorLineCardState extends State<EditorLineCard> {
                     if (line.voiceIds.isNotEmpty)
                       ListTile(
                         contentPadding: EdgeInsets.zero,
-                        title: const Text(UiText.editorLineCard23),
+                        title: Text(UiText.editorLineCard23),
                         subtitle: SelectableText(line.voiceIds.join('\n')),
                       ),
                   ],
@@ -550,7 +552,7 @@ class _EditorLineCardState extends State<EditorLineCard> {
                             );
                             onChanged();
                           },
-                    child: const Text(UiText.editorLineCard26),
+                    child: Text(UiText.editorLineCard26),
                   ),
                 if (showReferenceSpeaker)
                   TextButton(
@@ -558,7 +560,7 @@ class _EditorLineCardState extends State<EditorLineCard> {
                       onEditStart();
                       widget.onSpeakerChanged(line.referenceSpeaker);
                     },
-                    child: const Text(UiText.editorLineCard27),
+                    child: Text(UiText.editorLineCard27),
                   ),
               ],
               children: [
@@ -797,6 +799,7 @@ class _ReadingSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchLanguage(context);
     final hasActions = actions.isNotEmpty;
     final horizontalPadding = compact ? 8.0 : 12.0;
     return Container(

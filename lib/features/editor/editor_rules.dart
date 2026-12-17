@@ -43,7 +43,7 @@ extension _EditorRules on _EditorPageState {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 SwitchListTile(
-                  title: const Text(UiText.editorRules2),
+                  title: Text(UiText.editorRules2),
                   value: rules.defaultChecks,
                   onChanged: (value) => update(
                     TranslationRules(
@@ -54,7 +54,7 @@ extension _EditorRules on _EditorPageState {
                   ),
                 ),
                 SwitchListTile(
-                  title: const Text(UiText.editorRules3),
+                  title: Text(UiText.editorRules3),
                   value: rules.defaultReplacements,
                   onChanged: (value) => update(
                     TranslationRules(
@@ -87,7 +87,7 @@ extension _EditorRules on _EditorPageState {
                   ),
                 TextButton.icon(
                   icon: const Icon(Icons.add),
-                  label: const Text(UiText.editorRules7),
+                  label: Text(UiText.editorRules7),
                   onPressed: () async {
                     final rule = await _editTranslationRule(null);
                     if (rule != null) updateEntry(null, rule);
@@ -120,10 +120,8 @@ extension _EditorRules on _EditorPageState {
             children: [
               DropdownButtonFormField<TranslationRuleKind>(
                 initialValue: kind,
-                decoration: const InputDecoration(
-                  labelText: UiText.editorRules10,
-                ),
-                items: const [
+                decoration: InputDecoration(labelText: UiText.editorRules10),
+                items: [
                   DropdownMenuItem(
                     value: TranslationRuleKind.check,
                     child: Text(UiText.editorRules11),
@@ -161,7 +159,7 @@ extension _EditorRules on _EditorPageState {
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text(UiText.editorRules17),
+                title: Text(UiText.editorRules17),
                 value: wholeText,
                 onChanged: (value) => refresh(() => wholeText = value),
               ),
@@ -170,7 +168,7 @@ extension _EditorRules on _EditorPageState {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text(UiText.appShell14),
+              child: Text(UiText.appShell14),
             ),
             FilledButton(
               onPressed: () {
@@ -188,7 +186,7 @@ extension _EditorRules on _EditorPageState {
                   refresh(() => error = UiText.editorRules18);
                 }
               },
-              child: const Text(UiText.editorRules19),
+              child: Text(UiText.editorRules19),
             ),
           ],
         ),

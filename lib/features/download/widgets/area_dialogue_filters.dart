@@ -37,119 +37,123 @@ class AreaDialogueFilters extends StatelessWidget {
   final ValueChanged<AreaDialogueRange> onRange;
 
   @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      Row(
-        children: [
-          Expanded(
-            child: _field(UiText.catalogFilters2, character, {
-              0: UiText.catalogFilters3,
-              for (final id in characters) id: StoryCatalog.characterLabel(id),
-            }, onCharacter),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: _field(UiText.areaDialogueFilters1, place, {
-              0: UiText.areaDialogueFilters2,
-              ...places,
-            }, onPlace),
-          ),
-        ],
-      ),
-      const SizedBox(height: 10),
-      Row(
-        children: [
-          Expanded(
-            child: _field(UiText.areaDialogueFilters3, mode, {
-              for (final mode in AreaDialogueFilter.values) mode: mode.label,
-            }, onMode),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: _field(UiText.areaDialogueFilters4, option, {
-              '': UiText.catalogPreviews17,
-              ...options,
-            }, onOption),
-          ),
-        ],
-      ),
-      ExpansionTile(
-        title: const Text(UiText.areaDialogueFilters5),
-        subtitle: range.isActive
-            ? Text(
-                range.error ??
-                    uiMessages.areaDialogueFilters6(
-                      range.start.isEmpty
-                          ? UiText.areaDialogueFilters7
-                          : range.start,
-                      range.end.isEmpty
-                          ? UiText.areaDialogueFilters7
-                          : range.end,
-                    ),
-              )
-            : null,
-        children: [
-          _field(
-            UiText.areaDialogueFilters8,
-            range.field,
-            const {
-              AreaDialogueNumber.actionId: 'ID',
-              AreaDialogueNumber.talkId: 'TalkId',
-            },
-            (field) => onRange(
-              AreaDialogueRange(
-                field: field,
-                start: range.start,
-                end: range.end,
+  Widget build(BuildContext context) {
+    watchLanguage(context);
+    return Column(
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: _field(UiText.catalogFilters2, character, {
+                0: UiText.catalogFilters3,
+                for (final id in characters)
+                  id: StoryCatalog.characterLabel(id),
+              }, onCharacter),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _field(UiText.areaDialogueFilters1, place, {
+                0: UiText.areaDialogueFilters2,
+                ...places,
+              }, onPlace),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: _field(UiText.areaDialogueFilters3, mode, {
+                for (final mode in AreaDialogueFilter.values) mode: mode.label,
+              }, onMode),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _field(UiText.areaDialogueFilters4, option, {
+                '': UiText.catalogPreviews17,
+                ...options,
+              }, onOption),
+            ),
+          ],
+        ),
+        ExpansionTile(
+          title: Text(UiText.areaDialogueFilters5),
+          subtitle: range.isActive
+              ? Text(
+                  range.error ??
+                      uiMessages.areaDialogueFilters6(
+                        range.start.isEmpty
+                            ? UiText.areaDialogueFilters7
+                            : range.start,
+                        range.end.isEmpty
+                            ? UiText.areaDialogueFilters7
+                            : range.end,
+                      ),
+                )
+              : null,
+          children: [
+            _field(
+              UiText.areaDialogueFilters8,
+              range.field,
+              const {
+                AreaDialogueNumber.actionId: 'ID',
+                AreaDialogueNumber.talkId: 'TalkId',
+              },
+              (field) => onRange(
+                AreaDialogueRange(
+                  field: field,
+                  start: range.start,
+                  end: range.end,
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: _rangeField(
-                  UiText.areaDialogueFilters9,
-                  range.start,
-                  (value) => onRange(
-                    AreaDialogueRange(
-                      field: range.field,
-                      start: value,
-                      end: range.end,
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: _rangeField(
+                    UiText.areaDialogueFilters9,
+                    range.start,
+                    (value) => onRange(
+                      AreaDialogueRange(
+                        field: range.field,
+                        start: value,
+                        end: range.end,
+                      ),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _rangeField(
-                  UiText.areaDialogueFilters10,
-                  range.end,
-                  (value) => onRange(
-                    AreaDialogueRange(
-                      field: range.field,
-                      start: range.start,
-                      end: value,
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _rangeField(
+                    UiText.areaDialogueFilters10,
+                    range.end,
+                    (value) => onRange(
+                      AreaDialogueRange(
+                        field: range.field,
+                        start: range.start,
+                        end: value,
+                      ),
                     ),
                   ),
                 ),
+              ],
+            ),
+            if (range.error case final error?)
+              Text(
+                error,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
-            ],
-          ),
-          if (range.error case final error?)
-            Text(
-              error,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
-            ),
-          if (range.isActive)
-            TextButton(
-              onPressed: () => onRange(AreaDialogueRange(field: range.field)),
-              child: const Text(UiText.areaDialogueFilters11),
-            ),
-        ],
-      ),
-    ],
-  );
+            if (range.isActive)
+              TextButton(
+                onPressed: () => onRange(AreaDialogueRange(field: range.field)),
+                child: Text(UiText.areaDialogueFilters11),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
 
   Widget _rangeField(
     String label,
@@ -218,11 +222,14 @@ class _AreaRangeFieldState extends State<_AreaRangeField> {
   }
 
   @override
-  Widget build(BuildContext context) => TextField(
-    controller: _controller,
-    keyboardType: widget.numeric ? TextInputType.number : TextInputType.text,
-    textCapitalization: TextCapitalization.characters,
-    onChanged: widget.onChanged,
-    decoration: InputDecoration(labelText: widget.label),
-  );
+  Widget build(BuildContext context) {
+    watchLanguage(context);
+    return TextField(
+      controller: _controller,
+      keyboardType: widget.numeric ? TextInputType.number : TextInputType.text,
+      textCapitalization: TextCapitalization.characters,
+      onChanged: widget.onChanged,
+      decoration: InputDecoration(labelText: widget.label),
+    );
+  }
 }

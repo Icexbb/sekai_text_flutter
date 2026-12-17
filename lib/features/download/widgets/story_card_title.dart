@@ -18,6 +18,7 @@ class StoryCardTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchLanguage(context);
     final story = this.story;
     final text = Theme.of(context).textTheme;
     final eventId = story?.eventId;
@@ -80,6 +81,7 @@ class ActivityIdentifiers extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchLanguage(context);
     final caption =
         (Theme.of(context).textTheme.labelSmall ??
                 const TextStyle(fontSize: 11))

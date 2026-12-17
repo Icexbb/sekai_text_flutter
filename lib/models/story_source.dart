@@ -3,13 +3,15 @@ part of '../models.dart';
 enum StoryCategory { main, event, special, character, area, greet }
 
 extension StoryCategoryLabel on StoryCategory {
+  String get displayLabel => localizeLabel(label);
+
   String get label => switch (this) {
-    StoryCategory.main => UiText.flashback4,
-    StoryCategory.event => UiText.flashback2,
-    StoryCategory.special => UiText.storySource1,
-    StoryCategory.character => UiText.storySource2,
-    StoryCategory.area => UiText.storySource3,
-    StoryCategory.greet => UiText.storySource4,
+    StoryCategory.main => SourceText.flashback4,
+    StoryCategory.event => SourceText.flashback2,
+    StoryCategory.special => SourceText.storySource1,
+    StoryCategory.character => SourceText.storySource2,
+    StoryCategory.area => SourceText.storySource3,
+    StoryCategory.greet => SourceText.storySource4,
   };
 }
 
@@ -49,7 +51,7 @@ class StoryDataSource {
   final String systemVoiceTemplate;
   final String? eventBannerTemplate;
   final int usageWeight;
-  static const automatic = UiText.storySource5;
+  static const automatic = SourceText.storySource5;
 
   static const sekaiBest = StoryDataSource(
     name: 'Sekai Best',

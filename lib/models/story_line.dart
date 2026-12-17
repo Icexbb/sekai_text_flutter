@@ -3,14 +3,15 @@ part of '../models.dart';
 enum StoryLineKind { dialogue, scene }
 
 enum TranslationBodyState {
-  untranslated(UiText.storyLine1),
-  intentionallyEmpty(UiText.storyLine2),
-  original(UiText.storyLine3),
-  translated(UiText.storyLine4);
+  untranslated(SourceText.storyLine1),
+  intentionallyEmpty(SourceText.storyLine2),
+  original(SourceText.storyLine3),
+  translated(SourceText.storyLine4);
 
-  const TranslationBodyState(this.label);
+  const TranslationBodyState(this._label);
 
-  final String label;
+  final String _label;
+  String get label => localizeLabel(_label);
 }
 
 class StoryLine {

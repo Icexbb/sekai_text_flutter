@@ -14,7 +14,7 @@ extension _EditorFiles on _EditorPageState {
       if (!mounted || picked == null) return;
       final script = ScriptDocument.fromJsonText(picked.name, picked.content);
       if (requireEvents && script.lines.isEmpty) {
-        throw const FormatException(UiText.editorFiles1);
+        throw FormatException(UiText.editorFiles1);
       }
       await widget.onScriptChanged(script);
       _update(
@@ -107,11 +107,11 @@ extension _EditorFiles on _EditorPageState {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text(UiText.appShell14),
+            child: Text(UiText.appShell14),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text(UiText.appShell23),
+            child: Text(UiText.appShell23),
           ),
         ],
       ),
@@ -183,7 +183,7 @@ extension _EditorFiles on _EditorPageState {
                 ),
               ),
               if (format != TranslationExportFormat.v2 && empty > 0)
-                const Text(UiText.editorFiles18),
+                Text(UiText.editorFiles18),
               if (unavailable != null) Text(unavailable),
               for (final option in formats.entries)
                 ListTile(
@@ -198,14 +198,16 @@ extension _EditorFiles on _EditorPageState {
               Wrap(
                 spacing: 6,
                 children: [
-                  for (final tag in const [
+                  for (final tag in [
                     '',
-                    UiText.editorFiles19,
-                    UiText.editorFiles20,
-                    UiText.editorFiles21,
+                    SourceText.editorFiles19,
+                    SourceText.editorFiles20,
+                    SourceText.editorFiles21,
                   ])
                     ChoiceChip(
-                      label: Text(tag.isEmpty ? UiText.editorFiles22 : tag),
+                      label: Text(
+                        tag.isEmpty ? UiText.editorFiles22 : localizeLabel(tag),
+                      ),
                       selected: tag == label,
                       onSelected: (_) => refresh(() => label = tag),
                     ),
@@ -228,7 +230,7 @@ extension _EditorFiles on _EditorPageState {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text(UiText.appShell14),
+              child: Text(UiText.appShell14),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(context, true),

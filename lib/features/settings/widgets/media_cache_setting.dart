@@ -45,7 +45,7 @@ class _MediaCacheSettingState extends State<MediaCacheSetting> {
       context,
       title: UiText.mediaCacheSetting1,
       children: [
-        const ListTile(
+        ListTile(
           title: Text(UiText.mediaCacheSetting2),
           subtitle: Text(UiText.mediaCacheSetting3),
         ),
@@ -62,7 +62,7 @@ class _MediaCacheSettingState extends State<MediaCacheSetting> {
         Builder(
           builder: (context) => ListTile(
             leading: const Icon(Icons.cleaning_services_outlined),
-            title: const Text(UiText.mediaCacheSetting4),
+            title: Text(UiText.mediaCacheSetting4),
             onTap: () => Navigator.pop(context, 0),
           ),
         ),
@@ -95,12 +95,13 @@ class _MediaCacheSettingState extends State<MediaCacheSetting> {
 
   @override
   Widget build(BuildContext context) {
+    watchLanguage(context);
     final used = _bytes == null
         ? UiText.mediaCacheSetting6
         : '${(_bytes! / MediaStore.mib).toStringAsFixed(1)} MiB';
     return ListTile(
       leading: const Icon(Icons.storage_outlined),
-      title: const Text(UiText.mediaCacheSetting1),
+      title: Text(UiText.mediaCacheSetting1),
       subtitle: Text('$used / $_limit MiB'),
       trailing: const Icon(Icons.chevron_right),
       onTap: _busy ? null : _manage,

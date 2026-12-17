@@ -50,7 +50,7 @@ class MediaStore {
       try {
         lease = await _load(url, 'img');
         final bytes = await lease.file.readAsBytes();
-        if (!_isImage(bytes)) throw const FormatException(UiText.mediaStore1);
+        if (!_isImage(bytes)) throw FormatException(UiText.mediaStore1);
         await lease.close();
         return bytes;
       } catch (failure) {
@@ -58,7 +58,7 @@ class MediaStore {
         await lease?.close(discard: true);
       }
     }
-    throw error ?? const FormatException(UiText.mediaStore2);
+    throw error ?? FormatException(UiText.mediaStore2);
   }
 
   static bool _isImage(List<int> bytes) =>

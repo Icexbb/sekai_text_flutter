@@ -16,6 +16,7 @@ class DownloadHeaderTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchLanguage(context);
     final text = Theme.of(context).textTheme;
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 48),

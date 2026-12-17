@@ -34,25 +34,25 @@ extension _EditorTools on _EditorPageState {
                 ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text(UiText.editorTools1),
+                  title: Text(UiText.editorTools1),
                   value: _onlyUntranslated,
                   onChanged: (value) => update(() => _onlyUntranslated = value),
                 ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text(UiText.editorTools2),
+                  title: Text(UiText.editorTools2),
                   value: _onlyProblems,
                   onChanged: (value) => update(() => _onlyProblems = value),
                 ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text(UiText.editorTools3),
+                  title: Text(UiText.editorTools3),
                   value: _onlyDiff,
                   onChanged: (value) => update(() => _onlyDiff = value),
                 ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text(UiText.editorTools4),
+                  title: Text(UiText.editorTools4),
                   value: _sceneOnly,
                   onChanged: (value) => update(() {
                     _sceneOnly = value;
@@ -62,7 +62,7 @@ extension _EditorTools on _EditorPageState {
                 if (hasFlashbacks)
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text(UiText.editorTools5),
+                    title: Text(UiText.editorTools5),
                     value: _onlyFlashbacks,
                     onChanged: (value) => update(() => _onlyFlashbacks = value),
                   ),
@@ -70,11 +70,11 @@ extension _EditorTools on _EditorPageState {
                   key: ValueKey(_speakerFilter),
                   initialValue: _speakerFilter ?? '',
                   isExpanded: true,
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     labelText: UiText.catalogFilters2,
                   ),
                   items: [
-                    const DropdownMenuItem(
+                    DropdownMenuItem(
                       value: '',
                       child: Text(UiText.catalogFilters3),
                     ),
@@ -95,12 +95,12 @@ extension _EditorTools on _EditorPageState {
                     TextButton(
                       onPressed: () =>
                           update(() => _resetLineFilters(clearSearch: false)),
-                      child: const Text(UiText.editorTools6),
+                      child: Text(UiText.editorTools6),
                     ),
                     const SizedBox(width: 8),
                     FilledButton(
                       onPressed: () => Navigator.pop(sheetContext),
-                      child: const Text(UiText.editorReview45),
+                      child: Text(UiText.editorReview45),
                     ),
                   ],
                 ),
@@ -156,9 +156,7 @@ extension _EditorTools on _EditorPageState {
               DropdownButtonFormField<double>(
                 initialValue: _editorTextScale,
                 isExpanded: true,
-                decoration: const InputDecoration(
-                  labelText: UiText.editorTools11,
-                ),
+                decoration: InputDecoration(labelText: UiText.editorTools11),
                 items: [
                   for (final scale in {
                     ...[1.0, 1.15, 1.3, 1.5],
@@ -176,9 +174,7 @@ extension _EditorTools on _EditorPageState {
               const SizedBox(height: 12),
               DropdownButtonFormField<EditorNewlineMarker>(
                 initialValue: _newlineMarker,
-                decoration: const InputDecoration(
-                  labelText: UiText.editorTools12,
-                ),
+                decoration: InputDecoration(labelText: UiText.editorTools12),
                 items: [
                   for (final marker in EditorNewlineMarker.values)
                     DropdownMenuItem(value: marker, child: Text(marker.label)),
@@ -211,7 +207,7 @@ extension _EditorTools on _EditorPageState {
             return Column(
               children: [
                 SwitchListTile(
-                  title: const Text(UiText.editorTools14),
+                  title: Text(UiText.editorTools14),
                   value: _translationSync.scenes,
                   onChanged: (value) => update(
                     () => _setTranslationSync((
@@ -221,7 +217,7 @@ extension _EditorTools on _EditorPageState {
                   ),
                 ),
                 SwitchListTile(
-                  title: const Text(UiText.editorTools15),
+                  title: Text(UiText.editorTools15),
                   value: _translationSync.speakers,
                   onChanged: (value) => update(
                     () => _setTranslationSync((
@@ -231,17 +227,17 @@ extension _EditorTools on _EditorPageState {
                   ),
                 ),
                 SwitchListTile(
-                  title: const Text(UiText.editorTools16),
+                  title: Text(UiText.editorTools16),
                   value: _autoNormalize,
                   onChanged: (value) => update(() => _autoNormalize = value),
                 ),
                 SwitchListTile(
-                  title: const Text(UiText.editorTools17),
+                  title: Text(UiText.editorTools17),
                   value: _showReference,
                   onChanged: (value) => update(() => _showReference = value),
                 ),
                 SwitchListTile(
-                  title: const Text(UiText.editorTools18),
+                  title: Text(UiText.editorTools18),
                   secondary: Icon(
                     Icons.horizontal_rule,
                     color: Theme.of(context).colorScheme.tertiary,
@@ -252,13 +248,13 @@ extension _EditorTools on _EditorPageState {
                       : null,
                 ),
                 SwitchListTile(
-                  title: const Text(UiText.editorTools19),
+                  title: Text(UiText.editorTools19),
                   value: _showLoadedTranslation,
                   onChanged: (value) =>
                       update(() => _showLoadedTranslation = value),
                 ),
                 SwitchListTile(
-                  title: const Text(UiText.editorTools20),
+                  title: Text(UiText.editorTools20),
                   secondary: Icon(
                     Icons.horizontal_rule,
                     color: Theme.of(context).colorScheme.primary,

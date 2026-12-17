@@ -2453,6 +2453,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String storyCardTitle4(String value1) {
     return '$value1 个章节';
   }
+
+  @override
+  String get languageSetting => '语言';
+
+  @override
+  String get languageSettingHint => '切换应用显示语言';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -4903,4 +4909,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String storyCardTitle4(String value1) {
     return '$value1 個章節';
   }
+
+  @override
+  String get languageSetting => '語言';
+
+  @override
+  String get languageSettingHint => '切換應用程式顯示語言';
 }

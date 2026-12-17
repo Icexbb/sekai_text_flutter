@@ -72,80 +72,83 @@ class _CardArtworkPreviewState extends State<CardArtworkPreview> {
   }
 
   @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      if (widget.story.hasTrainedArtwork)
-        Wrap(
-          spacing: 8,
-          children: [
-            for (final value in [false, true])
-              ChoiceChip(
-                label: Text(
-                  value
-                      ? UiText.cardArtworkPreview1
-                      : UiText.cardArtworkPreview2,
-                ),
-                selected: trained == value,
-                onSelected: busy
-                    ? null
-                    : (_) {
-                        if (trained != value) select(value);
-                      },
-              ),
-          ],
-        ),
-      FutureBuilder<({Uint8List bytes, bool saved})>(
-        future: image,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState != ConnectionState.done) {
-            return const AspectRatio(
-              aspectRatio: 1.8,
-              child: Center(child: CircularProgressIndicator()),
-            );
-          }
-          final loaded = snapshot.data;
-          if (loaded == null) {
-            return TextButton.icon(
-              onPressed: () => select(trained),
-              icon: const Icon(Icons.refresh),
-              label: const Text(UiText.cardArtworkPreview3),
-            );
-          }
-          final bytes = loaded.bytes;
-          final saved = loaded.saved || justSaved;
-          return Column(
+  Widget build(BuildContext context) {
+    watchLanguage(context);
+    return Column(
+      children: [
+        if (widget.story.hasTrainedArtwork)
+          Wrap(
+            spacing: 8,
             children: [
-              Image.memory(
-                bytes,
-                fit: BoxFit.contain,
-                semanticLabel: widget.story.displayTitle,
-              ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 12,
-                runSpacing: 8,
-                children: [
-                  if (!saved)
-                    FilledButton.icon(
-                      onPressed: busy ? null : () => send(bytes),
-                      icon: const Icon(Icons.download_outlined),
-                      label: const Text(UiText.cardArtworkPreview4),
-                    )
-                  else if (!mobile)
-                    const Text(UiText.cardArtworkPreview5),
-                  if (mobile)
-                    OutlinedButton.icon(
-                      onPressed: busy ? null : () => send(bytes, share: true),
-                      icon: const Icon(Icons.share_outlined),
-                      label: const Text(UiText.cardArtworkPreview6),
-                    ),
-                ],
-              ),
-              if (message != null) Text(message!),
+              for (final value in [false, true])
+                ChoiceChip(
+                  label: Text(
+                    value
+                        ? UiText.cardArtworkPreview1
+                        : UiText.cardArtworkPreview2,
+                  ),
+                  selected: trained == value,
+                  onSelected: busy
+                      ? null
+                      : (_) {
+                          if (trained != value) select(value);
+                        },
+                ),
             ],
-          );
-        },
-      ),
-    ],
-  );
+          ),
+        FutureBuilder<({Uint8List bytes, bool saved})>(
+          future: image,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState != ConnectionState.done) {
+              return const AspectRatio(
+                aspectRatio: 1.8,
+                child: Center(child: CircularProgressIndicator()),
+              );
+            }
+            final loaded = snapshot.data;
+            if (loaded == null) {
+              return TextButton.icon(
+                onPressed: () => select(trained),
+                icon: const Icon(Icons.refresh),
+                label: Text(UiText.cardArtworkPreview3),
+              );
+            }
+            final bytes = loaded.bytes;
+            final saved = loaded.saved || justSaved;
+            return Column(
+              children: [
+                Image.memory(
+                  bytes,
+                  fit: BoxFit.contain,
+                  semanticLabel: widget.story.displayTitle,
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 8,
+                  children: [
+                    if (!saved)
+                      FilledButton.icon(
+                        onPressed: busy ? null : () => send(bytes),
+                        icon: const Icon(Icons.download_outlined),
+                        label: Text(UiText.cardArtworkPreview4),
+                      )
+                    else if (!mobile)
+                      Text(UiText.cardArtworkPreview5),
+                    if (mobile)
+                      OutlinedButton.icon(
+                        onPressed: busy ? null : () => send(bytes, share: true),
+                        icon: const Icon(Icons.share_outlined),
+                        label: Text(UiText.cardArtworkPreview6),
+                      ),
+                  ],
+                ),
+                if (message != null) Text(message!),
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
 }

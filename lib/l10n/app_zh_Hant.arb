@@ -3757,5 +3757,13 @@
         "type": "String"
       }
     }
+  },
+  "languageSetting": "語言",
+  "@languageSetting": {
+    "description": "设置页的语言选择"
+  },
+  "languageSettingHint": "切換應用程式顯示語言",
+  "@languageSettingHint": {
+    "description": "设置页的语言选择"
   }
 }

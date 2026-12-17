@@ -31,13 +31,15 @@ part 'download_lists.dart';
 part 'download_refresh.dart';
 
 enum _DownloadPanel {
-  catalog(UiText.downloadPage1, UiText.downloadPage2),
-  tasks(UiText.downloadPage3, UiText.downloadLists3),
-  files(UiText.downloadPage4, UiText.downloadPage5);
+  catalog(SourceText.downloadPage1, SourceText.downloadPage2),
+  tasks(SourceText.downloadPage3, SourceText.downloadLists3),
+  files(SourceText.downloadPage4, SourceText.downloadPage5);
 
-  const _DownloadPanel(this.label, this.description);
-  final String label;
-  final String description;
+  const _DownloadPanel(this._label, this._description);
+  final String _label;
+  String get label => localizeLabel(_label);
+  final String _description;
+  String get description => localizeLabel(_description);
 }
 
 class DownloadPage extends StatefulWidget {
@@ -71,6 +73,16 @@ class _DownloadPageState extends State<DownloadPage> {
   Map<String, String> _eventTitles = const {};
   List<DownloadTaskRecord> _tasks = const [];
   String? _message;
+  Locale? _messageLocale;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final locale = Localizations.maybeLocaleOf(context);
+    if (_messageLocale != null && _messageLocale != locale) _message = null;
+    _messageLocale = locale;
+  }
+
   bool _downloading = false;
   bool _batchSubmitting = false;
   bool _catalogLoading = false;
@@ -177,7 +189,7 @@ class _DownloadPageState extends State<DownloadPage> {
                   initialValue: _conflictPolicy,
                   enabled: !_downloading && !_batchSubmitting,
                   onSelected: _setConflictPolicy,
-                  itemBuilder: (_) => const [
+                  itemBuilder: (_) => [
                     PopupMenuItem(
                       value: DownloadConflictPolicy.skip,
                       child: Text(UiText.downloadPage10),
@@ -256,6 +268,7 @@ class _DownloadPageState extends State<DownloadPage> {
 
   @override
   Widget build(BuildContext context) {
+    watchLanguage(context);
     final keyboardOpen = widget.keyboardOpen;
     final chapterCount = _panel == _DownloadPanel.catalog
         ? _selectedChapters.length

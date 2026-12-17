@@ -334,7 +334,7 @@ extension _DownloadExecution on _DownloadPageState {
                   ),
                 );
                 if (script.lines.isEmpty) {
-                  throw const FormatException(UiText.downloadExecution18);
+                  throw FormatException(UiText.downloadExecution18);
                 }
                 result = script;
               }

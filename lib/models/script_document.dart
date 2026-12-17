@@ -258,7 +258,7 @@ class ScriptDocument {
   }) {
     final decoded = jsonDecode(content.replaceFirst('\uFEFF', ''));
     if (decoded is! Map<String, dynamic>) {
-      throw const FormatException(UiText.scriptDocument3);
+      throw FormatException(UiText.scriptDocument3);
     }
 
     final snippets = _mapList(decoded['Snippets']);

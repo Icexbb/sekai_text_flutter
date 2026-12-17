@@ -74,8 +74,8 @@ class VoiceCacheControl extends StatelessWidget {
         StatefulBuilder(
           builder: (context, setState) => SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text(UiText.voicePreview8),
-            subtitle: const Text(UiText.voicePreview9),
+            title: Text(UiText.voicePreview8),
+            subtitle: Text(UiText.voicePreview9),
             value: wifiOnly,
             onChanged: savingSetting
                 ? null
@@ -94,7 +94,7 @@ class VoiceCacheControl extends StatelessWidget {
                     } catch (_) {
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text(UiText.voicePreview10)),
+                          SnackBar(content: Text(UiText.voicePreview10)),
                         );
                       }
                     } finally {
@@ -110,25 +110,28 @@ class VoiceCacheControl extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder<VoicePrefetch?>(
-    valueListenable: VoicePlaybackService.prefetchState,
-    builder: (context, progress, _) {
-      if (progress == null || !identical(progress.script, script)) {
-        return const SizedBox.shrink();
-      }
-      return Align(
-        alignment: Alignment.centerLeft,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: TextButton.icon(
-            onPressed: () => _manage(context),
-            icon: const Icon(Icons.cloud_download_outlined),
-            label: Text(uiMessages.voicePreview11(_label(progress))),
+  Widget build(BuildContext context) {
+    watchLanguage(context);
+    return ValueListenableBuilder<VoicePrefetch?>(
+      valueListenable: VoicePlaybackService.prefetchState,
+      builder: (context, progress, _) {
+        if (progress == null || !identical(progress.script, script)) {
+          return const SizedBox.shrink();
+        }
+        return Align(
+          alignment: Alignment.centerLeft,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: TextButton.icon(
+              onPressed: () => _manage(context),
+              icon: const Icon(Icons.cloud_download_outlined),
+              label: Text(uiMessages.voicePreview11(_label(progress))),
+            ),
           ),
-        ),
-      );
-    },
-  );
+        );
+      },
+    );
+  }
 }
 
 class VoiceButton extends StatelessWidget {
@@ -137,114 +140,120 @@ class VoiceButton extends StatelessWidget {
   final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder<VoicePreview?>(
-    valueListenable: VoicePlaybackService.state,
-    builder: (context, preview, _) {
-      final phase = preview?.id == id ? preview?.phase : null;
-      return IconButton(
-        tooltip: switch (phase) {
-          VoicePreviewPhase.loading => UiText.voicePreview12,
-          VoicePreviewPhase.playing => UiText.voicePreview13,
-          VoicePreviewPhase.paused => UiText.voicePreview14,
-          VoicePreviewPhase.failed => UiText.voicePreview15,
-          null => UiText.voicePreview16,
-        },
-        icon: Icon(switch (phase) {
-          VoicePreviewPhase.loading => Icons.hourglass_top,
-          VoicePreviewPhase.playing => Icons.pause_circle_outline,
-          VoicePreviewPhase.failed => Icons.refresh,
-          _ => Icons.play_circle_outline,
-        }),
-        onPressed: onPressed,
-      );
-    },
-  );
+  Widget build(BuildContext context) {
+    watchLanguage(context);
+    return ValueListenableBuilder<VoicePreview?>(
+      valueListenable: VoicePlaybackService.state,
+      builder: (context, preview, _) {
+        final phase = preview?.id == id ? preview?.phase : null;
+        return IconButton(
+          tooltip: switch (phase) {
+            VoicePreviewPhase.loading => UiText.voicePreview12,
+            VoicePreviewPhase.playing => UiText.voicePreview13,
+            VoicePreviewPhase.paused => UiText.voicePreview14,
+            VoicePreviewPhase.failed => UiText.voicePreview15,
+            null => UiText.voicePreview16,
+          },
+          icon: Icon(switch (phase) {
+            VoicePreviewPhase.loading => Icons.hourglass_top,
+            VoicePreviewPhase.playing => Icons.pause_circle_outline,
+            VoicePreviewPhase.failed => Icons.refresh,
+            _ => Icons.play_circle_outline,
+          }),
+          onPressed: onPressed,
+        );
+      },
+    );
+  }
 }
 
 class VoiceStrip extends StatelessWidget {
   const VoiceStrip({super.key});
 
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder<VoicePreview?>(
-    valueListenable: VoicePlaybackService.state,
-    builder: (context, preview, _) {
-      if (preview == null) return const SizedBox.shrink();
-      final scheme = Theme.of(context).colorScheme;
-      final phase = preview.phase;
-      return Material(
-        color: scheme.primaryContainer,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 0, 6, 3),
-          child: Column(
-            children: [
-              Row(
-                children: [
-                  Icon(Icons.graphic_eq, color: scheme.onPrimaryContainer),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      switch (phase) {
-                        VoicePreviewPhase.loading => UiText.voicePreview17,
-                        VoicePreviewPhase.playing => UiText.voicePreview18,
-                        VoicePreviewPhase.paused => UiText.voicePreview19,
-                        VoicePreviewPhase.failed => UiText.voicePreview20,
-                      },
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: scheme.onPrimaryContainer),
-                    ),
-                  ),
-                  if (phase == VoicePreviewPhase.playing ||
-                      phase == VoicePreviewPhase.paused)
-                    IconButton(
-                      tooltip: phase == VoicePreviewPhase.playing
-                          ? UiText.voicePreview21
-                          : UiText.voicePreview22,
-                      icon: Icon(
-                        phase == VoicePreviewPhase.playing
-                            ? Icons.pause
-                            : Icons.play_arrow,
-                      ),
-                      onPressed: VoicePlaybackService.toggleCurrent,
-                    ),
-                  if (preview.error != null)
-                    IconButton(
-                      tooltip: UiText.voicePreview23,
-                      icon: const Icon(Icons.info_outline),
-                      onPressed: () => showWorkspaceSheet<void>(
-                        context,
-                        title: UiText.voicePreview24,
-                        children: [SelectableText(preview.error!)],
+  Widget build(BuildContext context) {
+    watchLanguage(context);
+    return ValueListenableBuilder<VoicePreview?>(
+      valueListenable: VoicePlaybackService.state,
+      builder: (context, preview, _) {
+        if (preview == null) return const SizedBox.shrink();
+        final scheme = Theme.of(context).colorScheme;
+        final phase = preview.phase;
+        return Material(
+          color: scheme.primaryContainer,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 0, 6, 3),
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.graphic_eq, color: scheme.onPrimaryContainer),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        switch (phase) {
+                          VoicePreviewPhase.loading => UiText.voicePreview17,
+                          VoicePreviewPhase.playing => UiText.voicePreview18,
+                          VoicePreviewPhase.paused => UiText.voicePreview19,
+                          VoicePreviewPhase.failed => UiText.voicePreview20,
+                        },
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: scheme.onPrimaryContainer),
                       ),
                     ),
-                  IconButton(
-                    tooltip: UiText.voicePreview25,
-                    icon: const Icon(Icons.close),
-                    onPressed: VoicePlaybackService.stop,
-                  ),
-                ],
-              ),
-              if (phase == VoicePreviewPhase.loading)
-                const LinearProgressIndicator()
-              else if (phase != VoicePreviewPhase.failed)
-                StreamBuilder<Duration>(
-                  stream: VoicePlaybackService.position,
-                  builder: (context, position) {
-                    final total =
-                        VoicePlaybackService.duration?.inMilliseconds ?? 0;
-                    final elapsed = position.data?.inMilliseconds ?? 0;
-                    return LinearProgressIndicator(
-                      value: total <= 0
-                          ? 0
-                          : (elapsed / total).clamp(0, 1).toDouble(),
-                      semanticsLabel: UiText.voicePreview26,
-                    );
-                  },
+                    if (phase == VoicePreviewPhase.playing ||
+                        phase == VoicePreviewPhase.paused)
+                      IconButton(
+                        tooltip: phase == VoicePreviewPhase.playing
+                            ? UiText.voicePreview21
+                            : UiText.voicePreview22,
+                        icon: Icon(
+                          phase == VoicePreviewPhase.playing
+                              ? Icons.pause
+                              : Icons.play_arrow,
+                        ),
+                        onPressed: VoicePlaybackService.toggleCurrent,
+                      ),
+                    if (preview.error != null)
+                      IconButton(
+                        tooltip: UiText.voicePreview23,
+                        icon: const Icon(Icons.info_outline),
+                        onPressed: () => showWorkspaceSheet<void>(
+                          context,
+                          title: UiText.voicePreview24,
+                          children: [SelectableText(preview.error!)],
+                        ),
+                      ),
+                    IconButton(
+                      tooltip: UiText.voicePreview25,
+                      icon: const Icon(Icons.close),
+                      onPressed: VoicePlaybackService.stop,
+                    ),
+                  ],
                 ),
-            ],
+                if (phase == VoicePreviewPhase.loading)
+                  const LinearProgressIndicator()
+                else if (phase != VoicePreviewPhase.failed)
+                  StreamBuilder<Duration>(
+                    stream: VoicePlaybackService.position,
+                    builder: (context, position) {
+                      final total =
+                          VoicePlaybackService.duration?.inMilliseconds ?? 0;
+                      final elapsed = position.data?.inMilliseconds ?? 0;
+                      return LinearProgressIndicator(
+                        value: total <= 0
+                            ? 0
+                            : (elapsed / total).clamp(0, 1).toDouble(),
+                        semanticsLabel: UiText.voicePreview26,
+                      );
+                    },
+                  ),
+              ],
+            ),
           ),
-        ),
-      );
-    },
-  );
+        );
+      },
+    );
+  }
 }

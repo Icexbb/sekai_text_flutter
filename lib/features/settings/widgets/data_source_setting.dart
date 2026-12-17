@@ -38,8 +38,8 @@ class _DataSourceSettingCardState extends State<DataSourceSettingCard> {
           builder: (context) => ListTile(
             leading: const Icon(Icons.speed_outlined),
             selected: _name == StoryDataSource.automatic,
-            title: const Text(UiText.storySource5),
-            subtitle: const Text(UiText.dataSourceSetting2),
+            title: Text(UiText.storySource5),
+            subtitle: Text(UiText.dataSourceSetting2),
             onTap: () => Navigator.pop(context, StoryDataSource.automatic),
           ),
         ),
@@ -67,11 +67,16 @@ class _DataSourceSettingCardState extends State<DataSourceSettingCard> {
   }
 
   @override
-  Widget build(BuildContext context) => ListTile(
-    leading: const Icon(Icons.cloud_outlined),
-    title: const Text(UiText.dataSourceSetting1),
-    subtitle: Text(_name),
-    trailing: const Icon(Icons.chevron_right),
-    onTap: _chooseSource,
-  );
+  Widget build(BuildContext context) {
+    watchLanguage(context);
+    return ListTile(
+      leading: const Icon(Icons.cloud_outlined),
+      title: Text(UiText.dataSourceSetting1),
+      subtitle: Text(
+        _name == StoryDataSource.automatic ? UiText.storySource5 : _name,
+      ),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: _chooseSource,
+    );
+  }
 }

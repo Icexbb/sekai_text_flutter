@@ -46,10 +46,10 @@ class FileService {
   static Uri validateUrl(String value) {
     final uri = Uri.parse(value.trim());
     if (uri.scheme != 'http' && uri.scheme != 'https') {
-      throw const FormatException(UiText.fileService2);
+      throw FormatException(UiText.fileService2);
     }
     if (Platform.isIOS && uri.scheme != 'https') {
-      throw const FormatException(UiText.fileService3);
+      throw FormatException(UiText.fileService3);
     }
     return uri;
   }
@@ -95,7 +95,7 @@ class FileService {
 
   static Future<File> artworkFile(String bundle, bool trained) async {
     if (!RegExp(r'^[A-Za-z0-9_-]+$').hasMatch(bundle)) {
-      throw const FormatException(UiText.fileService4);
+      throw FormatException(UiText.fileService4);
     }
     final root = await StorageRoot.directory();
     return File(
@@ -115,7 +115,7 @@ class FileService {
       0x89 => 'image/png',
       0xff => 'image/jpeg',
       0x52 => 'image/webp',
-      _ => throw const FormatException(UiText.fileService5),
+      _ => throw FormatException(UiText.fileService5),
     };
     final name = StoryDataSource.cardImageName(trained);
     File? saved;
@@ -155,14 +155,24 @@ class FileService {
   static Future<String?> saveTextFile({
     required String fileName,
     required String content,
-    String dialogTitle = UiText.fileService8,
-  }) => _saveDocument(fileName, content, dialogTitle, 'txt');
+    String? dialogTitle,
+  }) => _saveDocument(
+    fileName,
+    content,
+    dialogTitle ?? UiText.fileService8,
+    'txt',
+  );
 
   static Future<String?> saveJsonFile({
     required String fileName,
     required String content,
-    String dialogTitle = UiText.fileService9,
-  }) => _saveDocument(fileName, content, dialogTitle, 'json');
+    String? dialogTitle,
+  }) => _saveDocument(
+    fileName,
+    content,
+    dialogTitle ?? UiText.fileService9,
+    'json',
+  );
 
   static Future<String?> _saveDocument(
     String fileName,
@@ -235,7 +245,7 @@ class FileService {
   static Future<void> openDownloadFolder(DownloadedFile file) async {
     final folder = File(file.path).parent;
     if (!await folder.exists()) {
-      throw const FileSystemException(UiText.fileService12);
+      throw FileSystemException(UiText.fileService12);
     }
     if (Platform.isWindows) {
       await Process.start('explorer.exe', [
@@ -247,7 +257,7 @@ class FileService {
       folder.path,
     ]);
     if (result.exitCode != 0) {
-      throw const FileSystemException(UiText.fileService13);
+      throw FileSystemException(UiText.fileService13);
     }
   }
 
@@ -497,14 +507,14 @@ class FileService {
       final total = response.contentLength;
       onProgress?.call(total > 0 ? 0 : null);
       if (maxBytes != null && total > maxBytes) {
-        throw const FormatException(UiText.fileService15);
+        throw FormatException(UiText.fileService15);
       }
       await for (final chunk in response.timeout(timeout)) {
         if (cancellationToken?.isCancelled ?? false) {
           throw const DownloadCancelledException();
         }
         if (maxBytes != null && bytes.length + chunk.length > maxBytes) {
-          throw const FormatException(UiText.fileService15);
+          throw FormatException(UiText.fileService15);
         }
         bytes.addAll(chunk);
         onProgress?.call(
@@ -581,7 +591,7 @@ class FileService {
       downloadsPath: downloadDirectory.path,
       filePath: downloaded.path,
     )) {
-      throw const FileSystemException(UiText.fileService16);
+      throw FileSystemException(UiText.fileService16);
     }
     final file = File(downloaded.path);
     if (await file.exists()) await file.delete();

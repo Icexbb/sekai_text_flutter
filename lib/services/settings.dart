@@ -1,6 +1,14 @@
 part of '../services.dart';
 
 class SettingsService {
+  static Future<String?> loadLanguage() async {
+    final value = (await _read())['language'];
+    return value is String ? value : null;
+  }
+
+  static Future<void> saveLanguage(String language) =>
+      _update('language', language);
+
   static Future<void> _settingsQueue = Future.value();
 
   static Future<void> _update(String key, Object value) {

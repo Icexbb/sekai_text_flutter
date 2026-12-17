@@ -20,6 +20,7 @@ class CatalogCategoryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchLanguage(context);
     final colors = Theme.of(context).colorScheme;
     final label = switch (category) {
       StoryCategory.main => UiText.catalogTabs1,
@@ -32,7 +33,7 @@ class CatalogCategoryButton extends StatelessWidget {
     return Semantics(
       selected: selected,
       child: Tooltip(
-        message: category.label,
+        message: category.displayLabel,
         child: TextButton(
           onPressed: onPressed,
           style: TextButton.styleFrom(
@@ -67,6 +68,7 @@ class ActivityGroupTabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchLanguage(context);
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final behavior = ScrollConfiguration.of(context);

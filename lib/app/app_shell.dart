@@ -22,6 +22,8 @@ class AppShell extends StatefulWidget {
     required this.onThemeModeChanged,
     required this.textScale,
     required this.onTextScaleChanged,
+    this.locale = const Locale('zh'),
+    this.onLanguageChanged,
     super.key,
   });
 
@@ -29,6 +31,8 @@ class AppShell extends StatefulWidget {
   final ValueChanged<ThemeMode> onThemeModeChanged;
   final double textScale;
   final ValueChanged<double> onTextScaleChanged;
+  final Locale locale;
+  final ValueChanged<Locale>? onLanguageChanged;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -127,20 +131,20 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         final retry = await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
-            title: const Text(UiText.appShell1),
-            content: const Text(UiText.appShell2),
+            title: Text(UiText.appShell1),
+            content: Text(UiText.appShell2),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context),
-                child: const Text(UiText.appShell3),
+                child: Text(UiText.appShell3),
               ),
               TextButton(
                 onPressed: () => Navigator.pop(context, false),
-                child: const Text(UiText.appShell4),
+                child: Text(UiText.appShell4),
               ),
               FilledButton(
                 onPressed: () => Navigator.pop(context, true),
-                child: const Text(UiText.appShell5),
+                child: Text(UiText.appShell5),
               ),
             ],
           ),
@@ -164,7 +168,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       final picked = await FileService.pickTextFile();
       if (!mounted || picked == null) return;
       final script = ScriptDocument.fromJsonText(picked.name, picked.content);
-      if (script.lines.isEmpty) throw const FormatException(UiText.appShell6);
+      if (script.lines.isEmpty) throw FormatException(UiText.appShell6);
       await _setScript(script);
     } on ProjectSwitchBlocked {
       // The current project's recovery dialog already handled the failure.
@@ -255,19 +259,19 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       context: context,
       builder: (context) => AlertDialog(
         title: Text(uiMessages.appShell12(fileName)),
-        content: const Text(UiText.appShell13),
+        content: Text(UiText.appShell13),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text(UiText.appShell14),
+            child: Text(UiText.appShell14),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text(UiText.appShell15),
+            child: Text(UiText.appShell15),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text(UiText.appShell16),
+            child: Text(UiText.appShell16),
           ),
         ],
       ),
@@ -282,7 +286,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     if (script == null) {
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text(UiText.appShell17)));
+            .showSnackBar(SnackBar(content: Text(UiText.appShell17)));
       }
       return;
     }
@@ -335,11 +339,11 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text(UiText.appShell14),
+              child: Text(UiText.appShell14),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text(UiText.appShell23),
+              child: Text(UiText.appShell23),
             ),
           ],
         ),
@@ -497,10 +501,10 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       final picked = await FileService.pickTextFile();
       if (picked == null) return;
       final decoded = jsonDecode(picked.content);
-      if (decoded is! Map) throw const FormatException(UiText.appShell24);
+      if (decoded is! Map) throw FormatException(UiText.appShell24);
       final json = Map<String, dynamic>.from(decoded);
       if (!ProjectSnapshot.isSnapshotJson(json)) {
-        throw const FormatException(UiText.appShell25);
+        throw FormatException(UiText.appShell25);
       }
       final project = ProjectSnapshot.fromJson(json);
       await _openImportedProject(project);
@@ -521,16 +525,16 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text(UiText.appShell27),
+          title: Text(UiText.appShell27),
           content: Text(uiMessages.appShell28(project.name)),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text(UiText.appShell14),
+              child: Text(UiText.appShell14),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text(UiText.appShell29),
+              child: Text(UiText.appShell29),
             ),
           ],
         ),
@@ -542,7 +546,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     setState(() => _writingImportedProject = true);
     try {
       if (!await _queueProjectSave(project)) {
-        throw const FileSystemException(UiText.appShell30);
+        throw FileSystemException(UiText.appShell30);
       }
     } finally {
       if (mounted) setState(() => _writingImportedProject = false);
@@ -601,7 +605,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       );
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text(UiText.appShell35)));
+            .showSnackBar(SnackBar(content: Text(UiText.appShell35)));
       }
     } catch (error) {
       if (mounted) {
@@ -663,6 +667,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         onScrollChanged: _onScrollChanged,
       ),
       SettingsPage(
+        locale: widget.locale,
+        onLanguageChanged: widget.onLanguageChanged,
         themeMode: widget.themeMode,
         onThemeModeChanged: widget.onThemeModeChanged,
         textScale: widget.textScale,

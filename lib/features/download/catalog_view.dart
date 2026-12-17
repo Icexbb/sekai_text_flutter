@@ -61,24 +61,24 @@ extension _CatalogView on _DownloadPageState {
                     OutlinedButton.icon(
                       onPressed: () => _loadCatalog(refresh: true),
                       icon: const Icon(Icons.refresh),
-                      label: const Text(UiText.catalogView5),
+                      label: Text(UiText.catalogView5),
                     ),
                     TextButton(
                       onPressed: () => showDialog<void>(
                         context: context,
                         builder: (context) => AlertDialog(
-                          title: const Text(UiText.catalogView6),
+                          title: Text(UiText.catalogView6),
                           scrollable: true,
                           content: SelectableText('$error'),
                           actions: [
                             TextButton(
                               onPressed: () => Navigator.pop(context),
-                              child: const Text(UiText.projectSnapshot1),
+                              child: Text(UiText.projectSnapshot1),
                             ),
                           ],
                         ),
                       ),
-                      child: const Text(UiText.catalogView7),
+                      child: Text(UiText.catalogView7),
                     ),
                   ],
                 ),

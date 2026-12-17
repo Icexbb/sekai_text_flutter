@@ -11,7 +11,7 @@ class TranslationRule {
   }) : expression = RegExp(pattern) {
     if (pattern.isEmpty ||
         (kind == TranslationRuleKind.check && value.trim().isEmpty)) {
-      throw const FormatException(UiText.translationRules1);
+      throw const FormatException(SourceText.translationRules1);
     }
   }
 

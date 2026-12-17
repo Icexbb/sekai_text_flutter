@@ -10,11 +10,11 @@ class VoiceAssetService {
     StoryDataSource? source,
   }) {
     final clean = voiceId.trim();
-    if (clean.isEmpty) throw const FormatException(UiText.voicePlayback1);
+    if (clean.isEmpty) throw FormatException(UiText.voicePlayback1);
     if (clean.startsWith('systemvoice:')) {
       final parts = clean.split(':');
       if (parts.length != 4 || parts.skip(1).any((part) => part.isEmpty)) {
-        throw const FormatException(UiText.voicePlayback2);
+        throw FormatException(UiText.voicePlayback2);
       }
       final origin =
           source ??
@@ -40,7 +40,7 @@ class VoiceAssetService {
         '024' => '24luka',
         '025' => '25meiko',
         '026' => '26kaito',
-        _ => throw const FormatException(UiText.voicePlayback3),
+        _ => throw FormatException(UiText.voicePlayback3),
       };
       final group = switch (character == '21miku'
           ? parts.skip(3).join('_')
@@ -51,7 +51,7 @@ class VoiceAssetService {
         'street' => 'street',
         'wonder' || 'theme_park' => 'theme_park',
         'night' || 'school_refusal' => 'school_refusal',
-        _ => throw const FormatException(UiText.voicePlayback4),
+        _ => throw FormatException(UiText.voicePlayback4),
       };
       return '${root}sound/scenario/part_voice/${character}_$group/$asset';
     }

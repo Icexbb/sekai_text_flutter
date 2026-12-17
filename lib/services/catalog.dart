@@ -64,7 +64,7 @@ class CatalogService {
         lastError = Exception('${candidate.name}：$error');
       }
     }
-    throw lastError ?? const FormatException(UiText.catalog1);
+    throw lastError ?? FormatException(UiText.catalog1);
   }
 
   static Future<StoryCatalog> _loadCatalog(
@@ -239,7 +239,7 @@ class CatalogService {
       );
       cancellationToken?.throwIfCancelled();
       if (!isJsonDocument(content)) {
-        throw const FormatException(UiText.catalog3);
+        throw FormatException(UiText.catalog3);
       }
       await file.writeAsString(content, flush: true);
       return content;

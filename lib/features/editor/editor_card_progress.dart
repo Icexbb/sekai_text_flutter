@@ -62,6 +62,7 @@ class _EditorCardProgressState extends State<_EditorCardProgress> {
 
   @override
   Widget build(BuildContext context) {
+    watchLanguage(context);
     final positions = widget.visiblePositions;
     final index = _previewIndex ?? widget.selectedIndex;
     final current = positions[index];
