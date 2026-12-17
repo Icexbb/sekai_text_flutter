@@ -16,7 +16,9 @@ class CardArtworkPreview extends StatefulWidget {
   final Future<Uint8List> Function(bool trained) load;
   final Future<String?> Function(
     Uint8List bytes,
-    String stem,
+    String bundle,
+    bool trained,
+    bool save,
     Rect? shareOrigin,
   )
   export;
@@ -46,8 +48,12 @@ class _CardArtworkPreviewState extends State<CardArtworkPreview> {
     try {
       message = await widget.export(
         bytes,
-        '${widget.story.artworkBundle}_${trained ? 'card_after_training' : 'card_normal'}',
-        share ? box.localToGlobal(Offset.zero) & box.size : null,
+        widget.story.artworkBundle,
+        trained,
+        !share,
+        Platform.isAndroid || Platform.isIOS
+            ? box.localToGlobal(Offset.zero) & box.size
+            : null,
       );
     } catch (error) {
       message = '${share ? '分享' : '保存'}失败：$error';

@@ -104,6 +104,9 @@ class StoryDataSource {
   String systemVoiceUrl(String assetName, String voiceId) =>
       '$storageBaseUrl${systemVoiceTemplate.replaceAll('{abName}', assetName).replaceAll('{voiceId}', voiceId)}';
 
+  static String cardImageName(bool trained) =>
+      trained ? 'card_after_training.png' : 'card_normal.png';
+
   Uri? artworkUri(StoryCollection story, {bool trained = false}) {
     final bundle = story.artworkBundle;
     if (bundle.isEmpty || !RegExp(r'^[A-Za-z0-9_-]+$').hasMatch(bundle)) {
@@ -127,9 +130,7 @@ class StoryDataSource {
     final folder = memberStoryTemplate
         .substring(0, memberStoryTemplate.lastIndexOf('/') + 1)
         .replaceAll('{abName}', bundle);
-    return Uri.parse(
-      '$storageBaseUrl$folder${trained ? 'card_after_training.png' : 'card_normal.png'}',
-    );
+    return Uri.parse('$storageBaseUrl$folder${cardImageName(trained)}');
   }
 
   static StoryDataSource fromName(String? name) => presets.firstWhere(

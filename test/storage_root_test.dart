@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sekai_text_flutter/features/settings/widgets/storage_root_setting.dart';
 import 'package:sekai_text_flutter/models.dart';
@@ -28,6 +29,51 @@ void main() {
     StorageRoot.current = null;
     await temporary.delete(recursive: true);
   });
+
+  test(
+    'card files keep source names per bundle and exist before sharing',
+    () async {
+      StorageRoot.current = await open(mobile: true);
+      final bytes = Uint8List.fromList([0x89, 0x50, 0x4e, 0x47]);
+      const channel = MethodChannel('dev.fluttercommunity.plus/share');
+      final messenger =
+          TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger;
+      String? shared;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        final path = (call.arguments['paths'] as List).single as String;
+        if (await File(path).exists()) shared = path;
+        return '';
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      await FileService.exportArtwork(
+        bytes,
+        'card1',
+        false,
+        true,
+        const Rect.fromLTWH(0, 0, 300, 240),
+      );
+      expect(shared, '${documents.path}/artwork/card1/card_normal.png');
+      for (final trained in [false, true]) {
+        await FileService.exportArtwork(bytes, 'card1', trained, true, null);
+      }
+      await FileService.exportArtwork(bytes, 'card2', false, true, null);
+      await FileService.clearCaches();
+      expect(await File(shared!).readAsBytes(), bytes);
+      expect(
+        await File('${documents.path}/artwork/card1/card_after_training.png')
+            .exists(),
+        isTrue,
+      );
+      expect(
+        await File('${documents.path}/artwork/card2/card_normal.png').exists(),
+        isTrue,
+      );
+      await expectLater(
+        FileService.exportArtwork(bytes, '../bad', false, true, null),
+        throwsFormatException,
+      );
+    },
+  );
 
   test(
     'desktop root follows the executable and imports only known old files once',

@@ -95,35 +95,54 @@ class FileService {
 
   static Future<String?> exportArtwork(
     Uint8List bytes,
-    String stem,
+    String bundle,
+    bool trained,
+    bool save,
     Rect? shareOrigin,
   ) async {
-    final (extension, mime) = switch (bytes.first) {
-      0x89 => ('png', 'image/png'),
-      0xff => ('jpg', 'image/jpeg'),
-      0x52 => ('webp', 'image/webp'),
+    if (!RegExp(r'^[A-Za-z0-9_-]+$').hasMatch(bundle)) {
+      throw const FormatException('无效的卡图资源包名');
+    }
+    final mime = switch (bytes.first) {
+      0x89 => 'image/png',
+      0xff => 'image/jpeg',
+      0x52 => 'image/webp',
       _ => throw const FormatException('不支持的卡图格式'),
     };
-    final name = _safeFileName('$stem.$extension');
-    if (shareOrigin != null) {
-      await Share.shareXFiles(
-        [XFile.fromData(bytes, mimeType: mime, name: name)],
-        fileNameOverrides: [name],
-        sharePositionOrigin: shareOrigin,
+    final name = StoryDataSource.cardImageName(trained);
+    File? saved;
+    if (save) {
+      final root = await StorageRoot.directory();
+      final folder = Directory('${root.path}/artwork/$bundle');
+      await folder.create(recursive: true);
+      final file = File('${folder.path}/$name');
+      final part = File(
+        '${file.path}.${DateTime.now().microsecondsSinceEpoch}.part',
       );
-      return null;
+      try {
+        await part.writeAsBytes(bytes, flush: true);
+        saved = await part.rename(file.path);
+      } finally {
+        if (await part.exists()) await part.delete();
+      }
     }
-    final mobile = Platform.isAndroid || Platform.isIOS;
-    final path = await FilePicker.platform.saveFile(
-      dialogTitle: '保存卡图',
-      fileName: name,
-      type: FileType.custom,
-      allowedExtensions: [extension],
-      bytes: mobile ? bytes : null,
-    );
-    if (path == null) return null;
-    if (!mobile) await File(path).writeAsBytes(bytes, flush: true);
-    return '卡图已保存';
+    if (shareOrigin != null) {
+      try {
+        await Share.shareXFiles(
+          [
+            saved == null
+                ? XFile.fromData(bytes, mimeType: mime, name: name)
+                : XFile(saved.path, mimeType: mime),
+          ],
+          fileNameOverrides: [name],
+          sharePositionOrigin: shareOrigin,
+        );
+      } catch (error) {
+        if (saved == null) rethrow;
+        return '卡图已保存，无法打开分享菜单：$error';
+      }
+    }
+    return saved == null ? null : '已保存到 artwork/$bundle/$name';
   }
 
   static Future<String?> saveTextFile({

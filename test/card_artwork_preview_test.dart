@@ -32,8 +32,10 @@ void main() {
               hasTrainedArtwork: true,
             ),
             load: (after) => after ? pending.future : Future.value(normal),
-            export: (bytes, stem, shareOrigin) async {
-              saved[stem] = bytes;
+            export: (bytes, bundle, trained, save, shareOrigin) async {
+              expect(save, isTrue);
+              saved['$bundle/${StoryDataSource.cardImageName(trained)}'] =
+                  bytes;
               return '卡图已保存';
             },
           ),
@@ -43,7 +45,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('保存卡图'));
     await tester.pumpAndSettle();
-    expect(saved['res001_no001_card_normal'], same(normal));
+    expect(saved['res001_no001/card_normal.png'], same(normal));
     await tester.tap(find.text('特训后'));
     await tester.pump();
     expect(find.text('保存卡图'), findsNothing);
@@ -51,6 +53,6 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('保存卡图'));
     await tester.pumpAndSettle();
-    expect(saved['res001_no001_card_after_training'], same(trained));
+    expect(saved['res001_no001/card_after_training.png'], same(trained));
   });
 }
