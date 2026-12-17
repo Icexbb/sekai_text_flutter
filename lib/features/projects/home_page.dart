@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../models.dart';
 import '../../services.dart';
+import '../../shared/widgets/story_file_title.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({
@@ -56,7 +57,7 @@ enum _ProjectSort {
 }
 
 class _ProjectEntry {
-  _ProjectEntry(this.project)
+  _ProjectEntry(this.project, this.origin)
     : processed = project.script.lines
           .where((line) => !line.isUntranslated)
           .length,
@@ -69,6 +70,7 @@ class _ProjectEntry {
       fileName = project.script.name.split(RegExp(r'[/\\]')).last;
 
   final ProjectSnapshot project;
+  final StoryOrigin origin;
   final int processed;
   final int reviewTotal;
   final int pendingReview;
@@ -90,8 +92,30 @@ class _HomePageState extends State<HomePage> {
   var _sort = _ProjectSort.recent;
   late var _projects = _loadProjects();
 
-  Future<List<_ProjectEntry>> _loadProjects() async =>
-      (await ProjectService.listProjects()).map(_ProjectEntry.new).toList();
+  Future<List<_ProjectEntry>> _loadProjects() async {
+    final projects = await ProjectService.listProjects();
+    final missing = <String>{
+      for (final project in projects)
+        if (project.script.origin case final origin?)
+          if (origin.category == StoryCategory.event.label &&
+              origin.eventTitle == null)
+            '${origin.label}-${origin.fileName}',
+    };
+    final titles = await CatalogService.cachedEventTitles(missing);
+    return projects.map((project) {
+      final script = project.script;
+      final origin =
+          script.origin ??
+          StoryOrigin.resolve(script.name.split(RegExp(r'[/\\]')).last);
+      final title = titles['${origin.label}-${origin.fileName}'];
+      return _ProjectEntry(
+        project,
+        title == null || origin.eventTitle != null
+            ? origin
+            : StoryOrigin(origin.fileName, origin.label, title),
+      );
+    }).toList();
+  }
 
   @override
   void didUpdateWidget(covariant HomePage oldWidget) {
@@ -112,6 +136,7 @@ class _HomePageState extends State<HomePage> {
     return projects.where((entry) {
       return (_filter == _ProjectFilter.all || entry.status == _filter) &&
           (entry.fileName.toLowerCase().contains(query) ||
+              entry.origin.headline.toLowerCase().contains(query) ||
               entry.project.name.toLowerCase().contains(query));
     }).toList()..sort((a, b) {
       final nameOrder = a.fileName.toLowerCase().compareTo(
@@ -321,11 +346,11 @@ class _HomePageState extends State<HomePage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           ListTile(
-            leading: const Icon(Icons.book_outlined),
-            title: Text(
-              entry.fileName,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
+            horizontalTitleGap: 4,
+            minVerticalPadding: 12,
+            title: Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: StoryFileTitle(entry.origin),
             ),
             subtitle: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

@@ -1,6 +1,41 @@
 part of '../services.dart';
 
 class CatalogService {
+  // Older snapshots stored the collection and episode but no event number.
+  static Future<Map<String, String>> cachedEventTitles(
+    Set<String> missing,
+  ) async {
+    final titles = <String, String>{};
+    if (missing.isEmpty) return titles;
+    try {
+      final directory = await getApplicationDocumentsDirectory();
+      for (final source in await DownloadSourceService.cached()) {
+        final base = '${directory.path}/catalog/${source.cacheKey}';
+        final events = await _readValidCache(File('${base}_events.json'));
+        final stories = await _readValidCache(
+          File('${base}_eventStories.json'),
+        );
+        if (events == null || stories == null) continue;
+        final catalog = StoryCatalog.fromJson(
+          events: jsonDecode(events.replaceFirst('\uFEFF', '')) as List,
+          eventStories: jsonDecode(stories.replaceFirst('\uFEFF', '')) as List,
+          unitStories: const [],
+          specialStories: const [],
+          source: source,
+        );
+        for (final entry in catalog.eventTitles.entries) {
+          if (missing.contains(entry.key)) {
+            titles.putIfAbsent(entry.key, () => entry.value);
+          }
+        }
+        if (titles.length == missing.length) break;
+      }
+    } catch (_) {
+      // Project access must not depend on optional catalog data.
+    }
+    return titles;
+  }
+
   static const _sourceTypes = [
     'events',
     'eventStories',

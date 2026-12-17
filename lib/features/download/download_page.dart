@@ -11,7 +11,7 @@ import 'widgets/activity_picker_row.dart';
 import 'widgets/catalog_tabs.dart';
 import 'widgets/area_dialogue_filters.dart';
 import 'widgets/chapter_checklist.dart';
-import 'widgets/download_file_title.dart';
+import '../../shared/widgets/story_file_title.dart';
 import 'widgets/character_story_filters.dart';
 import 'widgets/character_story_picker_row.dart';
 import 'widgets/special_story_picker_row.dart';
@@ -62,6 +62,7 @@ class _DownloadPageState extends State<DownloadPage> {
   var _conflictPolicyChanged = false;
   final _catalogSearchController = TextEditingController();
   List<DownloadedFile> _files = const [];
+  String _fileCategory = '';
   Map<String, String> _legacyLabels = const {};
   Map<String, String> _eventTitles = const {};
   List<DownloadTaskRecord> _tasks = const [];

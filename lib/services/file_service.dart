@@ -155,6 +155,33 @@ class FileService {
     );
   }
 
+  static Future<void> shareDownload(
+    DownloadedFile file,
+    String name,
+    Rect origin,
+  ) async {
+    await Share.shareXFiles(
+      [XFile(file.path)],
+      fileNameOverrides: [_safeFileName(name)],
+      sharePositionOrigin: origin,
+    );
+  }
+
+  static Future<void> openDownloadFolder(DownloadedFile file) async {
+    final folder = File(file.path).parent;
+    if (!await folder.exists()) throw const FileSystemException('下载目录不存在');
+    if (Platform.isWindows) {
+      await Process.start('explorer.exe', [
+        folder.path,
+      ], mode: ProcessStartMode.detached);
+      return;
+    }
+    final result = await Process.run(Platform.isMacOS ? 'open' : 'xdg-open', [
+      folder.path,
+    ]);
+    if (result.exitCode != 0) throw const FileSystemException('无法打开下载目录');
+  }
+
   static String downloadLabel(String name, String label) =>
       label.isEmpty ? name : '$label-$name';
 

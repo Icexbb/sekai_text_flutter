@@ -1,5 +1,50 @@
 part of '../models.dart';
 
+class StoryOrigin {
+  const StoryOrigin(this.fileName, this.label, this.eventTitle);
+
+  final String fileName;
+  final String label;
+  final String? eventTitle;
+  static final _legacy = RegExp(
+    r'^([^-]+-.+?-(?:(?:第\d+章)?第\d+话|对话\d+|语音\d+|前篇|后篇))-(.+\.json)$',
+  );
+
+  factory StoryOrigin.resolve(
+    String name, {
+    String label = '',
+    String? eventTitle,
+  }) {
+    final match = label.isEmpty ? _legacy.firstMatch(name) : null;
+    if (match != null &&
+        StoryCategory.values.any((c) => match[1]!.startsWith('${c.label}-'))) {
+      return StoryOrigin(match[2]!, match[1]!, eventTitle);
+    }
+    return StoryOrigin(name, label, eventTitle);
+  }
+
+  String get category => label.isEmpty ? '其他' : label.split('-').first;
+  String get headline {
+    final first = label.indexOf('-');
+    final last = label.lastIndexOf('-');
+    if (first < 1 || last <= first) return '';
+    final collection = label.substring(first + 1, last);
+    var episode = label.substring(last + 1);
+    if (category == StoryCategory.character.label) {
+      episode = switch (episode) {
+        '第01话' || '第1话' => '前篇',
+        '第02话' || '第2话' => '后篇',
+        _ => episode,
+      };
+    }
+    episode = episode.replaceFirstMapped(
+      RegExp(r'第0+(\d+)话'),
+      (m) => '第${m[1]}话',
+    );
+    return '${eventTitle ?? collection} $episode';
+  }
+}
+
 class StoryChapter {
   const StoryChapter({
     required this.id,
@@ -158,6 +203,11 @@ class StoryCatalog {
 
   final List<StoryCollection> mainStories;
   final List<StoryCollection> eventStories;
+  Map<String, String> get eventTitles => {
+    for (final story in eventStories)
+      for (final chapter in story.chapters)
+        chapter.displayName: '#${story.eventNumber} ${story.displayTitle}',
+  };
   final List<StoryCollection> specialStories;
   final List<StoryCollection> characterStories;
   final List<StoryCollection> areaStories;

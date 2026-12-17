@@ -139,6 +139,35 @@ void main() {
     expect(restored.fileName, 'one.json');
   });
 
+  test(
+    'recovers the event number for a legacy project from cached data',
+    () async {
+      final binding = TestWidgetsFlutterBinding.ensureInitialized();
+      final directory = await Directory.systemTemp.createTemp('sekai-origin-');
+      const channel = MethodChannel('plugins.flutter.io/path_provider');
+      binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        channel,
+        (_) async => directory.path,
+      );
+      addTearDown(() async {
+        binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, null);
+        await directory.delete(recursive: true);
+      });
+      await Directory('${directory.path}/catalog').create();
+      final base = '${directory.path}/catalog/sekai_best';
+      await File('${base}_events.json').writeAsString(
+        '[{"id":227,"name":"Leo/need Memories","assetbundleName":"memories"}]',
+      );
+      await File('${base}_eventStories.json').writeAsString(
+        '[{"id":227,"eventStoryEpisodes":[{"scenarioId":"event_227_01","episodeNo":1}]}]',
+      );
+      const key = '活动剧情-Leo_need Memories-第01话-event_227_01.json';
+      expect(await CatalogService.cachedEventTitles({key}), {
+        key: '#1 Leo/need Memories',
+      });
+    },
+  );
+
   test('uses the stored conflict policy and preserves generated files when skipping', () async {
     final binding = TestWidgetsFlutterBinding.ensureInitialized();
     final directory = await Directory.systemTemp.createTemp('sekai-conflict-');

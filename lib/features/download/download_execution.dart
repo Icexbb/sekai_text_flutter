@@ -141,8 +141,12 @@ extension _DownloadExecution on _DownloadPageState {
       if (openScript && mounted) {
         await widget.onScriptDownloaded(
           ScriptDocument.fromJsonText(
-            chapter.displayName,
+            chapter.fileName,
             await File(downloaded.path).readAsString(),
+            origin: StoryOrigin.resolve(
+              chapter.fileName,
+              label: chapter.storyLabel,
+            ),
           ),
         );
       }
@@ -307,8 +311,13 @@ extension _DownloadExecution on _DownloadPageState {
             ? (downloaded) async {
                 final content = await File(downloaded.path).readAsString();
                 final script = ScriptDocument.fromJsonText(
-                  attempt.displayName,
+                  attempt.fileName,
                   content,
+                  origin: StoryOrigin.resolve(
+                    attempt.fileName,
+                    label: attempt.storyLabel,
+                    eventTitle: _eventTitles[attempt.displayName],
+                  ),
                 );
                 if (script.lines.isEmpty) {
                   throw const FormatException('剧本没有可编辑事件');

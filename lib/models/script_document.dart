@@ -4,6 +4,7 @@ class ScriptDocument {
   ScriptDocument({
     required this.name,
     required this.lines,
+    this.origin,
     this.sourceJson,
     this.scenarioId = '',
     List<String>? referenceExtras,
@@ -12,6 +13,7 @@ class ScriptDocument {
        translationExtras = translationExtras ?? [];
 
   final String name;
+  final StoryOrigin? origin;
   final List<StoryLine> lines;
   final String? sourceJson;
   final String scenarioId;
@@ -42,6 +44,7 @@ class ScriptDocument {
 
   ScriptDocument copy() => ScriptDocument(
     name: name,
+    origin: origin,
     lines: lines.map((line) => StoryLine.fromJson(line.toJson())).toList(),
     sourceJson: sourceJson,
     scenarioId: scenarioId,
@@ -229,7 +232,11 @@ class ScriptDocument {
     }
   }
 
-  factory ScriptDocument.fromJsonText(String name, String content) {
+  factory ScriptDocument.fromJsonText(
+    String name,
+    String content, {
+    StoryOrigin? origin,
+  }) {
     final decoded = jsonDecode(content.replaceFirst('\uFEFF', ''));
     if (decoded is! Map<String, dynamic>) {
       throw const FormatException('剧本 JSON 顶层必须是对象');
@@ -325,6 +332,7 @@ class ScriptDocument {
 
     return ScriptDocument(
       name: name,
+      origin: origin,
       lines: lines,
       sourceJson: content,
       scenarioId: decoded['ScenarioId'] is String

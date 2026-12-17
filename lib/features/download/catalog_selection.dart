@@ -231,12 +231,7 @@ extension _CatalogSelection on _DownloadPageState {
       if (!mounted || revision != _catalogRevision) return;
       _update(() {
         _catalog = catalog;
-        _eventTitles = {
-          for (final story in catalog.eventStories)
-            for (final chapter in story.chapters)
-              chapter.displayName:
-                  '#${story.eventNumber} ${story.displayTitle}',
-        };
+        _eventTitles = catalog.eventTitles;
         _refreshLegacyLabels();
         _resetCatalogSelection();
       });

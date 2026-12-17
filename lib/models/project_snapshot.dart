@@ -170,6 +170,10 @@ class ProjectSnapshot {
     'id': id,
     'name': name,
     'scriptName': script.name,
+    if (script.origin case final origin?) ...{
+      'storyLabel': origin.label,
+      'eventTitle': origin.eventTitle,
+    },
     'updatedAt': updatedAt.toIso8601String(),
     'sourceJson': script.sourceJson,
     'lines': script.lines.map((line) => line.toJson()).toList(),
@@ -193,14 +197,27 @@ class ProjectSnapshot {
     final rawLines = json['lines'];
     final name = '${json['name'] ?? '未命名项目'}';
     final scriptName = json['scriptName'];
-    final fileName = scriptName is String && scriptName.isNotEmpty
+    final savedName = scriptName is String && scriptName.isNotEmpty
         ? scriptName
         : name;
+    final resolved = StoryOrigin.resolve(
+      savedName,
+      label: json['storyLabel'] is String ? json['storyLabel'] as String : '',
+      eventTitle: json['eventTitle'] is String
+          ? json['eventTitle'] as String
+          : null,
+    );
+    final fileName = resolved.fileName;
+    final origin = resolved.label.isEmpty ? null : resolved;
     final sourceJson = json['sourceJson'];
     ScriptDocument? original;
     if (sourceJson is String && sourceJson.isNotEmpty) {
       try {
-        original = ScriptDocument.fromJsonText(fileName, sourceJson);
+        original = ScriptDocument.fromJsonText(
+          fileName,
+          sourceJson,
+          origin: origin,
+        );
       } on FormatException {
         // Saved lines remain usable as a legacy project.
       }
@@ -243,6 +260,7 @@ class ProjectSnapshot {
         : <String>[];
     var script = ScriptDocument(
       name: fileName,
+      origin: origin,
       lines: savedLines,
       sourceJson: original?.sourceJson,
       scenarioId: original?.scenarioId ?? '',
@@ -254,7 +272,9 @@ class ProjectSnapshot {
     }
     return ProjectSnapshot(
       id: '${json['id'] ?? ''}',
-      name: name,
+      name: savedName != fileName && name == _projectName(savedName)
+          ? _projectName(fileName)
+          : name,
       script: script,
       updatedAt: DateTime.tryParse('${json['updatedAt']}') ?? DateTime.now(),
       scrollOffset: _doubleValue(json['scrollOffset']),
