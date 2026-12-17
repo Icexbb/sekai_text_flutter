@@ -1,0 +1,3761 @@
+{
+  "@@locale": "en",
+  "androidReadExternalFileFailed": "Unable to read the external file",
+  "@androidReadExternalFileFailed": {
+    "description": "Android 原生文件导入失败"
+  },
+  "projectsTab": "Projects",
+  "@projectsTab": {
+    "description": "底部导航的项目页标签"
+  },
+  "downloadsTab": "Downloads",
+  "@downloadsTab": {
+    "description": "底部导航的下载页标签"
+  },
+  "editorTab": "Editor",
+  "@editorTab": {
+    "description": "底部导航的编辑页标签"
+  },
+  "settingsTab": "Settings",
+  "@settingsTab": {
+    "description": "底部导航的设置页标签"
+  },
+  "main1": "Unable to initialize the application data directory. Please check the device 's storage space and directory permissions and restart them. \n {value1}",
+  "@main1": {
+    "description": "界面文案 · main",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "appShell1": "Failed to save current item",
+  "@appShell1": {
+    "description": "界面文案 · app_shell"
+  },
+  "appShell2": "The current translation is still in the editor. You can try to save it again, or you can export a backup of the project snapshot.",
+  "@appShell2": {
+    "description": "界面文案 · app_shell"
+  },
+  "appShell3": "Stay with the current item",
+  "@appShell3": {
+    "description": "界面文案 · app_shell"
+  },
+  "appShell4": "Export Snapshot",
+  "@appShell4": {
+    "description": "界面文案 · app_shell"
+  },
+  "appShell5": "Retry Save",
+  "@appShell5": {
+    "description": "界面文案 · app_shell"
+  },
+  "appShell6": "File does not have an editable script event",
+  "@appShell6": {
+    "description": "界面文案 · app_shell"
+  },
+  "appShell7": "Failed to open script: {value1}",
+  "@appShell7": {
+    "description": "界面文案 · app_shell",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "appShell8": "Opened from system file {value1}",
+  "@appShell8": {
+    "description": "界面文案 · app_shell",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "appShell9": "Failed to open system file: {value1}",
+  "@appShell9": {
+    "description": "界面文案 · app_shell",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "appShell10": "Copy {value1}, please open the script and load the translation file",
+  "@appShell10": {
+    "description": "界面文案 · app_shell",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "appShell11": "Failed to load system translation file: {value1}",
+  "@appShell11": {
+    "description": "界面文案 · app_shell",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "appShell12": "Open translation file: {value1}",
+  "@appShell12": {
+    "description": "界面文案 · app_shell",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "appShell13": "Choose how to use this file with the current script.",
+  "@appShell13": {
+    "description": "界面文案 · app_shell"
+  },
+  "appShell14": "Cancel",
+  "@appShell14": {
+    "description": "界面文案 · app_shell"
+  },
+  "appShell15": "Load as Translation",
+  "@appShell15": {
+    "description": "界面文案 · app_shell"
+  },
+  "appShell16": "Load as proofreading file",
+  "@appShell16": {
+    "description": "界面文案 · app_shell"
+  },
+  "appShell17": "Please open the script and then load the translation or proofread the file.",
+  "@appShell17": {
+    "description": "界面文案 · app_shell"
+  },
+  "appShell18": "Failed to load translation file: {value1}",
+  "@appShell18": {
+    "description": "界面文案 · app_shell",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "appShell19": "Replace proofread reference?",
+  "@appShell19": {
+    "description": "界面文案 · app_shell"
+  },
+  "appShell20": "Replace the current translation?",
+  "@appShell20": {
+    "description": "界面文案 · app_shell"
+  },
+  "appShell21": "Current proofreading reference will be replaced with '{value1} '.",
+  "@appShell21": {
+    "description": "界面文案 · app_shell",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "appShell22": "The current translation will be replaced by '{value1} '.",
+  "@appShell22": {
+    "description": "界面文案 · app_shell",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "appShell23": "Go on.",
+  "@appShell23": {
+    "description": "界面文案 · app_shell"
+  },
+  "appShell24": "The top level of the project file must be an object",
+  "@appShell24": {
+    "description": "界面文案 · app_shell"
+  },
+  "appShell25": "Project file is not a sekai Text project snapshot",
+  "@appShell25": {
+    "description": "界面文案 · app_shell"
+  },
+  "appShell26": "Import of item failed: {value1}",
+  "@appShell26": {
+    "description": "界面文案 · app_shell",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "appShell27": "Covering local projects?",
+  "@appShell27": {
+    "description": "界面文案 · app_shell"
+  },
+  "appShell28": "A project snapshot of '{value1}' already exists locally. Continuing import will overwrite local translations, proofreading status and scroll position.",
+  "@appShell28": {
+    "description": "界面文案 · app_shell",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "appShell29": "Overwrite",
+  "@appShell29": {
+    "description": "界面文案 · app_shell"
+  },
+  "appShell30": "Could not save the imported project",
+  "@appShell30": {
+    "description": "界面文案 · app_shell"
+  },
+  "appShell31": "Imported project: {value1}",
+  "@appShell31": {
+    "description": "界面文案 · app_shell",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "appShell32": "Cancelled Export",
+  "@appShell32": {
+    "description": "界面文案 · app_shell"
+  },
+  "appShell33": "Project Exported",
+  "@appShell33": {
+    "description": "界面文案 · app_shell"
+  },
+  "appShell34": "Export failed: {value1}",
+  "@appShell34": {
+    "description": "界面文案 · app_shell",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "appShell35": "Opened Project Snapshot Sharing Panel",
+  "@appShell35": {
+    "description": "界面文案 · app_shell"
+  },
+  "appShell36": "Project sharing failed: {value1}",
+  "@appShell36": {
+    "description": "界面文案 · app_shell",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "areaDialogue1": "Monthly dialogue 20 {value1} - {value2}",
+  "@areaDialogue1": {
+    "description": "界面文案 · area_dialogue",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "areaDialogue2": "Fool's Day... {value1}",
+  "@areaDialogue2": {
+    "description": "界面文案 · area_dialogue",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "areaDialogue3": "{value1} Anniversary Dialogue",
+  "@areaDialogue3": {
+    "description": "界面文案 · area_dialogue",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "areaDialogue4": "Other restricted dialogues",
+  "@areaDialogue4": {
+    "description": "界面文案 · area_dialogue"
+  },
+  "areaDialogue5": "Other updated/not classified",
+  "@areaDialogue5": {
+    "description": "界面文案 · area_dialogue"
+  },
+  "areaDialogue6": "Period {value1} {value2} (ID {value3})",
+  "@areaDialogue6": {
+    "description": "界面文案 · area_dialogue",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      },
+      "value3": {
+        "type": "String"
+      }
+    }
+  },
+  "areaDialogue7": "Initial dialogue (inference)",
+  "@areaDialogue7": {
+    "description": "界面文案 · area_dialogue"
+  },
+  "areaDialogue8": "Type of dialogue",
+  "@areaDialogue8": {
+    "description": "界面文案 · area_dialogue"
+  },
+  "areaDialogue9": "Update Batch",
+  "@areaDialogue9": {
+    "description": "界面文案 · area_dialogue"
+  },
+  "areaDialogue10": "Unlock Activity",
+  "@areaDialogue10": {
+    "description": "界面文案 · area_dialogue"
+  },
+  "areaDialogue11": "Additional activities (in extrapolation)",
+  "@areaDialogue11": {
+    "description": "界面文案 · area_dialogue"
+  },
+  "areaDialogue12": "Archive Date",
+  "@areaDialogue12": {
+    "description": "界面文案 · area_dialogue"
+  },
+  "areaDialogue13": "Normal",
+  "@areaDialogue13": {
+    "description": "界面文案 · area_dialogue"
+  },
+  "areaDialogue14": "Limit",
+  "@areaDialogue14": {
+    "description": "界面文案 · area_dialogue"
+  },
+  "areaDialogue15": "Unclassified",
+  "@areaDialogue15": {
+    "description": "界面文案 · area_dialogue"
+  },
+  "areaDialogue16": "Other ({value1})",
+  "@areaDialogue16": {
+    "description": "界面文案 · area_dialogue",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "areaDialogue17": "No activity associated/not classified",
+  "@areaDialogue17": {
+    "description": "界面文案 · area_dialogue"
+  },
+  "areaDialogue18": "Initial/special/not classified",
+  "@areaDialogue18": {
+    "description": "界面文案 · area_dialogue"
+  },
+  "areaDialogue19": "{value1} Years",
+  "@areaDialogue19": {
+    "description": "界面文案 · area_dialogue",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "areaDialogue20": "Year unknown",
+  "@areaDialogue20": {
+    "description": "界面文案 · area_dialogue"
+  },
+  "areaDialogue21": "No archive date set",
+  "@areaDialogue21": {
+    "description": "界面文案 · area_dialogue"
+  },
+  "areaDialogueRange1": "Please enter a positive number, TalkId, with a prefix for S",
+  "@areaDialogueRange1": {
+    "description": "界面文案 · area_dialogue_range"
+  },
+  "areaDialogueRange2": "Please enter a positive number ID",
+  "@areaDialogueRange2": {
+    "description": "界面文案 · area_dialogue_range"
+  },
+  "areaDialogueRange3": "TalkId range must have the same normal or special numbering at both ends",
+  "@areaDialogueRange3": {
+    "description": "界面文案 · area_dialogue_range"
+  },
+  "areaDialogueRange4": "The initial number cannot be greater than the end number",
+  "@areaDialogueRange4": {
+    "description": "界面文案 · area_dialogue_range"
+  },
+  "flashback1": "Card story",
+  "@flashback1": {
+    "description": "界面文案 · flashback"
+  },
+  "flashback2": "Event story",
+  "@flashback2": {
+    "description": "界面文案 · flashback"
+  },
+  "flashback3": "Main Sequence",
+  "@flashback3": {
+    "description": "界面文案 · flashback"
+  },
+  "flashback4": "Main story",
+  "@flashback4": {
+    "description": "界面文案 · flashback"
+  },
+  "flashback5": "Unknown play",
+  "@flashback5": {
+    "description": "界面文案 · flashback"
+  },
+  "flashback6": "Period {value1}. {value2}",
+  "@flashback6": {
+    "description": "界面文案 · flashback",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "flashback7": "{value1}.. {value2}",
+  "@flashback7": {
+    "description": "界面文案 · flashback",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "projectSnapshot1": "Close",
+  "@projectSnapshot1": {
+    "description": "界面文案 · project_snapshot"
+  },
+  "projectSnapshot2": "{value1}",
+  "@projectSnapshot2": {
+    "description": "界面文案 · project_snapshot",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "projectSnapshot3": "Unnamed Item",
+  "@projectSnapshot3": {
+    "description": "界面文案 · project_snapshot"
+  },
+  "scriptDocument1": "ScenarioId is not a valid script.",
+  "@scriptDocument1": {
+    "description": "界面文案 · script_document"
+  },
+  "scriptDocument2": "The current event is not consistent with the original script, please restore the original script event or use the old TXT",
+  "@scriptDocument2": {
+    "description": "界面文案 · script_document"
+  },
+  "scriptDocument3": "The script, JSON. The top floor must be an object.",
+  "@scriptDocument3": {
+    "description": "界面文案 · script_document"
+  },
+  "scriptDocument4": "scene",
+  "@scriptDocument4": {
+    "description": "界面文案 · script_document"
+  },
+  "storyCatalog1": "Other",
+  "@storyCatalog1": {
+    "description": "界面文案 · story_catalog"
+  },
+  "storyCatalog2": "Part 1",
+  "@storyCatalog2": {
+    "description": "界面文案 · story_catalog"
+  },
+  "storyCatalog3": "Part 2",
+  "@storyCatalog3": {
+    "description": "界面文案 · story_catalog"
+  },
+  "storyCatalog4": "Word {value1}",
+  "@storyCatalog4": {
+    "description": "界面文案 · story_catalog",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "storyCatalog5": "Event ID {value1}",
+  "@storyCatalog5": {
+    "description": "界面文案 · story_catalog",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "storyCatalog6": "Unknown group",
+  "@storyCatalog6": {
+    "description": "界面文案 · story_catalog"
+  },
+  "storyCatalog7": "Chapter {value1} {value2}",
+  "@storyCatalog7": {
+    "description": "界面文案 · story_catalog",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "storyCatalog8": "Activity {value1}",
+  "@storyCatalog8": {
+    "description": "界面文案 · story_catalog",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "storyCatalog9": "Role {value1}",
+  "@storyCatalog9": {
+    "description": "界面文案 · story_catalog",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "storyCatalog10": "Map {value1}",
+  "@storyCatalog10": {
+    "description": "界面文案 · story_catalog",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "storyCatalog11": "Dialogue {value1}",
+  "@storyCatalog11": {
+    "description": "界面文案 · story_catalog",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "storyCatalog12": "Voice {value1}",
+  "@storyCatalog12": {
+    "description": "界面文案 · story_catalog",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "storyCatalog13": "Spring Voice",
+  "@storyCatalog13": {
+    "description": "界面文案 · story_catalog"
+  },
+  "storyCatalog14": "Summer Voice",
+  "@storyCatalog14": {
+    "description": "界面文案 · story_catalog"
+  },
+  "storyCatalog15": "Fall Voice",
+  "@storyCatalog15": {
+    "description": "界面文案 · story_catalog"
+  },
+  "storyCatalog16": "Winter Voice",
+  "@storyCatalog16": {
+    "description": "界面文案 · story_catalog"
+  },
+  "storyCatalog17": "New Year's Voice",
+  "@storyCatalog17": {
+    "description": "界面文案 · story_catalog"
+  },
+  "storyCatalog18": "Section Voice",
+  "@storyCatalog18": {
+    "description": "界面文案 · story_catalog"
+  },
+  "storyCatalog19": "Valentine's Voice",
+  "@storyCatalog19": {
+    "description": "界面文案 · story_catalog"
+  },
+  "storyCatalog20": "Daughter's Day Voice",
+  "@storyCatalog20": {
+    "description": "界面文案 · story_catalog"
+  },
+  "storyCatalog21": "White Voice",
+  "@storyCatalog21": {
+    "description": "界面文案 · story_catalog"
+  },
+  "storyCatalog22": "Fool's Day voice.",
+  "@storyCatalog22": {
+    "description": "界面文案 · story_catalog"
+  },
+  "storyCatalog23": "The voice of the 7th Eve.",
+  "@storyCatalog23": {
+    "description": "界面文案 · story_catalog"
+  },
+  "storyCatalog24": "Halloween voice.",
+  "@storyCatalog24": {
+    "description": "界面文案 · story_catalog"
+  },
+  "storyCatalog25": "Christmas Voice",
+  "@storyCatalog25": {
+    "description": "界面文案 · story_catalog"
+  },
+  "storyCatalog26": "End-of-year voice",
+  "@storyCatalog26": {
+    "description": "界面文案 · story_catalog"
+  },
+  "storyCatalog27": "Birthday Voice",
+  "@storyCatalog27": {
+    "description": "界面文案 · story_catalog"
+  },
+  "storyCatalog28": "Voice of the anniversary",
+  "@storyCatalog28": {
+    "description": "界面文案 · story_catalog"
+  },
+  "storyCatalog29": "System Voice {value1}",
+  "@storyCatalog29": {
+    "description": "界面文案 · story_catalog",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "storyCatalog30": "System Voice",
+  "@storyCatalog30": {
+    "description": "界面文案 · story_catalog"
+  },
+  "storyCatalog31": "Birthday card",
+  "@storyCatalog31": {
+    "description": "界面文案 · story_catalog"
+  },
+  "storyCatalog32": "{value1} Word.. {value2}",
+  "@storyCatalog32": {
+    "description": "界面文案 · story_catalog",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "storyCatalog33": "At 2500 hours.",
+  "@storyCatalog33": {
+    "description": "界面文案 · story_catalog"
+  },
+  "storyLine1": "Untranslated",
+  "@storyLine1": {
+    "description": "界面文案 · story_line"
+  },
+  "storyLine2": "Intentionally blank",
+  "@storyLine2": {
+    "description": "界面文案 · story_line"
+  },
+  "storyLine3": "Follow the original",
+  "@storyLine3": {
+    "description": "界面文案 · story_line"
+  },
+  "storyLine4": "Translated",
+  "@storyLine4": {
+    "description": "界面文案 · story_line"
+  },
+  "storyLine5": "Narrator",
+  "@storyLine5": {
+    "description": "界面文案 · story_line"
+  },
+  "storySource1": "Special story",
+  "@storySource1": {
+    "description": "界面文案 · story_source"
+  },
+  "storySource2": "Character story",
+  "@storySource2": {
+    "description": "界面文案 · story_source"
+  },
+  "storySource3": "Area conversations",
+  "@storySource3": {
+    "description": "界面文案 · story_source"
+  },
+  "storySource4": "Home screen voice lines",
+  "@storySource4": {
+    "description": "界面文案 · story_source"
+  },
+  "storySource5": "Auto",
+  "@storySource5": {
+    "description": "界面文案 · story_source"
+  },
+  "translationDocument1": "Reference translation",
+  "@translationDocument1": {
+    "description": "界面文案 · translation_document"
+  },
+  "translationDocument2": "Translation",
+  "@translationDocument2": {
+    "description": "界面文案 · translation_document"
+  },
+  "translationDocument3": "Match {value1}",
+  "@translationDocument3": {
+    "description": "界面文案 · translation_document",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "translationDocument4": "Inconsistent type {value1}",
+  "@translationDocument4": {
+    "description": "界面文案 · translation_document",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "translationDocument5": "Missing {value1}",
+  "@translationDocument5": {
+    "description": "界面文案 · translation_document",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "translationDocument6": "Extra {value1}",
+  "@translationDocument6": {
+    "description": "界面文案 · translation_document",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "translationDocument7": "Loaded {value1}: Original {value2} Line, File {value3} Line ({value4})",
+  "@translationDocument7": {
+    "description": "界面文案 · translation_document",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      },
+      "value3": {
+        "type": "String"
+      },
+      "value4": {
+        "type": "String"
+      }
+    }
+  },
+  "translationDocument8": "TXT v2 Line {value1}: {value2}",
+  "@translationDocument8": {
+    "description": "界面文案 · translation_document",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "translationDocument9": "Missing entry tags before text",
+  "@translationDocument9": {
+    "description": "界面文案 · translation_document"
+  },
+  "translationDocument10": "The first valid line must be @version:2",
+  "@translationDocument10": {
+    "description": "界面文案 · translation_document"
+  },
+  "translationDocument11": "@scenario Repeat or location is not valid",
+  "@translationDocument11": {
+    "description": "界面文案 · translation_document"
+  },
+  "translationDocument12": "The script ID does not match the current script is {value1}",
+  "@translationDocument12": {
+    "description": "界面文案 · translation_document",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "translationDocument13": "Missing @scenario",
+  "@translationDocument13": {
+    "description": "界面文案 · translation_document"
+  },
+  "translationDocument14": "Unknown tab or entry tag format error",
+  "@translationDocument14": {
+    "description": "界面文案 · translation_document"
+  },
+  "translationDocument15": "Error with entry number or speaker format",
+  "@translationDocument15": {
+    "description": "界面文案 · translation_document"
+  },
+  "translationDocument16": "Repeat Entry@{value1}",
+  "@translationDocument16": {
+    "description": "界面文案 · translation_document",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "translationDocument17": "Entry @{value1} Type or number does not match original script",
+  "@translationDocument17": {
+    "description": "界面文案 · translation_document",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "translationDocument18": "TXT v2 Missing version or script identifier",
+  "@translationDocument18": {
+    "description": "界面文案 · translation_document"
+  },
+  "translationDocument19": "TXT v2 missing entry@ {value1}",
+  "@translationDocument19": {
+    "description": "界面文案 · translation_document",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "translationDocument20": "Dialogue {value1} The speaker includes a line break",
+  "@translationDocument20": {
+    "description": "界面文案 · translation_document",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "translationRules1": "Please fill in the matching rules and check tips.",
+  "@translationRules1": {
+    "description": "界面文案 · translation_rules"
+  },
+  "translationValidation1": "Translation is empty",
+  "@translationValidation1": {
+    "description": "界面文案 · translation_validation"
+  },
+  "translationValidation2": "Translations exceeding {value1} rows",
+  "@translationValidation2": {
+    "description": "界面文案 · translation_validation",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "translationValidation3": "Proofread references exceeding {value1} rows",
+  "@translationValidation3": {
+    "description": "界面文案 · translation_validation",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "translationValidation4": "Line {value1}: {value2}",
+  "@translationValidation4": {
+    "description": "界面文案 · translation_validation",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "translationValidation5": "{value1} Behavior empty",
+  "@translationValidation5": {
+    "description": "界面文案 · translation_validation",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "translationValidation6": "{value1} Line ellipses should be marked with a six-part stop \"{value2}\"",
+  "@translationValidation6": {
+    "description": "界面文案 · translation_validation",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "translationValidation7": "{value1} Suggest full parenthesis for line [()”",
+  "@translationValidation7": {
+    "description": "界面文案 · translation_validation",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "translationValidation8": "Word {value1} Suggests a Chinese pivot",
+  "@translationValidation8": {
+    "description": "界面文案 · translation_validation",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "translationValidation9": "Line {value1}: use “诶” instead of “欸”",
+  "@translationValidation9": {
+    "description": "界面文案 · translation_validation",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "translationValidation10": "Missing point at end of line {value1}",
+  "@translationValidation10": {
+    "description": "界面文案 · translation_validation",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "translationValidation11": "Missing markers before {value1} row brackets/quote",
+  "@translationValidation11": {
+    "description": "界面文案 · translation_validation",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "translationValidation12": "{value1} Line Punctuation",
+  "@translationValidation12": {
+    "description": "界面文案 · translation_validation",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "translationValidation13": "Line {value1} Weighted length exceeding {value2}",
+  "@translationValidation13": {
+    "description": "界面文案 · translation_validation",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "translationValidation14": "Use \"-\" in line {value1} breakout recommendation",
+  "@translationValidation14": {
+    "description": "界面文案 · translation_validation",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "backgroundDownload1": "Downloading: {displayName} · {progress}",
+  "@backgroundDownload1": {
+    "description": "后台下载进度通知，下载插件在运行时替换任务名称和进度",
+    "placeholders": {
+      "displayName": {
+        "type": "String"
+      },
+      "progress": {
+        "type": "String"
+      }
+    }
+  },
+  "backgroundDownload2": "Completed: {displayName}",
+  "@backgroundDownload2": {
+    "description": "后台下载完成通知",
+    "placeholders": {
+      "displayName": {
+        "type": "String"
+      }
+    }
+  },
+  "backgroundDownload3": "Download failed: {displayName}",
+  "@backgroundDownload3": {
+    "description": "后台下载失败通知",
+    "placeholders": {
+      "displayName": {
+        "type": "String"
+      }
+    }
+  },
+  "backgroundDownload4": "Paused: {displayName}",
+  "@backgroundDownload4": {
+    "description": "后台下载暂停通知",
+    "placeholders": {
+      "displayName": {
+        "type": "String"
+      }
+    }
+  },
+  "backgroundDownload5": "Canceled: {displayName}",
+  "@backgroundDownload5": {
+    "description": "后台下载取消通知",
+    "placeholders": {
+      "displayName": {
+        "type": "String"
+      }
+    }
+  },
+  "backgroundDownload6": "Backstage download failed {value1}",
+  "@backgroundDownload6": {
+    "description": "界面文案 · background_download",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "backgroundDownload7": "The background download task could not be found",
+  "@backgroundDownload7": {
+    "description": "界面文案 · background_download"
+  },
+  "catalog1": "No available story data source",
+  "@catalog1": {
+    "description": "界面文案 · catalog"
+  },
+  "catalog2": "{value1} Not JSON array",
+  "@catalog2": {
+    "description": "界面文案 · catalog",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "catalog3": "The directory returned by the server is not valid JSON",
+  "@catalog3": {
+    "description": "界面文案 · catalog"
+  },
+  "catalog4": "Cannot load {value1}: {value2}",
+  "@catalog4": {
+    "description": "界面文案 · catalog",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "characters1": "No active role data source available",
+  "@characters1": {
+    "description": "界面文案 · characters"
+  },
+  "characters2": "Role directory is not a JSON array",
+  "@characters2": {
+    "description": "界面文案 · characters"
+  },
+  "downloadTasks1": "System did not accept background downloads",
+  "@downloadTasks1": {
+    "description": "界面文案 · download_tasks"
+  },
+  "fileService1": "Download canceled",
+  "@fileService1": {
+    "description": "界面文案 · file_service"
+  },
+  "fileService2": "Only support HTTP/HTTPS download address",
+  "@fileService2": {
+    "description": "界面文案 · file_service"
+  },
+  "fileService3": "iOS only supports HTTPS download addresses",
+  "@fileService3": {
+    "description": "界面文案 · file_service"
+  },
+  "fileService4": "Invalid card artwork asset bundle name",
+  "@fileService4": {
+    "description": "界面文案 · file_service"
+  },
+  "fileService5": "Unsupported card artwork format",
+  "@fileService5": {
+    "description": "界面文案 · file_service"
+  },
+  "fileService6": "Card artwork saved, but the share menu could not open: {value1}",
+  "@fileService6": {
+    "description": "界面文案 · file_service",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "fileService7": "Saved to artwork/ {value1}/ {value2}",
+  "@fileService7": {
+    "description": "界面文案 · file_service",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "fileService8": "Export translation files",
+  "@fileService8": {
+    "description": "界面文案 · file_service"
+  },
+  "fileService9": "Export Project Snapshot",
+  "@fileService9": {
+    "description": "界面文案 · file_service"
+  },
+  "fileService10": "Sekai Text Translation File: {value1}",
+  "@fileService10": {
+    "description": "界面文案 · file_service",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "fileService11": "Sekai Text project snapshot: {value1}",
+  "@fileService11": {
+    "description": "界面文案 · file_service",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "fileService12": "Download directory does not exist",
+  "@fileService12": {
+    "description": "界面文案 · file_service"
+  },
+  "fileService13": "Could not open download directory",
+  "@fileService13": {
+    "description": "界面文案 · file_service"
+  },
+  "fileService14": "Server returns HTTP {value1}",
+  "@fileService14": {
+    "description": "界面文案 · file_service",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "fileService15": "Resources exceeding size limits",
+  "@fileService15": {
+    "description": "界面文案 · file_service"
+  },
+  "fileService16": "Download file path is not in the application download directory",
+  "@fileService16": {
+    "description": "界面文案 · file_service"
+  },
+  "mediaCache1": "Media resources are empty",
+  "@mediaCache1": {
+    "description": "界面文案 · media_cache"
+  },
+  "mediaStore1": "The server did not return the picture",
+  "@mediaStore1": {
+    "description": "界面文案 · media_store"
+  },
+  "mediaStore2": "No photo address available",
+  "@mediaStore2": {
+    "description": "界面文案 · media_store"
+  },
+  "storageRoot1": "Cannot find selected directory",
+  "@storageRoot1": {
+    "description": "界面文案 · storage_root"
+  },
+  "storageRoot2": "The selected directory is not available, using the default directory for the time being. The original file is still in the original directory.",
+  "@storageRoot2": {
+    "description": "界面文案 · storage_root"
+  },
+  "storageRoot3": "The default directory is not written and has been changed to the application support directory.",
+  "@storageRoot3": {
+    "description": "界面文案 · storage_root"
+  },
+  "storageRoot4": "The old media cache has not been relocated and the pictures and voices will be re-downloaded as required.",
+  "@storageRoot4": {
+    "description": "界面文案 · storage_root"
+  },
+  "storageRoot5": "Some old items or downloads cannot be copied, and the original file remains in the document directory.",
+  "@storageRoot5": {
+    "description": "界面文案 · storage_root"
+  },
+  "storageRoot6": "Select a local directory to read and write directly",
+  "@storageRoot6": {
+    "description": "界面文案 · storage_root"
+  },
+  "storageRoot7": "A project or cache folder cannot be used as the data root",
+  "@storageRoot7": {
+    "description": "界面文案 · storage_root"
+  },
+  "storageRoot8": "Select an empty folder or a previously used sekai Text root directory",
+  "@storageRoot8": {
+    "description": "界面文案 · storage_root"
+  },
+  "storageRoot9": "Please enter a folder name without a path separator",
+  "@storageRoot9": {
+    "description": "界面文案 · storage_root"
+  },
+  "voicePlayback1": "Voice ID is empty",
+  "@voicePlayback1": {
+    "description": "界面文案 · voice_playback"
+  },
+  "voicePlayback2": "System voice ID format invalid",
+  "@voicePlayback2": {
+    "description": "界面文案 · voice_playback"
+  },
+  "voicePlayback3": "Could not recognize short voice role",
+  "@voicePlayback3": {
+    "description": "界面文案 · voice_playback"
+  },
+  "voicePlayback4": "The short voice clip unit could not be identified",
+  "@voicePlayback4": {
+    "description": "界面文案 · voice_playback"
+  },
+  "voicePlayback5": "Could not establish a secure connection (TLS handshake failed)",
+  "@voicePlayback5": {
+    "description": "界面文案 · voice_playback"
+  },
+  "voicePlayback6": "Unable to connect to server",
+  "@voicePlayback6": {
+    "description": "界面文案 · voice_playback"
+  },
+  "voicePlayback7": "Connect or read timeout",
+  "@voicePlayback7": {
+    "description": "界面文案 · voice_playback"
+  },
+  "voicePlayback8": "No voice resource address available",
+  "@voicePlayback8": {
+    "description": "界面文案 · voice_playback"
+  },
+  "catalogFilters1": "Role Name",
+  "@catalogFilters1": {
+    "description": "界面文案 · catalog_filters"
+  },
+  "catalogFilters2": "Characters",
+  "@catalogFilters2": {
+    "description": "界面文案 · catalog_filters"
+  },
+  "catalogFilters3": "All Roles",
+  "@catalogFilters3": {
+    "description": "界面文案 · catalog_filters"
+  },
+  "catalogFilters4": "Rareness",
+  "@catalogFilters4": {
+    "description": "界面文案 · catalog_filters"
+  },
+  "catalogFilters5": "All rareness",
+  "@catalogFilters5": {
+    "description": "界面文案 · catalog_filters"
+  },
+  "catalogFilters6": "Clear Filter",
+  "@catalogFilters6": {
+    "description": "界面文案 · catalog_filters"
+  },
+  "catalogFilters7": "Directory Filter",
+  "@catalogFilters7": {
+    "description": "界面文案 · catalog_filters"
+  },
+  "catalogFilters8": "Event type",
+  "@catalogFilters8": {
+    "description": "界面文案 · catalog_filters"
+  },
+  "catalogFilters9": "All event types",
+  "@catalogFilters9": {
+    "description": "界面文案 · catalog_filters"
+  },
+  "catalogPreviews1": "Scene {value1}",
+  "@catalogPreviews1": {
+    "description": "界面文案 · catalog_previews",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogPreviews2": "Resource pack {value1}",
+  "@catalogPreviews2": {
+    "description": "界面文案 · catalog_previews",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogPreviews3": "Dialogue number {value1}",
+  "@catalogPreviews3": {
+    "description": "界面文案 · catalog_previews",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogPreviews4": "Unlock: {value1}",
+  "@catalogPreviews4": {
+    "description": "界面文案 · catalog_previews",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogPreviews5": "Add (infer): {value1}",
+  "@catalogPreviews5": {
+    "description": "界面文案 · catalog_previews",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogPreviews6": "Archive: {value1}",
+  "@catalogPreviews6": {
+    "description": "界面文案 · catalog_previews",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogPreviews7": "Script {value1}",
+  "@catalogPreviews7": {
+    "description": "界面文案 · catalog_previews",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogPreviews8": "Next grade",
+  "@catalogPreviews8": {
+    "description": "界面文案 · catalog_previews"
+  },
+  "catalogPreviews9": "Unlock Condition {value1}",
+  "@catalogPreviews9": {
+    "description": "界面文案 · catalog_previews",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogPreviews10": "Voice {value1}",
+  "@catalogPreviews10": {
+    "description": "界面文案 · catalog_previews",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogPreviews11": "Image not yet loaded",
+  "@catalogPreviews11": {
+    "description": "界面文案 · catalog_previews"
+  },
+  "catalogPreviews12": "Search activities",
+  "@catalogPreviews12": {
+    "description": "界面文案 · catalog_previews"
+  },
+  "catalogPreviews13": "Search for special stories",
+  "@catalogPreviews13": {
+    "description": "界面文案 · catalog_previews"
+  },
+  "catalogPreviews14": "Search Story",
+  "@catalogPreviews14": {
+    "description": "界面文案 · catalog_previews"
+  },
+  "catalogPreviews15": "High to low, switch to low to high.",
+  "@catalogPreviews15": {
+    "description": "界面文案 · catalog_previews"
+  },
+  "catalogPreviews16": "From low to high, switch from high to low.",
+  "@catalogPreviews16": {
+    "description": "界面文案 · catalog_previews"
+  },
+  "catalogPreviews17": "All",
+  "@catalogPreviews17": {
+    "description": "界面文案 · catalog_previews"
+  },
+  "catalogPreviews18": "No matching entries",
+  "@catalogPreviews18": {
+    "description": "界面文案 · catalog_previews"
+  },
+  "catalogSelection1": "Marathon activities",
+  "@catalogSelection1": {
+    "description": "界面文案 · catalog_selection"
+  },
+  "catalogSelection2": "Happy Carnival.",
+  "@catalogSelection2": {
+    "description": "界面文案 · catalog_selection"
+  },
+  "catalogView1": "Directory not available for the time being",
+  "@catalogView1": {
+    "description": "界面文案 · catalog_view"
+  },
+  "catalogView2": "Directory refreshing failed",
+  "@catalogView2": {
+    "description": "界面文案 · catalog_view"
+  },
+  "catalogView3": "Check the connection to reload.",
+  "@catalogView3": {
+    "description": "界面文案 · catalog_view"
+  },
+  "catalogView4": "Can still browse the last loaded directory.",
+  "@catalogView4": {
+    "description": "界面文案 · catalog_view"
+  },
+  "catalogView5": "Reload",
+  "@catalogView5": {
+    "description": "界面文案 · catalog_view"
+  },
+  "catalogView6": "Directory Load Details",
+  "@catalogView6": {
+    "description": "界面文案 · catalog_view"
+  },
+  "catalogView7": "View Details",
+  "@catalogView7": {
+    "description": "界面文案 · catalog_view"
+  },
+  "catalogView8": "Search for stories or chapters",
+  "@catalogView8": {
+    "description": "界面文案 · catalog_view"
+  },
+  "catalogView9": "Clear Search",
+  "@catalogView9": {
+    "description": "界面文案 · catalog_view"
+  },
+  "catalogView10": "Collapse Filter",
+  "@catalogView10": {
+    "description": "界面文案 · catalog_view"
+  },
+  "catalogView11": "Add all download lists ({value1})",
+  "@catalogView11": {
+    "description": "界面文案 · catalog_view",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogView12": "No map dialogue matching",
+  "@catalogView12": {
+    "description": "界面文案 · catalog_view"
+  },
+  "catalogView13": "There's no match story.",
+  "@catalogView13": {
+    "description": "界面文案 · catalog_view"
+  },
+  "catalogView14": "Preview of story pictures",
+  "@catalogView14": {
+    "description": "界面文案 · catalog_view"
+  },
+  "catalogView15": "Magnify the active banner",
+  "@catalogView15": {
+    "description": "界面文案 · catalog_view"
+  },
+  "catalogView16": "Select the story.",
+  "@catalogView16": {
+    "description": "界面文案 · catalog_view"
+  },
+  "downloadExecution1": "Matching entries are already in the download list",
+  "@downloadExecution1": {
+    "description": "界面文案 · download_execution"
+  },
+  "downloadExecution2": "Added {value1} jobs to download",
+  "@downloadExecution2": {
+    "description": "界面文案 · download_execution",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadExecution3": "Failed to add download list:{value1}",
+  "@downloadExecution3": {
+    "description": "界面文案 · download_execution",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadExecution4": "Processed {value1} download, failed {value2}",
+  "@downloadExecution4": {
+    "description": "界面文案 · download_execution",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadExecution5": "Download failed: {value1}",
+  "@downloadExecution5": {
+    "description": "界面文案 · download_execution",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadExecution6": "Downloaded and opened: {value1}",
+  "@downloadExecution6": {
+    "description": "界面文案 · download_execution",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadExecution7": "Generating: {value1}",
+  "@downloadExecution7": {
+    "description": "界面文案 · download_execution",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadExecution8": "Generated and opened: {value1}",
+  "@downloadExecution8": {
+    "description": "界面文案 · download_execution",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadExecution9": "Generated chapter, open from file list",
+  "@downloadExecution9": {
+    "description": "界面文案 · download_execution"
+  },
+  "downloadExecution10": "Failed to generate: {value1}",
+  "@downloadExecution10": {
+    "description": "界面文案 · download_execution",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadExecution11": "Presented {value1} Download Tasks",
+  "@downloadExecution11": {
+    "description": "界面文案 · download_execution",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadExecution12": "Downloaded {value1} chapters",
+  "@downloadExecution12": {
+    "description": "界面文案 · download_execution",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadExecution13": "Generated {value1} scripts",
+  "@downloadExecution13": {
+    "description": "界面文案 · download_execution",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadExecution14": "Skip {value1} completed or downloaded chapters",
+  "@downloadExecution14": {
+    "description": "界面文案 · download_execution",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadExecution15": "Failed {value1}",
+  "@downloadExecution15": {
+    "description": "界面文案 · download_execution",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadExecution16": "Canceling downloads...",
+  "@downloadExecution16": {
+    "description": "界面文案 · download_execution"
+  },
+  "downloadExecution17": "Downloading: {value1}",
+  "@downloadExecution17": {
+    "description": "界面文案 · download_execution",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadExecution18": "There is no editable event in the script",
+  "@downloadExecution18": {
+    "description": "界面文案 · download_execution"
+  },
+  "downloadExecution19": "Downloading from backup source: {value1}",
+  "@downloadExecution19": {
+    "description": "界面文案 · download_execution",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadExecution20": "Downloaded Chapters, open from File List",
+  "@downloadExecution20": {
+    "description": "界面文案 · download_execution"
+  },
+  "downloadExecution21": "Download paused. Resume it from the task list.",
+  "@downloadExecution21": {
+    "description": "界面文案 · download_execution"
+  },
+  "downloadFileActions1": "Download completed: {value1}",
+  "@downloadFileActions1": {
+    "description": "界面文案 · download_file_actions",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadFileActions2": "Pause the current download before removing the task.",
+  "@downloadFileActions2": {
+    "description": "界面文案 · download_file_actions"
+  },
+  "downloadFileActions3": "Can not open message",
+  "@downloadFileActions3": {
+    "description": "界面文案 · download_file_actions"
+  },
+  "downloadFileActions4": "Remove Download Record?",
+  "@downloadFileActions4": {
+    "description": "界面文案 · download_file_actions"
+  },
+  "downloadFileActions5": "The background task of '{value1} 'will be cancelled and the task log removed.",
+  "@downloadFileActions5": {
+    "description": "界面文案 · download_file_actions",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadFileActions6": "Only removes the task record, and not deletes the downloaded file.",
+  "@downloadFileActions6": {
+    "description": "界面文案 · download_file_actions"
+  },
+  "downloadFileActions7": "Cancel and Remove",
+  "@downloadFileActions7": {
+    "description": "界面文案 · download_file_actions"
+  },
+  "downloadFileActions8": "Remove",
+  "@downloadFileActions8": {
+    "description": "界面文案 · download_file_actions"
+  },
+  "downloadFileActions9": "Download task removed",
+  "@downloadFileActions9": {
+    "description": "界面文案 · download_file_actions"
+  },
+  "downloadFileActions10": "No record of completed tasks",
+  "@downloadFileActions10": {
+    "description": "界面文案 · download_file_actions"
+  },
+  "downloadFileActions11": "Cleared {value1} completed record",
+  "@downloadFileActions11": {
+    "description": "界面文案 · download_file_actions",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadFileActions12": "To be downloaded",
+  "@downloadFileActions12": {
+    "description": "界面文案 · download_file_actions"
+  },
+  "downloadFileActions13": "Waiting",
+  "@downloadFileActions13": {
+    "description": "界面文案 · download_file_actions"
+  },
+  "downloadFileActions14": "Last run aborted",
+  "@downloadFileActions14": {
+    "description": "界面文案 · download_file_actions"
+  },
+  "downloadFileActions15": "Paused",
+  "@downloadFileActions15": {
+    "description": "界面文案 · download_file_actions"
+  },
+  "downloadFileActions16": "Completed",
+  "@downloadFileActions16": {
+    "description": "界面文案 · download_file_actions"
+  },
+  "downloadFileActions17": "Failed",
+  "@downloadFileActions17": {
+    "description": "界面文案 · download_file_actions"
+  },
+  "downloadFileActions18": "Canceled",
+  "@downloadFileActions18": {
+    "description": "界面文案 · download_file_actions"
+  },
+  "downloadFileActions19": "Opened {value1}",
+  "@downloadFileActions19": {
+    "description": "界面文案 · download_file_actions",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadFileActions20": "It's not an identifiable script.{value1}",
+  "@downloadFileActions20": {
+    "description": "界面文案 · download_file_actions",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadFileActions21": "Delete Downloaded Files?",
+  "@downloadFileActions21": {
+    "description": "界面文案 · download_file_actions"
+  },
+  "downloadFileActions22": "Deletes '{value1} from the application download directory, without prejudice to local translation items.",
+  "@downloadFileActions22": {
+    "description": "界面文案 · download_file_actions",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadFileActions23": "Delete",
+  "@downloadFileActions23": {
+    "description": "界面文案 · download_file_actions"
+  },
+  "downloadFileActions24": "Deleted {value1}",
+  "@downloadFileActions24": {
+    "description": "界面文案 · download_file_actions",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadFileActions25": "Failed to delete file: {value1}",
+  "@downloadFileActions25": {
+    "description": "界面文案 · download_file_actions",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadFileActions26": "{value1} Failed: {value2}",
+  "@downloadFileActions26": {
+    "description": "界面文案 · download_file_actions",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadFileActions27": "Share File",
+  "@downloadFileActions27": {
+    "description": "界面文案 · download_file_actions"
+  },
+  "downloadFileActions28": "Open Folder",
+  "@downloadFileActions28": {
+    "description": "界面文案 · download_file_actions"
+  },
+  "downloadFileActions29": "Open as a script",
+  "@downloadFileActions29": {
+    "description": "界面文案 · download_file_actions"
+  },
+  "downloadFileActions30": "Delete Download File",
+  "@downloadFileActions30": {
+    "description": "界面文案 · download_file_actions"
+  },
+  "downloadLists1": "No download tasks",
+  "@downloadLists1": {
+    "description": "界面文案 · download_lists"
+  },
+  "downloadLists2": "Select the chapter to download in the story catalogue",
+  "@downloadLists2": {
+    "description": "界面文案 · download_lists"
+  },
+  "downloadLists3": "Download Tasks",
+  "@downloadLists3": {
+    "description": "界面文案 · download_lists"
+  },
+  "downloadLists4": "Cleanup completed",
+  "@downloadLists4": {
+    "description": "界面文案 · download_lists"
+  },
+  "downloadLists5": "Download all pending tasks",
+  "@downloadLists5": {
+    "description": "界面文案 · download_lists"
+  },
+  "downloadLists6": "Keep downloading.",
+  "@downloadLists6": {
+    "description": "界面文案 · download_lists"
+  },
+  "downloadLists7": "Remove Task Record",
+  "@downloadLists7": {
+    "description": "界面文案 · download_lists"
+  },
+  "downloadLists8": "Downloaded files not available",
+  "@downloadLists8": {
+    "description": "界面文案 · download_lists"
+  },
+  "downloadLists9": "Filter by Category",
+  "@downloadLists9": {
+    "description": "界面文案 · download_lists"
+  },
+  "downloadLists10": "All categories",
+  "@downloadLists10": {
+    "description": "界面文案 · download_lists"
+  },
+  "downloadLists11": "{value1} Documents",
+  "@downloadLists11": {
+    "description": "界面文案 · download_lists",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadLists12": "File Operations",
+  "@downloadLists12": {
+    "description": "界面文案 · download_lists"
+  },
+  "downloadPage1": "Stories",
+  "@downloadPage1": {
+    "description": "界面文案 · download_page"
+  },
+  "downloadPage2": "Story Catalogue",
+  "@downloadPage2": {
+    "description": "界面文案 · download_page"
+  },
+  "downloadPage3": "Tasks",
+  "@downloadPage3": {
+    "description": "界面文案 · download_page"
+  },
+  "downloadPage4": "Files",
+  "@downloadPage4": {
+    "description": "界面文案 · download_page"
+  },
+  "downloadPage5": "Downloaded files",
+  "@downloadPage5": {
+    "description": "界面文案 · download_page"
+  },
+  "downloadPage6": "Cannot save file settings for the same name",
+  "@downloadPage6": {
+    "description": "界面文案 · download_page"
+  },
+  "downloadPage7": "Document with the same name: {value1}",
+  "@downloadPage7": {
+    "description": "界面文案 · download_page",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadPage8": "Skip",
+  "@downloadPage8": {
+    "description": "界面文案 · download_page"
+  },
+  "downloadPage9": "Replace",
+  "@downloadPage9": {
+    "description": "界面文案 · download_page"
+  },
+  "downloadPage10": "File with the same name: Skip",
+  "@downloadPage10": {
+    "description": "界面文案 · download_page"
+  },
+  "downloadPage11": "Document with the same name: Replace",
+  "@downloadPage11": {
+    "description": "界面文案 · download_page"
+  },
+  "downloadPage12": "Refresh Directory",
+  "@downloadPage12": {
+    "description": "界面文案 · download_page"
+  },
+  "downloadPage13": "Pause Download",
+  "@downloadPage13": {
+    "description": "界面文案 · download_page"
+  },
+  "downloadPage14": "Processing Chapters...",
+  "@downloadPage14": {
+    "description": "界面文案 · download_page"
+  },
+  "downloadPage15": "Check out the chapter.",
+  "@downloadPage15": {
+    "description": "界面文案 · download_page"
+  },
+  "downloadPage16": "Download and Open Chapters",
+  "@downloadPage16": {
+    "description": "界面文案 · download_page"
+  },
+  "downloadPage17": "Download selected chapter {value1}",
+  "@downloadPage17": {
+    "description": "界面文案 · download_page",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "editorCardPager1": "Previous Card",
+  "@editorCardPager1": {
+    "description": "界面文案 · editor_card_pager"
+  },
+  "editorCardPager2": "Next card",
+  "@editorCardPager2": {
+    "description": "界面文案 · editor_card_pager"
+  },
+  "editorCardProgress1": "Untranslated",
+  "@editorCardProgress1": {
+    "description": "界面文案 · editor_card_progress"
+  },
+  "editorCardProgress2": "translated",
+  "@editorCardProgress2": {
+    "description": "界面文案 · editor_card_progress"
+  },
+  "editorCardProgress3": "There are normative issues",
+  "@editorCardProgress3": {
+    "description": "界面文案 · editor_card_progress"
+  },
+  "editorCardProgress4": "Entry progress",
+  "@editorCardProgress4": {
+    "description": "界面文案 · editor_card_progress"
+  },
+  "editorCardProgress5": "Article {value1}, total {value2}, {value3}",
+  "@editorCardProgress5": {
+    "description": "界面文案 · editor_card_progress",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      },
+      "value3": {
+        "type": "String"
+      }
+    }
+  },
+  "editorCardProgress6": "Entry {value1}",
+  "@editorCardProgress6": {
+    "description": "界面文案 · editor_card_progress",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "editorDrop1": "Loading files, please try again later",
+  "@editorDrop1": {
+    "description": "界面文案 · editor_drop"
+  },
+  "editorDrop2": "Please drag the script and then load the translation files.",
+  "@editorDrop2": {
+    "description": "界面文案 · editor_drop"
+  },
+  "editorDrop3": "File is not readable or is not UTF-8 text",
+  "@editorDrop3": {
+    "description": "界面文案 · editor_drop"
+  },
+  "editorDrop4": "Untie it for the script.",
+  "@editorDrop4": {
+    "description": "界面文案 · editor_drop"
+  },
+  "editorDrop5": "Load proofreading references",
+  "@editorDrop5": {
+    "description": "界面文案 · editor_drop"
+  },
+  "editorDrop6": "Load the current translation",
+  "@editorDrop6": {
+    "description": "界面文案 · editor_drop"
+  },
+  "editorFiles1": "File does not contain script events",
+  "@editorFiles1": {
+    "description": "界面文案 · editor_files"
+  },
+  "editorFiles2": "Loaded {value1} script events",
+  "@editorFiles2": {
+    "description": "界面文案 · editor_files",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "editorFiles3": "Reading script failed: {value1}",
+  "@editorFiles3": {
+    "description": "界面文案 · editor_files",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "editorFiles4": "Please load the script, JSON.",
+  "@editorFiles4": {
+    "description": "界面文案 · editor_files"
+  },
+  "editorFiles5": "No translation entries to load",
+  "@editorFiles5": {
+    "description": "界面文案 · editor_files"
+  },
+  "editorFiles6": "Translation entry does not match script (original {value1} line, file {value2} line, type inconsistent {value3} line)",
+  "@editorFiles6": {
+    "description": "界面文案 · editor_files",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      },
+      "value3": {
+        "type": "String"
+      }
+    }
+  },
+  "editorFiles7": "Could not read the translation file: {value1}",
+  "@editorFiles7": {
+    "description": "界面文案 · editor_files",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "editorFiles8": "Current proofread references, reference role names and redundant lines will be replaced by new files.",
+  "@editorFiles8": {
+    "description": "界面文案 · editor_files"
+  },
+  "editorFiles9": "Current translations, role translations and redundant lines will be replaced by new documents.",
+  "@editorFiles9": {
+    "description": "界面文案 · editor_files"
+  },
+  "editorFiles10": "TXT v2 (recommended)",
+  "@editorFiles10": {
+    "description": "界面文案 · editor_files"
+  },
+  "editorFiles11": "Old TXT (reserved \\N)",
+  "@editorFiles11": {
+    "description": "界面文案 · editor_files"
+  },
+  "editorFiles12": "Old TXT (do not save \\N)",
+  "@editorFiles12": {
+    "description": "界面文案 · editor_files"
+  },
+  "editorFiles13": "Share translation",
+  "@editorFiles13": {
+    "description": "界面文案 · editor_files"
+  },
+  "editorFiles14": "Export Translation",
+  "@editorFiles14": {
+    "description": "界面文案 · editor_files"
+  },
+  "editorFiles15": "Untranslated Back {value1}  Article. Intentional leave of absence {value2}  Article",
+  "@editorFiles15": {
+    "description": "界面文案 · editor_files",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "editorFiles16": "There's a hint. {value1}  Article{value2}",
+  "@editorFiles16": {
+    "description": "界面文案 · editor_files",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "editorFiles17": " · {value1} extra entries",
+  "@editorFiles17": {
+    "description": "界面文案 · editor_files",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "editorFiles18": "The old TXT will return the text that was deliberately left empty.",
+  "@editorFiles18": {
+    "description": "界面文案 · editor_files"
+  },
+  "editorFiles19": "Translation",
+  "@editorFiles19": {
+    "description": "界面文案 · editor_files"
+  },
+  "editorFiles20": "Review",
+  "@editorFiles20": {
+    "description": "界面文案 · editor_files"
+  },
+  "editorFiles21": "Final review",
+  "@editorFiles21": {
+    "description": "界面文案 · editor_files"
+  },
+  "editorFiles22": "No Label",
+  "@editorFiles22": {
+    "description": "界面文案 · editor_files"
+  },
+  "editorFiles23": "Export Title",
+  "@editorFiles23": {
+    "description": "界面文案 · editor_files"
+  },
+  "editorFiles24": "Continue sharing",
+  "@editorFiles24": {
+    "description": "界面文案 · editor_files"
+  },
+  "editorFiles25": "Continue Export",
+  "@editorFiles25": {
+    "description": "界面文案 · editor_files"
+  },
+  "editorFiles26": "Opened System Sharing Panel",
+  "@editorFiles26": {
+    "description": "界面文案 · editor_files"
+  },
+  "editorFiles27": "Exported translation TXT",
+  "@editorFiles27": {
+    "description": "界面文案 · editor_files"
+  },
+  "editorFiles28": "Share",
+  "@editorFiles28": {
+    "description": "界面文案 · editor_files"
+  },
+  "editorFiles29": "Export",
+  "@editorFiles29": {
+    "description": "界面文案 · editor_files"
+  },
+  "editorFiles30": "Sekai Text proofreading report",
+  "@editorFiles30": {
+    "description": "界面文案 · editor_files"
+  },
+  "editorFiles31": "Script: {value1}",
+  "@editorFiles31": {
+    "description": "界面文案 · editor_files",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "editorFiles32": "Problem row: {value1}",
+  "@editorFiles32": {
+    "description": "界面文案 · editor_files",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "editorFiles33": "Extra reference files: {value1} Rows",
+  "@editorFiles33": {
+    "description": "界面文案 · editor_files",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "editorFiles34": "Current translation multiple: {value1} Row",
+  "@editorFiles34": {
+    "description": "界面文案 · editor_files",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "editorFiles35": "Line {value1}... {value2}",
+  "@editorFiles35": {
+    "description": "界面文案 · editor_files",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "editorFiles36": "Original language: {value1}",
+  "@editorFiles36": {
+    "description": "界面文案 · editor_files",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "editorFiles37": "Translation: {value1}",
+  "@editorFiles37": {
+    "description": "界面文案 · editor_files",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "editorFiles38": "References: {value1}",
+  "@editorFiles38": {
+    "description": "界面文案 · editor_files",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "editorFiles39": "Question: {value1}",
+  "@editorFiles39": {
+    "description": "界面文案 · editor_files",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "editorFiles40": "Inconsistent roles/orders",
+  "@editorFiles40": {
+    "description": "界面文案 · editor_files"
+  },
+  "editorFiles41": "Different from reference translation",
+  "@editorFiles41": {
+    "description": "界面文案 · editor_files"
+  },
+  "editorFiles42": "Checking files for redundant lines:",
+  "@editorFiles42": {
+    "description": "界面文案 · editor_files"
+  },
+  "editorFiles43": "Current translation is redundant line:",
+  "@editorFiles43": {
+    "description": "界面文案 · editor_files"
+  },
+  "editorFiles44": "Exporting proof-reading reports",
+  "@editorFiles44": {
+    "description": "界面文案 · editor_files"
+  },
+  "editorFiles45": "Exported Proofreading Problem Report",
+  "@editorFiles45": {
+    "description": "界面文案 · editor_files"
+  },
+  "editorNavigation1": "Items without hints",
+  "@editorNavigation1": {
+    "description": "界面文案 · editor_navigation"
+  },
+  "editorNavigation2": "No untranslated entries",
+  "@editorNavigation2": {
+    "description": "界面文案 · editor_navigation"
+  },
+  "editorNavigation3": "No entries to be confirmed",
+  "@editorNavigation3": {
+    "description": "界面文案 · editor_navigation"
+  },
+  "editorNavigation4": "All entries shown, position to Article {value1}",
+  "@editorNavigation4": {
+    "description": "界面文案 · editor_navigation",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "editorPage1": "Saving Item...",
+  "@editorPage1": {
+    "description": "界面文案 · editor_page"
+  },
+  "editorPage2": "Saved to Item",
+  "@editorPage2": {
+    "description": "界面文案 · editor_page"
+  },
+  "editorPage3": "Failed to save the project, click to try again",
+  "@editorPage3": {
+    "description": "界面文案 · editor_page"
+  },
+  "editorPage4": "Unable to edit previous step",
+  "@editorPage4": {
+    "description": "界面文案 · editor_page"
+  },
+  "editorPage5": "Re-edited Previous",
+  "@editorPage5": {
+    "description": "界面文案 · editor_page"
+  },
+  "editorPage6": "Translation Editor",
+  "@editorPage6": {
+    "description": "界面文案 · editor_page"
+  },
+  "editorPage7": "{value1} / {value2} Question {value3}",
+  "@editorPage7": {
+    "description": "界面文案 · editor_page",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      },
+      "value3": {
+        "type": "String"
+      }
+    }
+  },
+  "editorPage8": "Undo",
+  "@editorPage8": {
+    "description": "界面文案 · editor_page"
+  },
+  "editorPage9": "Redo",
+  "@editorPage9": {
+    "description": "界面文案 · editor_page"
+  },
+  "editorPage10": "Save",
+  "@editorPage10": {
+    "description": "界面文案 · editor_page"
+  },
+  "editorPage11": "Edit Tool",
+  "@editorPage11": {
+    "description": "界面文案 · editor_page"
+  },
+  "editorPage12": "Import",
+  "@editorPage12": {
+    "description": "界面文案 · editor_page"
+  },
+  "editorPage13": "Jump to Next",
+  "@editorPage13": {
+    "description": "界面文案 · editor_page"
+  },
+  "editorPage14": "Next Untranslated",
+  "@editorPage14": {
+    "description": "界面文案 · editor_page"
+  },
+  "editorPage15": "Next hint.",
+  "@editorPage15": {
+    "description": "界面文案 · editor_page"
+  },
+  "editorPage16": "Search",
+  "@editorPage16": {
+    "description": "界面文案 · editor_page"
+  },
+  "editorPage17": "Search for roles or text",
+  "@editorPage17": {
+    "description": "界面文案 · editor_page"
+  },
+  "editorPage18": "You can also enter an entry number",
+  "@editorPage18": {
+    "description": "界面文案 · editor_page"
+  },
+  "editorPage19": "Clear Search Key",
+  "@editorPage19": {
+    "description": "界面文案 · editor_page"
+  },
+  "editorPage20": "Filter & Working Mode",
+  "@editorPage20": {
+    "description": "界面文案 · editor_page"
+  },
+  "editorPage21": "Switch to List Mode",
+  "@editorPage21": {
+    "description": "界面文案 · editor_page"
+  },
+  "editorPage22": "Switch to Card Mode",
+  "@editorPage22": {
+    "description": "界面文案 · editor_page"
+  },
+  "editorPage23": "Card Mode",
+  "@editorPage23": {
+    "description": "界面文案 · editor_page"
+  },
+  "editorPage24": "List Mode",
+  "@editorPage24": {
+    "description": "界面文案 · editor_page"
+  },
+  "editorPage25": "No line matching",
+  "@editorPage25": {
+    "description": "界面文案 · editor_page"
+  },
+  "editorPage26": "Drag into scripts JSON or ASSET to start",
+  "@editorPage26": {
+    "description": "界面文案 · editor_page"
+  },
+  "editorPage27": "Import a script, JSON, start work.",
+  "@editorPage27": {
+    "description": "界面文案 · editor_page"
+  },
+  "editorPage28": "Import scripts",
+  "@editorPage28": {
+    "description": "界面文案 · editor_page"
+  },
+  "editorReview1": "Batch replacement translation",
+  "@editorReview1": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview2": "Search for",
+  "@editorReview2": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview3": "Replace with",
+  "@editorReview3": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview4": "Search for content cannot be empty",
+  "@editorReview4": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview5": "No matching translation found",
+  "@editorReview5": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview6": "Replaced {value1} Translation",
+  "@editorReview6": {
+    "description": "界面文案 · editor_review",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "editorReview7": "Empty all translations?",
+  "@editorReview7": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview8": "This operation emptys the entire translation of the current project, but can be restored using the undo.",
+  "@editorReview8": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview9": "Clear",
+  "@editorReview9": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview10": "No translation currently available",
+  "@editorReview10": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview11": "Cleared {value1} line translation",
+  "@editorReview11": {
+    "description": "界面文案 · editor_review",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "editorReview12": "Clear proofread reference?",
+  "@editorReview12": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview13": "Reference translations, reference role names and redundant reference lines are removed; the current translation will not change.",
+  "@editorReview13": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview14": "Clear",
+  "@editorReview14": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview15": "No proofreading currently available",
+  "@editorReview15": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview16": "Cleared {value1} proofread reference",
+  "@editorReview16": {
+    "description": "界面文案 · editor_review",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "editorReview17": "Fill the translation in the original language?",
+  "@editorReview17": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview18": "You can overwrite the current translation and role translation, and then fill the contents with the undoback.",
+  "@editorReview18": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview19": "Fill",
+  "@editorReview19": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview20": "Original filled",
+  "@editorReview20": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview21": "Filled in original {value1} rows",
+  "@editorReview21": {
+    "description": "界面文案 · editor_review",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "editorReview22": "There are no white points to be regulated",
+  "@editorReview22": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview23": "Regulated {value1} Line Pair",
+  "@editorReview23": {
+    "description": "界面文案 · editor_review",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "editorReview24": "Translator Extra Entry",
+  "@editorReview24": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview25": "Proofreading file multiple entries",
+  "@editorReview25": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview26": "Check Results (row {value1})",
+  "@editorReview26": {
+    "description": "界面文案 · editor_review",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "editorReview27": "There's no problem.",
+  "@editorReview27": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview28": "Additional dialogue after line {value1}",
+  "@editorReview28": {
+    "description": "界面文案 · editor_review",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "editorReview29": "Delete Event?",
+  "@editorReview29": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview30": "Line {value1} “{value2}” and its current translation will be deleted.",
+  "@editorReview30": {
+    "description": "界面文案 · editor_review",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "editorReview31": "Event deleted",
+  "@editorReview31": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview32": "Only merge adjacent events with identical roles",
+  "@editorReview32": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview33": "Merged Current Event with Next Event",
+  "@editorReview33": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview34": "It's already the first line.",
+  "@editorReview34": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview35": "It's already the last line.",
+  "@editorReview35": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview36": "Moved up current event",
+  "@editorReview36": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview37": "Moved down current event",
+  "@editorReview37": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview38": "The selected event cannot continue up",
+  "@editorReview38": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview39": "The selected event cannot continue down",
+  "@editorReview39": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview40": "Moved the selected event up in batch",
+  "@editorReview40": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview41": "Moved selected event down in batch",
+  "@editorReview41": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview42": "Batch Reorder (selected {value1} rows)",
+  "@editorReview42": {
+    "description": "界面文案 · editor_review",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "editorReview43": "Move Selected Up",
+  "@editorReview43": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview44": "Move Selected Down",
+  "@editorReview44": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview45": "Completed",
+  "@editorReview45": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview46": "Role Statistics",
+  "@editorReview46": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview47": "No role dialogue for now",
+  "@editorReview47": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview48": "{value1} / {value2} Line translated {value3} Word",
+  "@editorReview48": {
+    "description": "界面文案 · editor_review",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      },
+      "value3": {
+        "type": "String"
+      }
+    }
+  },
+  "editorRules1": "Translation check and replacement rules",
+  "@editorRules1": {
+    "description": "界面文案 · editor_rules"
+  },
+  "editorRules2": "Internal Punctuation and Word Check",
+  "@editorRules2": {
+    "description": "界面文案 · editor_rules"
+  },
+  "editorRules3": "Internal Code Replace",
+  "@editorRules3": {
+    "description": "界面文案 · editor_rules"
+  },
+  "editorRules4": "{value1} · {value2}",
+  "@editorRules4": {
+    "description": "界面文案 · editor_rules",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "editorRules5": "Inspection",
+  "@editorRules5": {
+    "description": "界面文案 · editor_rules"
+  },
+  "editorRules6": "Remove Rule",
+  "@editorRules6": {
+    "description": "界面文案 · editor_rules"
+  },
+  "editorRules7": "Add Rules",
+  "@editorRules7": {
+    "description": "界面文案 · editor_rules"
+  },
+  "editorRules8": "Add Translation Rules",
+  "@editorRules8": {
+    "description": "界面文案 · editor_rules"
+  },
+  "editorRules9": "Edit Translation Rules",
+  "@editorRules9": {
+    "description": "界面文案 · editor_rules"
+  },
+  "editorRules10": "Rule Type",
+  "@editorRules10": {
+    "description": "界面文案 · editor_rules"
+  },
+  "editorRules11": "Hints on Matching",
+  "@editorRules11": {
+    "description": "界面文案 · editor_rules"
+  },
+  "editorRules12": "Replace when matching",
+  "@editorRules12": {
+    "description": "界面文案 · editor_rules"
+  },
+  "editorRules13": "Regular Expression",
+  "@editorRules13": {
+    "description": "界面文案 · editor_rules"
+  },
+  "editorRules14": "Hint text",
+  "@editorRules14": {
+    "description": "界面文案 · editor_rules"
+  },
+  "editorRules15": "Replace Text",
+  "@editorRules15": {
+    "description": "界面文案 · editor_rules"
+  },
+  "editorRules16": "Available $1 Reference Capture Group",
+  "@editorRules16": {
+    "description": "界面文案 · editor_rules"
+  },
+  "editorRules17": "Match the entire translation",
+  "@editorRules17": {
+    "description": "界面文案 · editor_rules"
+  },
+  "editorRules18": "Check regular expressions and required content",
+  "@editorRules18": {
+    "description": "界面文案 · editor_rules"
+  },
+  "editorRules19": "Save rules",
+  "@editorRules19": {
+    "description": "界面文案 · editor_rules"
+  },
+  "editorTools1": "Only untranslated.",
+  "@editorTools1": {
+    "description": "界面文案 · editor_tools"
+  },
+  "editorTools2": "It's just a question.",
+  "@editorTools2": {
+    "description": "界面文案 · editor_tools"
+  },
+  "editorTools3": "It's just the difference.",
+  "@editorTools3": {
+    "description": "界面文案 · editor_tools"
+  },
+  "editorTools4": "It's just the scene.",
+  "@editorTools4": {
+    "description": "界面文案 · editor_tools"
+  },
+  "editorTools5": "It's like a flashback.",
+  "@editorTools5": {
+    "description": "界面文案 · editor_tools"
+  },
+  "editorTools6": "Reset",
+  "@editorTools6": {
+    "description": "界面文案 · editor_tools"
+  },
+  "editorTools7": "Open other scripts",
+  "@editorTools7": {
+    "description": "界面文案 · editor_tools"
+  },
+  "editorTools8": "Import Translation",
+  "@editorTools8": {
+    "description": "界面文案 · editor_tools"
+  },
+  "editorTools9": "Import reference translation",
+  "@editorTools9": {
+    "description": "界面文案 · editor_tools"
+  },
+  "editorTools10": "Numbers and Entry",
+  "@editorTools10": {
+    "description": "界面文案 · editor_tools"
+  },
+  "editorTools11": "Edit Field Fonts",
+  "@editorTools11": {
+    "description": "界面文案 · editor_tools"
+  },
+  "editorTools12": "Text Break Mark",
+  "@editorTools12": {
+    "description": "界面文案 · editor_tools"
+  },
+  "editorTools13": "Display and comparison",
+  "@editorTools13": {
+    "description": "界面文案 · editor_tools"
+  },
+  "editorTools14": "Sync same scene translation",
+  "@editorTools14": {
+    "description": "界面文案 · editor_tools"
+  },
+  "editorTools15": "Sync the same speaker 's translation name",
+  "@editorTools15": {
+    "description": "界面文案 · editor_tools"
+  },
+  "editorTools16": "Automatically regulate points and words",
+  "@editorTools16": {
+    "description": "界面文案 · editor_tools"
+  },
+  "editorTools17": "Show reference translation",
+  "@editorTools17": {
+    "description": "界面文案 · editor_tools"
+  },
+  "editorTools18": "Highlight reference differences",
+  "@editorTools18": {
+    "description": "界面文案 · editor_tools"
+  },
+  "editorTools19": "Show translation on loading",
+  "@editorTools19": {
+    "description": "界面文案 · editor_tools"
+  },
+  "editorTools20": "Modified after Highlight Load",
+  "@editorTools20": {
+    "description": "界面文案 · editor_tools"
+  },
+  "editorTools21": "Save and Export",
+  "@editorTools21": {
+    "description": "界面文案 · editor_tools"
+  },
+  "editorTools22": "Save to project",
+  "@editorTools22": {
+    "description": "界面文案 · editor_tools"
+  },
+  "editorTools23": "Export Problem Report",
+  "@editorTools23": {
+    "description": "界面文案 · editor_tools"
+  },
+  "editorTools24": "Inspection issues",
+  "@editorTools24": {
+    "description": "界面文案 · editor_tools"
+  },
+  "editorTools25": "Check and replace rules",
+  "@editorTools25": {
+    "description": "界面文案 · editor_tools"
+  },
+  "editorTools26": "Fill Original",
+  "@editorTools26": {
+    "description": "界面文案 · editor_tools"
+  },
+  "editorTools27": "Normalize Punctuations",
+  "@editorTools27": {
+    "description": "界面文案 · editor_tools"
+  },
+  "editorTools28": "Batch Reordering",
+  "@editorTools28": {
+    "description": "界面文案 · editor_tools"
+  },
+  "editorTools29": "Clear proof references",
+  "@editorTools29": {
+    "description": "界面文案 · editor_tools"
+  },
+  "editorTools30": "Empty translation",
+  "@editorTools30": {
+    "description": "界面文案 · editor_tools"
+  },
+  "homePage1": "All projects",
+  "@homePage1": {
+    "description": "界面文案 · home_page"
+  },
+  "homePage2": "Not started",
+  "@homePage2": {
+    "description": "界面文案 · home_page"
+  },
+  "homePage3": "In translation.",
+  "@homePage3": {
+    "description": "界面文案 · home_page"
+  },
+  "homePage4": "Text processed",
+  "@homePage4": {
+    "description": "界面文案 · home_page"
+  },
+  "homePage5": "Recent Updates",
+  "@homePage5": {
+    "description": "界面文案 · home_page"
+  },
+  "homePage6": "First Update",
+  "@homePage6": {
+    "description": "界面文案 · home_page"
+  },
+  "homePage7": "Filename Upgrade",
+  "@homePage7": {
+    "description": "界面文案 · home_page"
+  },
+  "homePage8": "Filename Descending",
+  "@homePage8": {
+    "description": "界面文案 · home_page"
+  },
+  "homePage9": "Delete the item?",
+  "@homePage9": {
+    "description": "界面文案 · home_page"
+  },
+  "homePage10": "Delete{value1}. Download the cache will not be deleted.",
+  "@homePage10": {
+    "description": "界面文案 · home_page",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "homePage11": "Failed to delete item: {value1}",
+  "@homePage11": {
+    "description": "界面文案 · home_page",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "homePage12": "Project management",
+  "@homePage12": {
+    "description": "界面文案 · home_page"
+  },
+  "homePage13": "Import Item Snapshot",
+  "@homePage13": {
+    "description": "界面文案 · home_page"
+  },
+  "homePage14": "Search filename",
+  "@homePage14": {
+    "description": "界面文案 · home_page"
+  },
+  "homePage15": "Filter projects",
+  "@homePage15": {
+    "description": "界面文案 · home_page"
+  },
+  "homePage16": "Sort projects",
+  "@homePage16": {
+    "description": "界面文案 · home_page"
+  },
+  "homePage17": "Could not read local item",
+  "@homePage17": {
+    "description": "界面文案 · home_page"
+  },
+  "homePage18": "Try again",
+  "@homePage18": {
+    "description": "界面文案 · home_page"
+  },
+  "homePage19": "No eligible projects",
+  "@homePage19": {
+    "description": "界面文案 · home_page"
+  },
+  "homePage20": "Show {value1}/ {value2} items",
+  "@homePage20": {
+    "description": "界面文案 · home_page",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "homePage21": "Clear Search & Filter",
+  "@homePage21": {
+    "description": "界面文案 · home_page"
+  },
+  "homePage22": "Translation · Processed {value1} / {value2}",
+  "@homePage22": {
+    "description": "界面文案 · home_page",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "homePage23": "Pronouncer: {value1}",
+  "@homePage23": {
+    "description": "界面文案 · home_page",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "homePage24": "No reference translation imported",
+  "@homePage24": {
+    "description": "界面文案 · home_page"
+  },
+  "homePage25": "No match entry",
+  "@homePage25": {
+    "description": "界面文案 · home_page"
+  },
+  "homePage26": "Pronouncer. {value1}/ {value2}",
+  "@homePage26": {
+    "description": "界面文案 · home_page",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "homePage27": "Reference translation has {value1} extra entries",
+  "@homePage27": {
+    "description": "界面文案 · home_page",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "homePage28": "Project Operations",
+  "@homePage28": {
+    "description": "界面文案 · home_page"
+  },
+  "homePage29": "Share project snapshots",
+  "@homePage29": {
+    "description": "界面文案 · home_page"
+  },
+  "homePage30": "Delete Item",
+  "@homePage30": {
+    "description": "界面文案 · home_page"
+  },
+  "homePage31": "Jump to confirmation Article {value1}",
+  "@homePage31": {
+    "description": "界面文案 · home_page",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "homePage32": "Saved projects are unavailable",
+  "@homePage32": {
+    "description": "界面文案 · home_page"
+  },
+  "homePage33": "Opens local scripts, or downloads chapters from the Story Catalog.",
+  "@homePage33": {
+    "description": "界面文案 · home_page"
+  },
+  "homePage34": "Translator {value1} / {value2}",
+  "@homePage34": {
+    "description": "界面文案 · home_page",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "homePage35": "Open the script.",
+  "@homePage35": {
+    "description": "界面文案 · home_page"
+  },
+  "homePage36": "Continue editing",
+  "@homePage36": {
+    "description": "界面文案 · home_page"
+  },
+  "homePage37": "Download scripts",
+  "@homePage37": {
+    "description": "界面文案 · home_page"
+  },
+  "settingsPage1": "Clean up the download cache?",
+  "@settingsPage1": {
+    "description": "界面文案 · settings_page"
+  },
+  "settingsPage2": "Downloaded scripts and the story catalog cache will be deleted. The current project will be kept.",
+  "@settingsPage2": {
+    "description": "界面文案 · settings_page"
+  },
+  "settingsPage3": "Cleaning",
+  "@settingsPage3": {
+    "description": "界面文案 · settings_page"
+  },
+  "settingsPage4": "Download and directory cache cleared",
+  "@settingsPage4": {
+    "description": "界面文案 · settings_page"
+  },
+  "settingsPage5": "Show",
+  "@settingsPage5": {
+    "description": "界面文案 · settings_page"
+  },
+  "settingsPage6": "Interface theme",
+  "@settingsPage6": {
+    "description": "界面文案 · settings_page"
+  },
+  "settingsPage7": "Follow the system",
+  "@settingsPage7": {
+    "description": "界面文案 · settings_page"
+  },
+  "settingsPage8": "Light",
+  "@settingsPage8": {
+    "description": "界面文案 · settings_page"
+  },
+  "settingsPage9": "Dark",
+  "@settingsPage9": {
+    "description": "界面文案 · settings_page"
+  },
+  "settingsPage10": "Text Size",
+  "@settingsPage10": {
+    "description": "界面文案 · settings_page"
+  },
+  "settingsPage11": "{value1}. Commensurate with system font size",
+  "@settingsPage11": {
+    "description": "界面文案 · settings_page",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsPage12": "Content & Storage",
+  "@settingsPage12": {
+    "description": "界面文案 · settings_page"
+  },
+  "settingsPage13": "Clear downloaded script",
+  "@settingsPage13": {
+    "description": "界面文案 · settings_page"
+  },
+  "settingsPage14": "Clean up the story catalogues and download tasks simultaneously.",
+  "@settingsPage14": {
+    "description": "界面文案 · settings_page"
+  },
+  "settingsPage15": "Current Follow System Settings",
+  "@settingsPage15": {
+    "description": "界面文案 · settings_page"
+  },
+  "settingsPage16": "Current Use Light Theme",
+  "@settingsPage16": {
+    "description": "界面文案 · settings_page"
+  },
+  "settingsPage17": "Current Use of Dark Theme",
+  "@settingsPage17": {
+    "description": "界面文案 · settings_page"
+  },
+  "settingsPage18": "Smaller",
+  "@settingsPage18": {
+    "description": "界面文案 · settings_page"
+  },
+  "settingsPage19": "Bigger.",
+  "@settingsPage19": {
+    "description": "界面文案 · settings_page"
+  },
+  "settingsPage20": "Super Large",
+  "@settingsPage20": {
+    "description": "界面文案 · settings_page"
+  },
+  "settingsPage21": "Standard",
+  "@settingsPage21": {
+    "description": "界面文案 · settings_page"
+  },
+  "dataSourceSetting1": "Story data source",
+  "@dataSourceSetting1": {
+    "description": "界面文案 · data_source_setting"
+  },
+  "dataSourceSetting2": "Discover, measure and switch sources by usability",
+  "@dataSourceSetting2": {
+    "description": "界面文案 · data_source_setting"
+  },
+  "mediaCacheSetting1": "Picture & Voice Cache",
+  "@mediaCacheSetting1": {
+    "description": "界面文案 · media_cache_setting"
+  },
+  "mediaCacheSetting2": "Press Recent Use Automatic Cleanup",
+  "@mediaCacheSetting2": {
+    "description": "界面文案 · media_cache_setting"
+  },
+  "mediaCacheSetting3": "The sound is downloaded for 30 days, and priority is given to clearing the longest unused resources when the capacity limit is reached. The files that are being tested are kept until they are stopped.",
+  "@mediaCacheSetting3": {
+    "description": "界面文案 · media_cache_setting"
+  },
+  "mediaCacheSetting4": "Clear pictures and voice immediately",
+  "@mediaCacheSetting4": {
+    "description": "界面文案 · media_cache_setting"
+  },
+  "mediaCacheSetting5": "Could not manage the media cache: {value1}",
+  "@mediaCacheSetting5": {
+    "description": "界面文案 · media_cache_setting",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "mediaCacheSetting6": "Reading",
+  "@mediaCacheSetting6": {
+    "description": "界面文案 · media_cache_setting"
+  },
+  "storageRootSetting1": "Data root folder",
+  "@storageRootSetting1": {
+    "description": "界面文案 · storage_root_setting"
+  },
+  "storageRootSetting2": "Current Directory",
+  "@storageRootSetting2": {
+    "description": "界面文案 · storage_root_setting"
+  },
+  "storageRootSetting3": "Use next time",
+  "@storageRootSetting3": {
+    "description": "界面文案 · storage_root_setting"
+  },
+  "storageRootSetting4": "Switches after restarting. Each directory saves items, downloads, caches, settings, and logs independently. The original file does not move, and the original directory can continue. Please finish downloading in the background.",
+  "@storageRootSetting4": {
+    "description": "界面文案 · storage_root_setting"
+  },
+  "storageRootSetting5": "Select Folder",
+  "@storageRootSetting5": {
+    "description": "界面文案 · storage_root_setting"
+  },
+  "storageRootSetting6": "Select an empty written folder or a used root directory",
+  "@storageRootSetting6": {
+    "description": "界面文案 · storage_root_setting"
+  },
+  "storageRootSetting7": "Use application inner directory",
+  "@storageRootSetting7": {
+    "description": "界面文案 · storage_root_setting"
+  },
+  "storageRootSetting8": "Restore Default Directory",
+  "@storageRootSetting8": {
+    "description": "界面文案 · storage_root_setting"
+  },
+  "storageRootSetting9": "Select File Root Directory",
+  "@storageRootSetting9": {
+    "description": "界面文案 · storage_root_setting"
+  },
+  "storageRootSetting10": "Apply Inner Directory",
+  "@storageRootSetting10": {
+    "description": "界面文案 · storage_root_setting"
+  },
+  "storageRootSetting11": "Folder Name",
+  "@storageRootSetting11": {
+    "description": "界面文案 · storage_root_setting"
+  },
+  "storageRootSetting12": "Use",
+  "@storageRootSetting12": {
+    "description": "界面文案 · storage_root_setting"
+  },
+  "storageRootSetting13": "Directory settings saved, effective after restarting application",
+  "@storageRootSetting13": {
+    "description": "界面文案 · storage_root_setting"
+  },
+  "storageRootSetting14": "Could not change the folder: {value1}",
+  "@storageRootSetting14": {
+    "description": "界面文案 · storage_root_setting",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "storageRootSetting15": "Use after restarting {value1}",
+  "@storageRootSetting15": {
+    "description": "界面文案 · storage_root_setting",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "editorLineCard1": "Insert Special Characters",
+  "@editorLineCard1": {
+    "description": "界面文案 · editor_line_card"
+  },
+  "editorLineCard2": "Convert all brackets and quotation marks in the translation of this article",
+  "@editorLineCard2": {
+    "description": "界面文案 · editor_line_card"
+  },
+  "editorLineCard3": "Convert to {value1}",
+  "@editorLineCard3": {
+    "description": "界面文案 · editor_line_card",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "editorLineCard4": "Organisation",
+  "@editorLineCard4": {
+    "description": "界面文案 · editor_line_card"
+  },
+  "editorLineCard5": "Event {value1}",
+  "@editorLineCard5": {
+    "description": "界面文案 · editor_line_card",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "editorLineCard6": "Convert brackets and quotation marks",
+  "@editorLineCard6": {
+    "description": "界面文案 · editor_line_card"
+  },
+  "editorLineCard7": "View Context",
+  "@editorLineCard7": {
+    "description": "界面文案 · editor_line_card"
+  },
+  "editorLineCard8": "Move to Previous Event",
+  "@editorLineCard8": {
+    "description": "界面文案 · editor_line_card"
+  },
+  "editorLineCard9": "Move to Next Event",
+  "@editorLineCard9": {
+    "description": "界面文案 · editor_line_card"
+  },
+  "editorLineCard10": "Add dialogue below",
+  "@editorLineCard10": {
+    "description": "界面文案 · editor_line_card"
+  },
+  "editorLineCard11": "Merge with Next Event",
+  "@editorLineCard11": {
+    "description": "界面文案 · editor_line_card"
+  },
+  "editorLineCard12": "Delete this event",
+  "@editorLineCard12": {
+    "description": "界面文案 · editor_line_card"
+  },
+  "editorLineCard13": "Add Event",
+  "@editorLineCard13": {
+    "description": "界面文案 · editor_line_card"
+  },
+  "editorLineCard14": "Location banner",
+  "@editorLineCard14": {
+    "description": "界面文案 · editor_line_card"
+  },
+  "editorLineCard15": "Location corner sign",
+  "@editorLineCard15": {
+    "description": "界面文案 · editor_line_card"
+  },
+  "editorLineCard16": "Inconsistent order",
+  "@editorLineCard16": {
+    "description": "界面文案 · editor_line_card"
+  },
+  "editorLineCard17": "Difference with reference",
+  "@editorLineCard17": {
+    "description": "界面文案 · editor_line_card"
+  },
+  "editorLineCard18": "References to different role names",
+  "@editorLineCard18": {
+    "description": "界面文案 · editor_line_card"
+  },
+  "editorLineCard19": "End dialogue box",
+  "@editorLineCard19": {
+    "description": "界面文案 · editor_line_card"
+  },
+  "editorLineCard20": "Vibration",
+  "@editorLineCard20": {
+    "description": "界面文案 · editor_line_card"
+  },
+  "editorLineCard21": "Suspected flashback... {value1}",
+  "@editorLineCard21": {
+    "description": "界面文案 · editor_line_card",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "editorLineCard22": "Flashback Source",
+  "@editorLineCard22": {
+    "description": "界面文案 · editor_line_card"
+  },
+  "editorLineCard23": "Voice ID",
+  "@editorLineCard23": {
+    "description": "界面文案 · editor_line_card"
+  },
+  "editorLineCard24": "Original text",
+  "@editorLineCard24": {
+    "description": "界面文案 · editor_line_card"
+  },
+  "editorLineCard25": "Reference translation",
+  "@editorLineCard25": {
+    "description": "界面文案 · editor_line_card"
+  },
+  "editorLineCard26": "Use body",
+  "@editorLineCard26": {
+    "description": "界面文案 · editor_line_card"
+  },
+  "editorLineCard27": "Use translation",
+  "@editorLineCard27": {
+    "description": "界面文案 · editor_line_card"
+  },
+  "editorLineCard28": "Translation on loading",
+  "@editorLineCard28": {
+    "description": "界面文案 · editor_line_card"
+  },
+  "editorLineCard29": "Speaker's name.",
+  "@editorLineCard29": {
+    "description": "界面文案 · editor_line_card"
+  },
+  "editorLineCard30": "Scene translation",
+  "@editorLineCard30": {
+    "description": "界面文案 · editor_line_card"
+  },
+  "editorLineCard31": "Cannot add line break, maximum {value1} rows",
+  "@editorLineCard31": {
+    "description": "界面文案 · editor_line_card",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "editorLineCard32": "Maximum row weighted length {value1}. Number of characters {value2}",
+  "@editorLineCard32": {
+    "description": "界面文案 · editor_line_card",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "voicePreview1": "Cache",
+  "@voicePreview1": {
+    "description": "界面文案 · voice_preview"
+  },
+  "voicePreview2": "Wait Wi-Fi",
+  "@voicePreview2": {
+    "description": "界面文案 · voice_preview"
+  },
+  "voicePreview3": "Cache",
+  "@voicePreview3": {
+    "description": "界面文案 · voice_preview"
+  },
+  "voicePreview4": "Cache not completed",
+  "@voicePreview4": {
+    "description": "界面文案 · voice_preview"
+  },
+  "voicePreview5": "Story Voice Cache",
+  "@voicePreview5": {
+    "description": "界面文案 · voice_preview"
+  },
+  "voicePreview6": "Pause precache",
+  "@voicePreview6": {
+    "description": "界面文案 · voice_preview"
+  },
+  "voicePreview7": "Recheck and Cache",
+  "@voicePreview7": {
+    "description": "界面文案 · voice_preview"
+  },
+  "voicePreview8": "Auto Cache Only at Wi-Fi",
+  "@voicePreview8": {
+    "description": "界面文案 · voice_preview"
+  },
+  "voicePreview9": "Manual auditions can still use the current network",
+  "@voicePreview9": {
+    "description": "界面文案 · voice_preview"
+  },
+  "voicePreview10": "Could not save voice cache settings",
+  "@voicePreview10": {
+    "description": "界面文案 · voice_preview"
+  },
+  "voicePreview11": "Voice... {value1}",
+  "@voicePreview11": {
+    "description": "界面文案 · voice_preview",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "voicePreview12": "Cancel Loading Voice",
+  "@voicePreview12": {
+    "description": "界面文案 · voice_preview"
+  },
+  "voicePreview13": "Pause Voice",
+  "@voicePreview13": {
+    "description": "界面文案 · voice_preview"
+  },
+  "voicePreview14": "Continue your voice.",
+  "@voicePreview14": {
+    "description": "界面文案 · voice_preview"
+  },
+  "voicePreview15": "Retry Voice",
+  "@voicePreview15": {
+    "description": "界面文案 · voice_preview"
+  },
+  "voicePreview16": "Play Voice",
+  "@voicePreview16": {
+    "description": "界面文案 · voice_preview"
+  },
+  "voicePreview17": "Loading original sound",
+  "@voicePreview17": {
+    "description": "界面文案 · voice_preview"
+  },
+  "voicePreview18": "Play original sound",
+  "@voicePreview18": {
+    "description": "界面文案 · voice_preview"
+  },
+  "voicePreview19": "The original sound is paused.",
+  "@voicePreview19": {
+    "description": "界面文案 · voice_preview"
+  },
+  "voicePreview20": "Original Play Failed",
+  "@voicePreview20": {
+    "description": "界面文案 · voice_preview"
+  },
+  "voicePreview21": "Pause the sound.",
+  "@voicePreview21": {
+    "description": "界面文案 · voice_preview"
+  },
+  "voicePreview22": "Continue the sound.",
+  "@voicePreview22": {
+    "description": "界面文案 · voice_preview"
+  },
+  "voicePreview23": "View playback error",
+  "@voicePreview23": {
+    "description": "界面文案 · voice_preview"
+  },
+  "voicePreview24": "Play Failed",
+  "@voicePreview24": {
+    "description": "界面文案 · voice_preview"
+  },
+  "voicePreview25": "Turn off the player",
+  "@voicePreview25": {
+    "description": "界面文案 · voice_preview"
+  },
+  "voicePreview26": "Voiceplay progress",
+  "@voicePreview26": {
+    "description": "界面文案 · voice_preview"
+  },
+  "areaDialogueFilters1": "Locations",
+  "@areaDialogueFilters1": {
+    "description": "界面文案 · area_dialogue_filters"
+  },
+  "areaDialogueFilters2": "All locations",
+  "@areaDialogueFilters2": {
+    "description": "界面文案 · area_dialogue_filters"
+  },
+  "areaDialogueFilters3": "Filter Method",
+  "@areaDialogueFilters3": {
+    "description": "界面文案 · area_dialogue_filters"
+  },
+  "areaDialogueFilters4": "Filter Conditions",
+  "@areaDialogueFilters4": {
+    "description": "界面文案 · area_dialogue_filters"
+  },
+  "areaDialogueFilters5": "Numbering range",
+  "@areaDialogueFilters5": {
+    "description": "界面文案 · area_dialogue_filters"
+  },
+  "areaDialogueFilters6": "{value1} To {value2}",
+  "@areaDialogueFilters6": {
+    "description": "界面文案 · area_dialogue_filters",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "areaDialogueFilters7": "Unlimited",
+  "@areaDialogueFilters7": {
+    "description": "界面文案 · area_dialogue_filters"
+  },
+  "areaDialogueFilters8": "Numbering Type",
+  "@areaDialogueFilters8": {
+    "description": "界面文案 · area_dialogue_filters"
+  },
+  "areaDialogueFilters9": "Start Numbering",
+  "@areaDialogueFilters9": {
+    "description": "界面文案 · area_dialogue_filters"
+  },
+  "areaDialogueFilters10": "End Numbering",
+  "@areaDialogueFilters10": {
+    "description": "界面文案 · area_dialogue_filters"
+  },
+  "areaDialogueFilters11": "Clear Range",
+  "@areaDialogueFilters11": {
+    "description": "界面文案 · area_dialogue_filters"
+  },
+  "cardArtworkPreview1": "After training",
+  "@cardArtworkPreview1": {
+    "description": "界面文案 · card_artwork_preview"
+  },
+  "cardArtworkPreview2": "Before training",
+  "@cardArtworkPreview2": {
+    "description": "界面文案 · card_artwork_preview"
+  },
+  "cardArtworkPreview3": "Katou load failed. Try again.",
+  "@cardArtworkPreview3": {
+    "description": "界面文案 · card_artwork_preview"
+  },
+  "cardArtworkPreview4": "Save card artwork",
+  "@cardArtworkPreview4": {
+    "description": "界面文案 · card_artwork_preview"
+  },
+  "cardArtworkPreview5": "Saved",
+  "@cardArtworkPreview5": {
+    "description": "界面文案 · card_artwork_preview"
+  },
+  "cardArtworkPreview6": "Share card artwork",
+  "@cardArtworkPreview6": {
+    "description": "界面文案 · card_artwork_preview"
+  },
+  "catalogTabs1": "Main story",
+  "@catalogTabs1": {
+    "description": "界面文案 · catalog_tabs"
+  },
+  "catalogTabs2": "Events",
+  "@catalogTabs2": {
+    "description": "界面文案 · catalog_tabs"
+  },
+  "catalogTabs3": "Special",
+  "@catalogTabs3": {
+    "description": "界面文案 · catalog_tabs"
+  },
+  "catalogTabs4": "Maps",
+  "@catalogTabs4": {
+    "description": "界面文案 · catalog_tabs"
+  },
+  "catalogTabs5": "Voice",
+  "@catalogTabs5": {
+    "description": "界面文案 · catalog_tabs"
+  },
+  "chapterChecklist1": "Chapter {value1}",
+  "@chapterChecklist1": {
+    "description": "界面文案 · chapter_checklist",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "chapterChecklist2": "{value1}  {value2}/{value3}",
+  "@chapterChecklist2": {
+    "description": "界面文案 · chapter_checklist",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      },
+      "value3": {
+        "type": "String"
+      }
+    }
+  },
+  "chapterChecklist3": "Dialogue",
+  "@chapterChecklist3": {
+    "description": "界面文案 · chapter_checklist"
+  },
+  "chapterChecklist4": "Chapter",
+  "@chapterChecklist4": {
+    "description": "界面文案 · chapter_checklist"
+  },
+  "chapterChecklist5": "Switch to Year Raise",
+  "@chapterChecklist5": {
+    "description": "界面文案 · chapter_checklist"
+  },
+  "chapterChecklist6": "Switch to Year Decline",
+  "@chapterChecklist6": {
+    "description": "界面文案 · chapter_checklist"
+  },
+  "chapterChecklist7": "Unselect All",
+  "@chapterChecklist7": {
+    "description": "界面文案 · chapter_checklist"
+  },
+  "chapterChecklist8": "Select All",
+  "@chapterChecklist8": {
+    "description": "界面文案 · chapter_checklist"
+  },
+  "chapterChecklist9": "No chapter available",
+  "@chapterChecklist9": {
+    "description": "界面文案 · chapter_checklist"
+  },
+  "chapterChecklist10": "Dialogue information",
+  "@chapterChecklist10": {
+    "description": "界面文案 · chapter_checklist"
+  },
+  "chapterChecklist11": "Chapter Information",
+  "@chapterChecklist11": {
+    "description": "界面文案 · chapter_checklist"
+  },
+  "characterStoryFilters1": "Birthday",
+  "@characterStoryFilters1": {
+    "description": "界面文案 · character_story_filters"
+  },
+  "characterStoryFilters2": "{value1} Star",
+  "@characterStoryFilters2": {
+    "description": "界面文案 · character_story_filters",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "characterStoryPickerRow1": "The card.",
+  "@characterStoryPickerRow1": {
+    "description": "界面文案 · character_story_picker_row"
+  },
+  "specialStoryPickerRow1": "Start {value1}",
+  "@specialStoryPickerRow1": {
+    "description": "界面文案 · special_story_picker_row",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "storyCardTitle1": "End {value1}",
+  "@storyCardTitle1": {
+    "description": "界面文案 · story_card_title",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "storyCardTitle2": "Not provided",
+  "@storyCardTitle2": {
+    "description": "界面文案 · story_card_title"
+  },
+  "storyCardTitle3": "Activity serial number {value1}",
+  "@storyCardTitle3": {
+    "description": "界面文案 · story_card_title",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "storyCardTitle4": "{value1} Chapters",
+  "@storyCardTitle4": {
+    "description": "界面文案 · story_card_title",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  }
+}
