@@ -42,7 +42,11 @@ extension _DownloadLists on _DownloadPageState {
                   ),
             title: task.storyLabel.isEmpty
                 ? Text(task.title.isEmpty ? task.fileName : task.title)
-                : DownloadFileTitle(task.fileName, storyLabel: task.storyLabel),
+                : DownloadFileTitle(
+                    task.fileName,
+                    storyLabel: task.storyLabel,
+                    eventTitle: _eventTitles[task.displayName],
+                  ),
             subtitle: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -96,10 +100,15 @@ extension _DownloadLists on _DownloadPageState {
       const ListTile(leading: Icon(Icons.folder_open), title: Text('暂无已下载文件')),
     for (final file in _files)
       Card(
+        margin: const EdgeInsets.only(bottom: 8),
         child: ListTile(
+          minVerticalPadding: 12,
+          horizontalTitleGap: 4,
+          contentPadding: const EdgeInsetsDirectional.only(start: 14, end: 4),
           title: DownloadFileTitle(
             _legacyLabels[file.name] ?? file.name,
             storyLabel: file.storyLabel,
+            eventTitle: _eventTitles[_displayName(file)],
           ),
           trailing: IconButton(
             tooltip: '文件操作',

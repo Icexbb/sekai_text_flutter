@@ -63,6 +63,7 @@ class _DownloadPageState extends State<DownloadPage> {
   final _catalogSearchController = TextEditingController();
   List<DownloadedFile> _files = const [];
   Map<String, String> _legacyLabels = const {};
+  Map<String, String> _eventTitles = const {};
   List<DownloadTaskRecord> _tasks = const [];
   String? _message;
   bool _downloading = false;

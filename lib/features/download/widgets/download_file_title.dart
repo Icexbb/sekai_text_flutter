@@ -1,9 +1,16 @@
 import 'package:flutter/material.dart';
 
 class DownloadFileTitle extends StatelessWidget {
-  const DownloadFileTitle(this.name, {this.storyLabel = '', super.key});
+  const DownloadFileTitle(
+    this.name, {
+    this.storyLabel = '',
+    this.eventTitle,
+    super.key,
+  });
 
+  final String? eventTitle;
   final String name;
+  static final _eventFile = RegExp(r'^event_(\d+)_');
   final String storyLabel;
   static final _legacy = RegExp(
     r'^([^-]+-.+?-(?:(?:第\d+章)?第\d+话|对话\d+|语音\d+))-(.+\.json)$',
@@ -18,7 +25,16 @@ class DownloadFileTitle extends StatelessWidget {
     if (first < 1 || last <= first) {
       return Text(name, maxLines: 2, overflow: TextOverflow.ellipsis);
     }
-    final scheme = Theme.of(context).colorScheme;
+    final fileName = legacy?[2] ?? name;
+    final type = label.substring(0, first);
+    final collection = label.substring(first + 1, last);
+    final number = type == '活动剧情'
+        ? _eventFile.firstMatch(fileName)?.group(1)
+        : null;
+    final title =
+        eventTitle ?? (number == null ? collection : '#$number $collection');
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     Widget tag(String text, {bool accent = false}) => Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
       decoration: BoxDecoration(
@@ -29,9 +45,7 @@ class DownloadFileTitle extends StatelessWidget {
       ),
       child: Text(
         text,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+        style: Theme.of(context).textTheme.labelMedium?.copyWith(
           color: accent ? scheme.onSecondaryContainer : scheme.onSurfaceVariant,
         ),
       ),
@@ -39,22 +53,25 @@ class DownloadFileTitle extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(legacy?[2] ?? name, maxLines: 1, overflow: TextOverflow.ellipsis),
-        const SizedBox(height: 5),
-        Row(
-          children: [
-            Flexible(
-              flex: 4,
-              child: tag(label.substring(0, first), accent: true),
-            ),
-            const SizedBox(width: 4),
-            Flexible(flex: 5, child: tag(label.substring(first + 1, last))),
-            const SizedBox(width: 4),
-            Flexible(
-              flex: 4,
-              child: tag(label.substring(last + 1), accent: true),
-            ),
-          ],
+        Text(
+          fileName,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: scheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          title,
+          style: theme.textTheme.titleSmall?.copyWith(
+            fontWeight: FontWeight.w600,
+            height: 1.4,
+          ),
+        ),
+        const SizedBox(height: 7),
+        Wrap(
+          spacing: 8,
+          runSpacing: 6,
+          children: [tag(type), tag(label.substring(last + 1), accent: true)],
         ),
       ],
     );
