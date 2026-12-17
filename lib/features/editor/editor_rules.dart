@@ -5,7 +5,7 @@ extension _EditorRules on _EditorPageState {
     final script = widget.script;
     await showWorkspaceSheet<void>(
       context,
-      title: '翻译检查与替换规则',
+      title: UiText.editorRules1,
       children: [
         StatefulBuilder(
           builder: (sheetContext, refresh) {
@@ -43,7 +43,7 @@ extension _EditorRules on _EditorPageState {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 SwitchListTile(
-                  title: const Text('内置标点和用词检查'),
+                  title: const Text(UiText.editorRules2),
                   value: rules.defaultChecks,
                   onChanged: (value) => update(
                     TranslationRules(
@@ -54,7 +54,7 @@ extension _EditorRules on _EditorPageState {
                   ),
                 ),
                 SwitchListTile(
-                  title: const Text('内置规范替换'),
+                  title: const Text(UiText.editorRules3),
                   value: rules.defaultReplacements,
                   onChanged: (value) => update(
                     TranslationRules(
@@ -68,21 +68,26 @@ extension _EditorRules on _EditorPageState {
                   ListTile(
                     title: Text(rule.pattern),
                     subtitle: Text(
-                      '${rule.kind == TranslationRuleKind.check ? '检查' : '替换'} · ${rule.value}',
+                      uiMessages.editorRules4(
+                        rule.kind == TranslationRuleKind.check
+                            ? UiText.editorRules5
+                            : UiText.downloadPage9,
+                        rule.value,
+                      ),
                     ),
                     onTap: () async {
                       final replacement = await _editTranslationRule(rule);
                       if (replacement != null) updateEntry(rule, replacement);
                     },
                     trailing: IconButton(
-                      tooltip: '删除规则',
+                      tooltip: UiText.editorRules6,
                       icon: const Icon(Icons.delete_outline),
                       onPressed: () => updateEntry(rule, null),
                     ),
                   ),
                 TextButton.icon(
                   icon: const Icon(Icons.add),
-                  label: const Text('添加规则'),
+                  label: const Text(UiText.editorRules7),
                   onPressed: () async {
                     final rule = await _editTranslationRule(null);
                     if (rule != null) updateEntry(null, rule);
@@ -106,22 +111,26 @@ extension _EditorRules on _EditorPageState {
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, refresh) => AlertDialog(
-          title: Text(original == null ? '添加翻译规则' : '编辑翻译规则'),
+          title: Text(
+            original == null ? UiText.editorRules8 : UiText.editorRules9,
+          ),
           scrollable: true,
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               DropdownButtonFormField<TranslationRuleKind>(
                 initialValue: kind,
-                decoration: const InputDecoration(labelText: '规则类型'),
+                decoration: const InputDecoration(
+                  labelText: UiText.editorRules10,
+                ),
                 items: const [
                   DropdownMenuItem(
                     value: TranslationRuleKind.check,
-                    child: Text('匹配时提示'),
+                    child: Text(UiText.editorRules11),
                   ),
                   DropdownMenuItem(
                     value: TranslationRuleKind.replace,
-                    child: Text('匹配时替换'),
+                    child: Text(UiText.editorRules12),
                   ),
                 ],
                 onChanged: (next) {
@@ -132,7 +141,7 @@ extension _EditorRules on _EditorPageState {
               TextFormField(
                 initialValue: pattern,
                 decoration: InputDecoration(
-                  labelText: '正则表达式',
+                  labelText: UiText.editorRules13,
                   errorText: error,
                 ),
                 onChanged: (text) => pattern = text,
@@ -142,17 +151,17 @@ extension _EditorRules on _EditorPageState {
                 initialValue: value,
                 decoration: InputDecoration(
                   labelText: kind == TranslationRuleKind.check
-                      ? '提示文字'
-                      : '替换文字',
+                      ? UiText.editorRules14
+                      : UiText.editorRules15,
                   helperText: kind == TranslationRuleKind.replace
-                      ? r'可用 $1 引用捕获组'
+                      ? UiText.editorRules16
                       : null,
                 ),
                 onChanged: (text) => value = text,
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('匹配整条译文'),
+                title: const Text(UiText.editorRules17),
                 value: wholeText,
                 onChanged: (value) => refresh(() => wholeText = value),
               ),
@@ -161,7 +170,7 @@ extension _EditorRules on _EditorPageState {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('取消'),
+              child: const Text(UiText.appShell14),
             ),
             FilledButton(
               onPressed: () {
@@ -176,10 +185,10 @@ extension _EditorRules on _EditorPageState {
                     ),
                   );
                 } on FormatException {
-                  refresh(() => error = '检查正则表达式和必填内容');
+                  refresh(() => error = UiText.editorRules18);
                 }
               },
-              child: const Text('保存规则'),
+              child: const Text(UiText.editorRules19),
             ),
           ],
         ),

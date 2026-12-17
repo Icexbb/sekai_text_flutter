@@ -31,12 +31,12 @@ class AreaDialogueRange {
     if ((start.trim().isNotEmpty && first == null) ||
         (end.trim().isNotEmpty && last == null)) {
       return field == AreaDialogueNumber.talkId
-          ? '请输入正整数 TalkId，可加 S 前缀'
-          : '请输入正整数 ID';
+          ? UiText.areaDialogueRange1
+          : UiText.areaDialogueRange2;
     }
     if (first != null && last != null) {
-      if (first.special != last.special) return 'TalkId 范围两端须同为普通或特殊编号';
-      if (first.number > last.number) return '起始编号不能大于结束编号';
+      if (first.special != last.special) return UiText.areaDialogueRange3;
+      if (first.number > last.number) return UiText.areaDialogueRange4;
     }
     return null;
   }

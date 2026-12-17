@@ -30,14 +30,22 @@ class TranslationImportReport {
       typeMismatchCount > 0 || missingCount > 0 || extraCount > 0;
 
   String get summary {
-    final kind = asReference ? '校对参考' : '译文';
+    final kind = asReference
+        ? UiText.translationDocument1
+        : UiText.translationDocument2;
     final details = <String>[
-      '匹配 $matchedCount',
-      if (typeMismatchCount > 0) '类型不一致 $typeMismatchCount',
-      if (missingCount > 0) '缺失 $missingCount',
-      if (extraCount > 0) '多出 $extraCount',
+      uiMessages.translationDocument3('$matchedCount'),
+      if (typeMismatchCount > 0)
+        uiMessages.translationDocument4('$typeMismatchCount'),
+      if (missingCount > 0) uiMessages.translationDocument5('$missingCount'),
+      if (extraCount > 0) uiMessages.translationDocument6('$extraCount'),
     ];
-    return '已加载$kind：原稿 $sourceCount 行，文件 $importedCount 行（${details.join('，')}）';
+    return uiMessages.translationDocument7(
+      kind,
+      '$sourceCount',
+      '$importedCount',
+      details.join('，'),
+    );
   }
 }
 
@@ -101,13 +109,14 @@ class TranslationDocument {
     final lines = _splitLines(_withoutBom(content));
     for (var i = 0; i < lines.length; i++) {
       final raw = lines[i];
-      Never fail(String message) =>
-          throw FormatException('TXT v2 第 ${i + 1} 行：$message');
+      Never fail(String message) => throw FormatException(
+        uiMessages.translationDocument8('${i + 1}', message),
+      );
 
       if (raw.startsWith('#')) continue;
       if (!raw.startsWith('@')) {
         if (key == null) {
-          if (raw.trim().isNotEmpty) fail('正文前缺少条目标记');
+          if (raw.trim().isNotEmpty) fail(UiText.translationDocument9);
         } else {
           final line = raw.trim();
           body.add(
@@ -121,41 +130,47 @@ class TranslationDocument {
       }
       final tag = raw.replaceFirst(RegExp(r'[ \t]+$'), '');
       if (!version) {
-        if (tag != '@version:2') fail('第一条有效行必须是 @version:2');
+        if (tag != '@version:2') fail(UiText.translationDocument10);
         version = true;
         continue;
       }
       if (tag.startsWith('@scenario:')) {
-        if (scenario) fail('@scenario 重复或位置不合法');
+        if (scenario) fail(UiText.translationDocument11);
         if (tag.substring(10) != script.scenarioId) {
-          fail('剧本标识不匹配，当前剧本为 ${script.scenarioId}');
+          fail(uiMessages.translationDocument12(script.scenarioId));
         }
         scenario = true;
         continue;
       }
-      if (!scenario) fail('缺少 @scenario');
+      if (!scenario) fail(UiText.translationDocument13);
       final match = _entryTag.firstMatch(tag);
-      if (match == null) fail('未知标签或条目标记格式错误');
+      if (match == null) fail(UiText.translationDocument14);
       final type = match.group(1)!;
       final number = int.tryParse(match.group(2)!);
       final name = match.group(3);
       if (number == null ||
           number <= 0 ||
           (type == 'dialog') != (name != null)) {
-        fail('条目编号或说话人格式错误');
+        fail(UiText.translationDocument15);
       }
       finishEntry();
       key = '$type:$number';
-      if (entries.containsKey(key)) fail('重复条目 @$key');
-      if (!source.containsKey(key)) fail('条目 @$key 的类型或编号与原剧本不匹配');
+      if (entries.containsKey(key)) {
+        fail(uiMessages.translationDocument16(key));
+      }
+      if (!source.containsKey(key)) {
+        fail(uiMessages.translationDocument17(key));
+      }
       speaker = name ?? '';
     }
     finishEntry();
-    if (!scenario) throw const FormatException('TXT v2 缺少版本或剧本标识');
+    if (!scenario) throw const FormatException(UiText.translationDocument18);
     final missing = source.keys
         .where((key) => !entries.containsKey(key))
         .firstOrNull;
-    if (missing != null) throw FormatException('TXT v2 缺少条目 @$missing');
+    if (missing != null) {
+      throw FormatException(uiMessages.translationDocument19(missing));
+    }
 
     beforeApply?.call();
     for (final item in entries.entries) {
@@ -203,7 +218,7 @@ class TranslationDocument {
       final number = key.last.padLeft(3, '0');
       final name = line.explicitEmptySpeaker ? '' : line.effectiveSpeaker;
       if (line.isDialogue && name.contains(RegExp(r'[\r\n]'))) {
-        throw FormatException('对话 $number 的说话人包含换行');
+        throw FormatException(uiMessages.translationDocument20(number));
       }
       final speaker = line.isDialogue ? '[$name]' : '';
       output.write('\n@${key.first}:$number$speaker\n');

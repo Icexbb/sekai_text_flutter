@@ -1,3 +1,5 @@
+import '../../../l10n/ui_text.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../../models.dart';
@@ -40,40 +42,55 @@ class AreaDialogueFilters extends StatelessWidget {
       Row(
         children: [
           Expanded(
-            child: _field('角色', character, {
-              0: '全部角色',
+            child: _field(UiText.catalogFilters2, character, {
+              0: UiText.catalogFilters3,
               for (final id in characters) id: StoryCatalog.characterLabel(id),
             }, onCharacter),
           ),
           const SizedBox(width: 8),
-          Expanded(child: _field('地点', place, {0: '全部地点', ...places}, onPlace)),
+          Expanded(
+            child: _field(UiText.areaDialogueFilters1, place, {
+              0: UiText.areaDialogueFilters2,
+              ...places,
+            }, onPlace),
+          ),
         ],
       ),
       const SizedBox(height: 10),
       Row(
         children: [
           Expanded(
-            child: _field('筛选方式', mode, {
+            child: _field(UiText.areaDialogueFilters3, mode, {
               for (final mode in AreaDialogueFilter.values) mode: mode.label,
             }, onMode),
           ),
           const SizedBox(width: 8),
           Expanded(
-            child: _field('筛选条件', option, {'': '全部', ...options}, onOption),
+            child: _field(UiText.areaDialogueFilters4, option, {
+              '': UiText.catalogPreviews17,
+              ...options,
+            }, onOption),
           ),
         ],
       ),
       ExpansionTile(
-        title: const Text('编号范围'),
+        title: const Text(UiText.areaDialogueFilters5),
         subtitle: range.isActive
             ? Text(
                 range.error ??
-                    '${range.start.isEmpty ? '不限' : range.start} 至 ${range.end.isEmpty ? '不限' : range.end}',
+                    uiMessages.areaDialogueFilters6(
+                      range.start.isEmpty
+                          ? UiText.areaDialogueFilters7
+                          : range.start,
+                      range.end.isEmpty
+                          ? UiText.areaDialogueFilters7
+                          : range.end,
+                    ),
               )
             : null,
         children: [
           _field(
-            '编号类型',
+            UiText.areaDialogueFilters8,
             range.field,
             const {
               AreaDialogueNumber.actionId: 'ID',
@@ -92,7 +109,7 @@ class AreaDialogueFilters extends StatelessWidget {
             children: [
               Expanded(
                 child: _rangeField(
-                  '起始编号',
+                  UiText.areaDialogueFilters9,
                   range.start,
                   (value) => onRange(
                     AreaDialogueRange(
@@ -106,7 +123,7 @@ class AreaDialogueFilters extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: _rangeField(
-                  '结束编号',
+                  UiText.areaDialogueFilters10,
                   range.end,
                   (value) => onRange(
                     AreaDialogueRange(
@@ -127,7 +144,7 @@ class AreaDialogueFilters extends StatelessWidget {
           if (range.isActive)
             TextButton(
               onPressed: () => onRange(AreaDialogueRange(field: range.field)),
-              child: const Text('清除范围'),
+              child: const Text(UiText.areaDialogueFilters11),
             ),
         ],
       ),

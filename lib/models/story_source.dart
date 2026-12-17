@@ -4,12 +4,12 @@ enum StoryCategory { main, event, special, character, area, greet }
 
 extension StoryCategoryLabel on StoryCategory {
   String get label => switch (this) {
-    StoryCategory.main => '主线剧情',
-    StoryCategory.event => '活动剧情',
-    StoryCategory.special => '特殊剧情',
-    StoryCategory.character => '角色剧情',
-    StoryCategory.area => '地图对话',
-    StoryCategory.greet => '主界面语音',
+    StoryCategory.main => UiText.flashback4,
+    StoryCategory.event => UiText.flashback2,
+    StoryCategory.special => UiText.storySource1,
+    StoryCategory.character => UiText.storySource2,
+    StoryCategory.area => UiText.storySource3,
+    StoryCategory.greet => UiText.storySource4,
   };
 }
 
@@ -49,7 +49,7 @@ class StoryDataSource {
   final String systemVoiceTemplate;
   final String? eventBannerTemplate;
   final int usageWeight;
-  static const automatic = '自动';
+  static const automatic = UiText.storySource5;
 
   static const sekaiBest = StoryDataSource(
     name: 'Sekai Best',

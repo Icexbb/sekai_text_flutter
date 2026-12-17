@@ -71,18 +71,26 @@ class _EditorCardProgressState extends State<_EditorCardProgress> {
         ? Colors.amber.shade300
         : Colors.orange.shade800;
     final label = switch (widget.status[current]) {
-      _CardStatus.untranslated => '未翻译',
-      _CardStatus.translated => '已翻译',
-      _CardStatus.warning => '有规范问题',
+      _CardStatus.untranslated => UiText.editorCardProgress1,
+      _CardStatus.translated => UiText.editorCardProgress2,
+      _CardStatus.warning => UiText.editorCardProgress3,
     };
     final canIncrease = index + 1 < positions.length;
     final canDecrease = index > 0;
     return LayoutBuilder(
       builder: (context, constraints) => Semantics(
-        label: '条目进度',
-        value: '第 ${current + 1} 条，共 ${widget.status.length} 条，$label',
-        increasedValue: canIncrease ? '第 ${positions[index + 1] + 1} 条' : null,
-        decreasedValue: canDecrease ? '第 ${positions[index - 1] + 1} 条' : null,
+        label: UiText.editorCardProgress4,
+        value: uiMessages.editorCardProgress5(
+          '${current + 1}',
+          '${widget.status.length}',
+          label,
+        ),
+        increasedValue: canIncrease
+            ? uiMessages.editorCardProgress6('${positions[index + 1] + 1}')
+            : null,
+        decreasedValue: canDecrease
+            ? uiMessages.editorCardProgress6('${positions[index - 1] + 1}')
+            : null,
         onIncrease: canIncrease ? () => _finish(index + 1) : null,
         onDecrease: canDecrease ? () => _finish(index - 1) : null,
         excludeSemantics: true,

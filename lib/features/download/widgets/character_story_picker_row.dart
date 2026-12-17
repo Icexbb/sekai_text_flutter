@@ -1,3 +1,5 @@
+import '../../../l10n/ui_text.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../../models.dart';
@@ -43,7 +45,9 @@ class CharacterStoryPickerRow extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            story.cardTitle.isEmpty ? '卡片剧情' : story.cardTitle,
+                            story.cardTitle.isEmpty
+                                ? UiText.characterStoryPickerRow1
+                                : story.cardTitle,
                             locale: story.cardTitle.isEmpty
                                 ? null
                                 : const Locale('ja'),

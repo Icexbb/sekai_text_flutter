@@ -1,3 +1,5 @@
+import '../l10n/ui_text.dart';
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -98,7 +100,7 @@ class MediaCache {
         await _downloads.putIfAbsent(key, () async {
           try {
             final bytes = await fetch();
-            if (bytes.isEmpty) throw const FormatException('媒体资源为空');
+            if (bytes.isEmpty) throw const FormatException(UiText.mediaCache1);
             return await _onDisk(() async {
               await file.parent.create(recursive: true);
               final temporary = File('${file.path}.part');

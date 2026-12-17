@@ -1,3 +1,5 @@
+import 'l10n/ui_text.dart';
+
 import 'dart:convert';
 
 part 'models/story_line.dart';

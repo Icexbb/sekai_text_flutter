@@ -1,3 +1,5 @@
+import '../../../l10n/ui_text.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../../models.dart';
@@ -49,7 +51,9 @@ class SpecialStoryPickerRow extends StatelessWidget {
                           ),
                           const SizedBox(height: 5),
                           Text(
-                            '开始  ${formatStoryTime(story.startAt)}',
+                            uiMessages.specialStoryPickerRow1(
+                              formatStoryTime(story.startAt),
+                            ),
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: colors.onSurfaceVariant,
                             ),

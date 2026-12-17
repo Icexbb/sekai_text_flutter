@@ -1,3 +1,5 @@
+import '../../../l10n/ui_text.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../../models.dart';
@@ -23,7 +25,7 @@ class StoryCardTitle extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          story?.displayTitle ?? '选择故事',
+          story?.displayTitle ?? UiText.catalogView16,
           locale: story == null ? null : const Locale('ja'),
           style: (eventId == null ? text.titleLarge : text.titleMedium)
               ?.copyWith(
@@ -42,12 +44,12 @@ class StoryCardTitle extends StatelessWidget {
           if (story.category == StoryCategory.special) ...[
             const SizedBox(height: 8),
             Text(
-              '开始  ${formatStoryTime(story.startAt)}',
+              uiMessages.specialStoryPickerRow1(formatStoryTime(story.startAt)),
               style: text.bodySmall?.copyWith(color: foreground),
             ),
             const SizedBox(height: 2),
             Text(
-              '结束  ${formatStoryTime(story.endAt)}',
+              uiMessages.storyCardTitle1(formatStoryTime(story.endAt)),
               style: text.bodySmall?.copyWith(color: foreground),
             ),
           ],
@@ -58,7 +60,7 @@ class StoryCardTitle extends StatelessWidget {
 }
 
 String formatStoryTime(DateTime? value) {
-  if (value == null) return '未提供';
+  if (value == null) return UiText.storyCardTitle2;
   String two(int part) => part.toString().padLeft(2, '0');
   return '${value.year}-${two(value.month)}-${two(value.day)} '
       '${two(value.hour)}:${two(value.minute)}';
@@ -91,7 +93,7 @@ class ActivityIdentifiers extends StatelessWidget {
       children: [
         if (number != null)
           Semantics(
-            label: '活动序号 $number',
+            label: uiMessages.storyCardTitle3('$number'),
             excludeSemantics: true,
             child: DecoratedBox(
               decoration: BoxDecoration(
@@ -106,12 +108,13 @@ class ActivityIdentifiers extends StatelessWidget {
           ),
         if (eventId != null)
           Text(
-            '活动 ID $eventId',
+            uiMessages.storyCatalog5('$eventId'),
             style: caption,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
-        if (chapterCount case final count?) Text('$count 个章节', style: caption),
+        if (chapterCount case final count?)
+          Text(uiMessages.storyCardTitle4('$count'), style: caption),
       ],
     );
   }

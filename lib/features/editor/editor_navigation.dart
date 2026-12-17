@@ -62,7 +62,11 @@ extension _EditorNavigation on _EditorPageState {
       unawaited(_revealLine(script, candidate));
       return;
     }
-    _update(() => _message = warning ? '没有带提示的条目' : '没有未译条目');
+    _update(
+      () => _message = warning
+          ? UiText.editorNavigation1
+          : UiText.editorNavigation2,
+    );
   }
 
   void _scheduleReviewJump() {
@@ -77,7 +81,7 @@ extension _EditorNavigation on _EditorPageState {
       }
       final target = script.lines.where((line) => line.needsReview).firstOrNull;
       if (target == null) {
-        _update(() => _message = '没有待确认条目');
+        _update(() => _message = UiText.editorNavigation3);
         return;
       }
       _update(() {
@@ -118,7 +122,7 @@ extension _EditorNavigation on _EditorPageState {
       if (showContext) _cardLayout = false;
       _navigationLine = target;
       _message = clearFilters && !showContext
-          ? '已显示全部条目，定位到第 ${target.sourceIndex + 1} 条'
+          ? uiMessages.editorNavigation4('${target.sourceIndex + 1}')
           : null;
     });
     _activeLineKey = _loadedKey(target);

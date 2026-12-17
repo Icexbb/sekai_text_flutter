@@ -1,3 +1,5 @@
+import '../../../l10n/ui_text.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -18,11 +20,11 @@ class VoiceCacheControl extends StatelessWidget {
 
   String _label(VoicePrefetch progress) {
     final status = switch (progress.phase) {
-      VoicePrefetchPhase.caching => '缓存中',
-      VoicePrefetchPhase.paused => '已暂停',
-      VoicePrefetchPhase.waitingForWifi => '等待 Wi-Fi',
-      VoicePrefetchPhase.complete => '已缓存',
-      VoicePrefetchPhase.incomplete => '缓存未完成',
+      VoicePrefetchPhase.caching => UiText.voicePreview1,
+      VoicePrefetchPhase.paused => UiText.downloadFileActions15,
+      VoicePrefetchPhase.waitingForWifi => UiText.voicePreview2,
+      VoicePrefetchPhase.complete => UiText.voicePreview3,
+      VoicePrefetchPhase.incomplete => UiText.voicePreview4,
     };
     return '$status ${progress.cached} / ${progress.total}';
   }
@@ -37,7 +39,7 @@ class VoiceCacheControl extends StatelessWidget {
     if (!context.mounted) return;
     await showWorkspaceSheet<void>(
       context,
-      title: '剧情语音缓存',
+      title: UiText.voicePreview5,
       children: [
         ValueListenableBuilder<VoicePrefetch?>(
           valueListenable: VoicePlaybackService.prefetchState,
@@ -61,7 +63,9 @@ class VoiceCacheControl extends StatelessWidget {
                         ? VoicePlaybackService.pausePrefetch
                         : _restart,
                     icon: Icon(caching ? Icons.pause : Icons.refresh),
-                    label: Text(caching ? '暂停预缓存' : '重新检查并缓存'),
+                    label: Text(
+                      caching ? UiText.voicePreview6 : UiText.voicePreview7,
+                    ),
                   ),
               ],
             );
@@ -70,8 +74,8 @@ class VoiceCacheControl extends StatelessWidget {
         StatefulBuilder(
           builder: (context, setState) => SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text('仅在 Wi-Fi 下自动缓存'),
-            subtitle: const Text('手动试听仍可使用当前网络'),
+            title: const Text(UiText.voicePreview8),
+            subtitle: const Text(UiText.voicePreview9),
             value: wifiOnly,
             onChanged: savingSetting
                 ? null
@@ -90,7 +94,7 @@ class VoiceCacheControl extends StatelessWidget {
                     } catch (_) {
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('无法保存语音缓存设置')),
+                          const SnackBar(content: Text(UiText.voicePreview10)),
                         );
                       }
                     } finally {
@@ -119,7 +123,7 @@ class VoiceCacheControl extends StatelessWidget {
           child: TextButton.icon(
             onPressed: () => _manage(context),
             icon: const Icon(Icons.cloud_download_outlined),
-            label: Text('语音 · ${_label(progress)}'),
+            label: Text(uiMessages.voicePreview11(_label(progress))),
           ),
         ),
       );
@@ -139,11 +143,11 @@ class VoiceButton extends StatelessWidget {
       final phase = preview?.id == id ? preview?.phase : null;
       return IconButton(
         tooltip: switch (phase) {
-          VoicePreviewPhase.loading => '取消加载语音',
-          VoicePreviewPhase.playing => '暂停语音',
-          VoicePreviewPhase.paused => '继续语音',
-          VoicePreviewPhase.failed => '重试语音',
-          null => '播放语音',
+          VoicePreviewPhase.loading => UiText.voicePreview12,
+          VoicePreviewPhase.playing => UiText.voicePreview13,
+          VoicePreviewPhase.paused => UiText.voicePreview14,
+          VoicePreviewPhase.failed => UiText.voicePreview15,
+          null => UiText.voicePreview16,
         },
         icon: Icon(switch (phase) {
           VoicePreviewPhase.loading => Icons.hourglass_top,
@@ -180,10 +184,10 @@ class VoiceStrip extends StatelessWidget {
                   Expanded(
                     child: Text(
                       switch (phase) {
-                        VoicePreviewPhase.loading => '正在加载原声',
-                        VoicePreviewPhase.playing => '播放原声',
-                        VoicePreviewPhase.paused => '原声已暂停',
-                        VoicePreviewPhase.failed => '原声播放失败',
+                        VoicePreviewPhase.loading => UiText.voicePreview17,
+                        VoicePreviewPhase.playing => UiText.voicePreview18,
+                        VoicePreviewPhase.paused => UiText.voicePreview19,
+                        VoicePreviewPhase.failed => UiText.voicePreview20,
                       },
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -194,8 +198,8 @@ class VoiceStrip extends StatelessWidget {
                       phase == VoicePreviewPhase.paused)
                     IconButton(
                       tooltip: phase == VoicePreviewPhase.playing
-                          ? '暂停原声'
-                          : '继续原声',
+                          ? UiText.voicePreview21
+                          : UiText.voicePreview22,
                       icon: Icon(
                         phase == VoicePreviewPhase.playing
                             ? Icons.pause
@@ -205,16 +209,16 @@ class VoiceStrip extends StatelessWidget {
                     ),
                   if (preview.error != null)
                     IconButton(
-                      tooltip: '查看播放错误',
+                      tooltip: UiText.voicePreview23,
                       icon: const Icon(Icons.info_outline),
                       onPressed: () => showWorkspaceSheet<void>(
                         context,
-                        title: '播放失败',
+                        title: UiText.voicePreview24,
                         children: [SelectableText(preview.error!)],
                       ),
                     ),
                   IconButton(
-                    tooltip: '关闭播放器',
+                    tooltip: UiText.voicePreview25,
                     icon: const Icon(Icons.close),
                     onPressed: VoicePlaybackService.stop,
                   ),
@@ -233,7 +237,7 @@ class VoiceStrip extends StatelessWidget {
                       value: total <= 0
                           ? 0
                           : (elapsed / total).clamp(0, 1).toDouble(),
-                      semanticsLabel: '语音播放进度',
+                      semanticsLabel: UiText.voicePreview26,
                     );
                   },
                 ),

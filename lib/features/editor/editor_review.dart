@@ -9,33 +9,37 @@ extension _EditorReview on _EditorPageState {
     final result = await showDialog<List<String>>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('批量替换译文'),
+        title: const Text(UiText.editorReview1),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
               controller: findController,
               autofocus: true,
-              decoration: const InputDecoration(labelText: '查找内容'),
+              decoration: const InputDecoration(
+                labelText: UiText.editorReview2,
+              ),
             ),
             const SizedBox(height: 10),
             TextField(
               controller: replaceController,
-              decoration: const InputDecoration(labelText: '替换为'),
+              decoration: const InputDecoration(
+                labelText: UiText.editorReview3,
+              ),
             ),
           ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('取消'),
+            child: const Text(UiText.appShell14),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, [
               findController.text,
               replaceController.text,
             ]),
-            child: const Text('替换'),
+            child: const Text(UiText.downloadPage9),
           ),
         ],
       ),
@@ -45,13 +49,17 @@ extension _EditorReview on _EditorPageState {
     if (result == null || result.isEmpty || !mounted) return;
     final find = result[0];
     if (find.isEmpty) {
-      _update(() => _message = '查找内容不能为空');
+      _update(() => _message = UiText.editorReview4);
       return;
     }
     _recordHistory();
     final count = script.replaceTranslations(find, result[1]);
     widget.onEdited?.call(script);
-    _update(() => _message = count == 0 ? '没有找到匹配译文' : '已替换 $count 处译文');
+    _update(
+      () => _message = count == 0
+          ? UiText.editorReview5
+          : uiMessages.editorReview6('$count'),
+    );
   }
 
   Future<void> _clearTranslations() async {
@@ -60,16 +68,16 @@ extension _EditorReview on _EditorPageState {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('清空全部译文？'),
-        content: const Text('此操作会清空当前项目的全部译文，但可以使用撤销恢复。'),
+        title: const Text(UiText.editorReview7),
+        content: const Text(UiText.editorReview8),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('取消'),
+            child: const Text(UiText.appShell14),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('清空'),
+            child: const Text(UiText.editorReview9),
           ),
         ],
       ),
@@ -78,7 +86,11 @@ extension _EditorReview on _EditorPageState {
     _recordHistory();
     final count = script.clearTranslations();
     widget.onEdited?.call(script);
-    _update(() => _message = count == 0 ? '当前没有译文' : '已清空 $count 行译文');
+    _update(
+      () => _message = count == 0
+          ? UiText.editorReview10
+          : uiMessages.editorReview11('$count'),
+    );
   }
 
   Future<void> _clearReference() async {
@@ -87,16 +99,16 @@ extension _EditorReview on _EditorPageState {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('清除校对参考？'),
-        content: const Text('会移除参考译文、参考角色名和多余参考行；当前译文不会改变。'),
+        title: const Text(UiText.editorReview12),
+        content: const Text(UiText.editorReview13),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('取消'),
+            child: const Text(UiText.appShell14),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('清除'),
+            child: const Text(UiText.editorReview14),
           ),
         ],
       ),
@@ -105,7 +117,11 @@ extension _EditorReview on _EditorPageState {
     _recordHistory();
     final count = script.clearReferences();
     widget.onEdited?.call(script);
-    _update(() => _message = count == 0 ? '当前没有校对参考' : '已清除 $count 条校对参考');
+    _update(
+      () => _message = count == 0
+          ? UiText.editorReview15
+          : uiMessages.editorReview16('$count'),
+    );
   }
 
   Future<void> _fillSourceTranslations() async {
@@ -114,16 +130,16 @@ extension _EditorReview on _EditorPageState {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('用原文填充译文？'),
-        content: const Text('会覆盖当前译文和角色译名，填充后的内容可以使用撤销恢复。'),
+        title: const Text(UiText.editorReview17),
+        content: const Text(UiText.editorReview18),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('取消'),
+            child: const Text(UiText.appShell14),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('填充'),
+            child: const Text(UiText.editorReview19),
           ),
         ],
       ),
@@ -132,7 +148,11 @@ extension _EditorReview on _EditorPageState {
     _recordHistory();
     final count = script.fillSourceTranslations();
     widget.onEdited?.call(script);
-    _update(() => _message = count == 0 ? '原文已经填充' : '已用原文填充 $count 行');
+    _update(
+      () => _message = count == 0
+          ? UiText.editorReview20
+          : uiMessages.editorReview21('$count'),
+    );
   }
 
   void _normalizeTranslations() {
@@ -141,7 +161,11 @@ extension _EditorReview on _EditorPageState {
     _recordHistory();
     final count = script.normalizeTranslations(rules: _translationRules);
     widget.onEdited?.call(script);
-    _update(() => _message = count == 0 ? '没有需要规范的对白标点' : '已规范 $count 行对白');
+    _update(
+      () => _message = count == 0
+          ? UiText.editorReview22
+          : uiMessages.editorReview23('$count'),
+    );
   }
 
   Future<void> _showIssues() async {
@@ -152,25 +176,26 @@ extension _EditorReview on _EditorPageState {
       final check = validateLine(line, rules: _translationRules);
       final messages = [
         ...check.messages,
-        if (line.mismatch) '角色/顺序不一致',
-        if (line.hasReferenceDifference) '与参考译文不同',
+        if (line.mismatch) UiText.editorFiles40,
+        if (line.hasReferenceDifference) UiText.editorFiles41,
       ];
       if (messages.isNotEmpty) issues.add(MapEntry(line, messages));
     }
     final extraGroups = {
       if (script.translationExtras.isNotEmpty)
-        '译文多出条目': script.translationExtras,
-      if (script.referenceExtras.isNotEmpty) '校对文件多出条目': script.referenceExtras,
+        UiText.editorReview24: script.translationExtras,
+      if (script.referenceExtras.isNotEmpty)
+        UiText.editorReview25: script.referenceExtras,
     }.entries.toList();
     await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('检查结果（${issues.length} 行）'),
+        title: Text(uiMessages.editorReview26('${issues.length}')),
         content: SizedBox(
           width: 520,
           height: MediaQuery.sizeOf(context).height * 0.58,
           child: issues.isEmpty && extraGroups.isEmpty
-              ? const Center(child: Text('没有发现问题'))
+              ? const Center(child: Text(UiText.editorReview27))
               : ListView.builder(
                   itemCount: issues.length + extraGroups.length,
                   itemBuilder: (context, index) {
@@ -188,7 +213,10 @@ extension _EditorReview on _EditorPageState {
                     return ListTile(
                       dense: true,
                       title: Text(
-                        '第 ${entry.key.sourceIndex + 1} 行 · ${entry.key.label}',
+                        uiMessages.editorFiles35(
+                          '${entry.key.sourceIndex + 1}',
+                          entry.key.label,
+                        ),
                       ),
                       subtitle: Text(entry.value.join('；')),
                     );
@@ -198,7 +226,7 @@ extension _EditorReview on _EditorPageState {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('关闭'),
+            child: const Text(UiText.projectSnapshot1),
           ),
         ],
       ),
@@ -263,7 +291,7 @@ extension _EditorReview on _EditorPageState {
     _recordHistory();
     script.insertDialogueAfter(index);
     widget.onEdited?.call(script);
-    _update(() => _message = '已在第 ${index + 1} 行后新增对话');
+    _update(() => _message = uiMessages.editorReview28('${index + 1}'));
   }
 
   Future<void> _removeLine(StoryLine line) async {
@@ -273,16 +301,16 @@ extension _EditorReview on _EditorPageState {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('删除事件？'),
-        content: Text('将删除第 ${index + 1} 行“${line.label}”及其当前译文。'),
+        title: const Text(UiText.editorReview29),
+        content: Text(uiMessages.editorReview30('${index + 1}', line.label)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('取消'),
+            child: const Text(UiText.appShell14),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('删除'),
+            child: const Text(UiText.downloadFileActions23),
           ),
         ],
       ),
@@ -291,7 +319,7 @@ extension _EditorReview on _EditorPageState {
     _recordHistory();
     script.removeLineAt(index);
     widget.onEdited?.call(script);
-    _update(() => _message = '已删除事件');
+    _update(() => _message = UiText.editorReview31);
   }
 
   void _mergeLine(StoryLine line) {
@@ -300,11 +328,11 @@ extension _EditorReview on _EditorPageState {
     final index = script.lines.indexOf(line);
     _recordHistory();
     if (!script.mergeLineWithNext(index)) {
-      _update(() => _message = '只能合并相邻且角色相同的事件');
+      _update(() => _message = UiText.editorReview32);
       return;
     }
     widget.onEdited?.call(script);
-    _update(() => _message = '已合并当前事件与下一事件');
+    _update(() => _message = UiText.editorReview33);
   }
 
   void _moveLine(StoryLine line, int offset) {
@@ -313,11 +341,18 @@ extension _EditorReview on _EditorPageState {
     final index = script.lines.indexOf(line);
     _recordHistory();
     if (!script.moveLine(index, offset)) {
-      _update(() => _message = offset < 0 ? '已经是第一行' : '已经是最后一行');
+      _update(
+        () => _message = offset < 0
+            ? UiText.editorReview34
+            : UiText.editorReview35,
+      );
       return;
     }
     widget.onEdited?.call(script);
-    _update(() => _message = offset < 0 ? '已上移当前事件' : '已下移当前事件');
+    _update(
+      () =>
+          _message = offset < 0 ? UiText.editorReview36 : UiText.editorReview37,
+    );
   }
 
   Future<void> _showBatchReorder(ScriptDocument script) async {
@@ -329,17 +364,23 @@ extension _EditorReview on _EditorPageState {
           void moveSelected(int offset) {
             if (!script.moveLines(selected, offset)) {
               _update(
-                () => _message = offset < 0 ? '所选事件无法继续上移' : '所选事件无法继续下移',
+                () => _message = offset < 0
+                    ? UiText.editorReview38
+                    : UiText.editorReview39,
               );
               return;
             }
             widget.onEdited?.call(script);
             dialogSetState(() {});
-            _update(() => _message = offset < 0 ? '已批量上移所选事件' : '已批量下移所选事件');
+            _update(
+              () => _message = offset < 0
+                  ? UiText.editorReview40
+                  : UiText.editorReview41,
+            );
           }
 
           return AlertDialog(
-            title: Text('批量重排（已选 ${selected.length} 行）'),
+            title: Text(uiMessages.editorReview42('${selected.length}')),
             content: SizedBox(
               width: 460,
               height: MediaQuery.sizeOf(context).height * 0.58,
@@ -371,15 +412,15 @@ extension _EditorReview on _EditorPageState {
             actions: [
               TextButton(
                 onPressed: selected.isEmpty ? null : () => moveSelected(-1),
-                child: const Text('上移所选'),
+                child: const Text(UiText.editorReview43),
               ),
               TextButton(
                 onPressed: selected.isEmpty ? null : () => moveSelected(1),
-                child: const Text('下移所选'),
+                child: const Text(UiText.editorReview44),
               ),
               FilledButton(
                 onPressed: () => Navigator.pop(dialogContext),
-                child: const Text('完成'),
+                child: const Text(UiText.editorReview45),
               ),
             ],
           );
@@ -402,11 +443,11 @@ extension _EditorReview on _EditorPageState {
     await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('角色统计'),
+        title: const Text(UiText.editorReview46),
         content: SizedBox(
           width: 420,
           child: rows.isEmpty
-              ? const Text('暂无角色对话')
+              ? const Text(UiText.editorReview47)
               : ListView.builder(
                   shrinkWrap: true,
                   itemCount: rows.length,
@@ -417,7 +458,11 @@ extension _EditorReview on _EditorPageState {
                       dense: true,
                       title: Text(entry.key),
                       subtitle: Text(
-                        '${stat.translated}/${stat.lines} 行已翻译 · ${stat.characters} 字',
+                        uiMessages.editorReview48(
+                          '${stat.translated}',
+                          '${stat.lines}',
+                          '${stat.characters}',
+                        ),
                       ),
                     );
                   },
@@ -426,7 +471,7 @@ extension _EditorReview on _EditorPageState {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('关闭'),
+            child: const Text(UiText.projectSnapshot1),
           ),
         ],
       ),

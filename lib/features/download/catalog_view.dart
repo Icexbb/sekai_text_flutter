@@ -47,11 +47,13 @@ extension _CatalogView on _DownloadPageState {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  catalog == null ? '目录暂不可用' : '目录刷新失败',
+                  catalog == null ? UiText.catalogView1 : UiText.catalogView2,
                   style: theme.textTheme.titleLarge,
                 ),
                 const SizedBox(height: 8),
-                Text(catalog == null ? '检查连接后可以重新载入。' : '仍可浏览上次加载的目录。'),
+                Text(
+                  catalog == null ? UiText.catalogView3 : UiText.catalogView4,
+                ),
                 const SizedBox(height: 12),
                 Wrap(
                   spacing: 8,
@@ -59,24 +61,24 @@ extension _CatalogView on _DownloadPageState {
                     OutlinedButton.icon(
                       onPressed: () => _loadCatalog(refresh: true),
                       icon: const Icon(Icons.refresh),
-                      label: const Text('重新载入'),
+                      label: const Text(UiText.catalogView5),
                     ),
                     TextButton(
                       onPressed: () => showDialog<void>(
                         context: context,
                         builder: (context) => AlertDialog(
-                          title: const Text('目录加载详情'),
+                          title: const Text(UiText.catalogView6),
                           scrollable: true,
                           content: SelectableText('$error'),
                           actions: [
                             TextButton(
                               onPressed: () => Navigator.pop(context),
-                              child: const Text('关闭'),
+                              child: const Text(UiText.projectSnapshot1),
                             ),
                           ],
                         ),
                       ),
-                      child: const Text('查看详情'),
+                      child: const Text(UiText.catalogView7),
                     ),
                   ],
                 ),
@@ -118,7 +120,7 @@ extension _CatalogView on _DownloadPageState {
                     }),
                     decoration: InputDecoration(
                       prefixIcon: const Icon(Icons.search, size: 21),
-                      hintText: '搜索故事或章节',
+                      hintText: UiText.catalogView8,
                       labelText: null,
                       border: const OutlineInputBorder(
                         borderSide: BorderSide.none,
@@ -129,7 +131,7 @@ extension _CatalogView on _DownloadPageState {
                       suffixIcon: _catalogSearch.isEmpty
                           ? null
                           : IconButton(
-                              tooltip: '清除搜索',
+                              tooltip: UiText.catalogView9,
                               icon: const Icon(Icons.clear),
                               onPressed: () {
                                 _catalogSearchController.clear();
@@ -145,7 +147,9 @@ extension _CatalogView on _DownloadPageState {
                 if (canFilter && !showCharacterFilters) ...[
                   const SizedBox(width: 8),
                   IconButton(
-                    tooltip: _filtersExpanded ? '收起筛选' : '目录筛选',
+                    tooltip: _filtersExpanded
+                        ? UiText.catalogView10
+                        : UiText.catalogFilters7,
                     isSelected: _filtersExpanded || hasFilters,
                     style: IconButton.styleFrom(
                       minimumSize: const Size.square(48),
@@ -168,11 +172,13 @@ extension _CatalogView on _DownloadPageState {
                   ? null
                   : () => _stageAreaResults(chapters),
               icon: const Icon(Icons.playlist_add),
-              label: Text('全部加入下载列表（${chapters.length}）'),
+              label: Text(uiMessages.catalogView11('${chapters.length}')),
             ),
           const SizedBox(height: 18),
           if (collections.isEmpty)
-            ListTile(title: Text(isArea ? '没有匹配的地图对话' : '没有匹配的故事'))
+            ListTile(
+              title: Text(isArea ? UiText.catalogView12 : UiText.catalogView13),
+            )
           else
             _fillCatalogSpace(
               fillChecklist,
@@ -188,7 +194,7 @@ extension _CatalogView on _DownloadPageState {
                         onTap: () => _showArtwork(story),
                         child: Semantics(
                           button: true,
-                          label: '预览故事图片',
+                          label: UiText.catalogView14,
                           child: AspectRatio(
                             aspectRatio: story.category == StoryCategory.event
                                 ? 2.8
@@ -246,7 +252,7 @@ extension _CatalogView on _DownloadPageState {
                                     onTap: () => _showArtwork(story),
                                     child: Semantics(
                                       button: true,
-                                      label: '放大活动横幅',
+                                      label: UiText.catalogView15,
                                       child: _eventBanner(artwork),
                                     ),
                                   ),
@@ -261,7 +267,7 @@ extension _CatalogView on _DownloadPageState {
                                 ),
                                 const SizedBox(width: 8),
                                 Tooltip(
-                                  message: '选择故事',
+                                  message: UiText.catalogView16,
                                   child: Icon(
                                     Icons.expand_more,
                                     color: coverInk,

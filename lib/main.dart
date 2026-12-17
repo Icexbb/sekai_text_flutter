@@ -1,3 +1,5 @@
+import 'l10n/ui_text.dart';
+
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -42,9 +44,7 @@ void main() {
               body: SafeArea(
                 child: Padding(
                   padding: const EdgeInsets.all(24),
-                  child: SelectableText(
-                    '无法初始化应用数据目录，请检查设备存储空间和目录权限后重启。\n$error',
-                  ),
+                  child: SelectableText(uiMessages.main1('$error')),
                 ),
               ),
             ),

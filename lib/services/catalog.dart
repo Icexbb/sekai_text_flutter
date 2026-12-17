@@ -64,7 +64,7 @@ class CatalogService {
         lastError = Exception('${candidate.name}：$error');
       }
     }
-    throw lastError ?? const FormatException('没有可用的故事数据源');
+    throw lastError ?? const FormatException(UiText.catalog1);
   }
 
   static Future<StoryCatalog> _loadCatalog(
@@ -99,7 +99,7 @@ class CatalogService {
     for (final entry in loaded) {
       final decoded = jsonDecode(entry.value.replaceFirst('\uFEFF', ''));
       if (decoded is! List) {
-        throw FormatException('${entry.key} 不是 JSON 数组');
+        throw FormatException(uiMessages.catalog2(entry.key));
       }
       values[entry.key] = decoded;
     }
@@ -239,7 +239,7 @@ class CatalogService {
       );
       cancellationToken?.throwIfCancelled();
       if (!isJsonDocument(content)) {
-        throw const FormatException('服务器返回的目录不是有效 JSON');
+        throw const FormatException(UiText.catalog3);
       }
       await file.writeAsString(content, flush: true);
       return content;
@@ -248,7 +248,7 @@ class CatalogService {
     } catch (error) {
       final cached = await _readValidCache(file);
       if (cached != null) return cached;
-      throw Exception('无法加载 $name：$error');
+      throw Exception(uiMessages.catalog4(name, '$error'));
     }
   }
 

@@ -41,11 +41,12 @@ class FlashbackAnalysis {
       _
           when value.startsWith('card_') ||
               (value.startsWith('ev_') && _cardSuffix.hasMatch(value)) =>
-        '卡面剧情',
-      _ when value.startsWith('ev_') => '活动剧情',
-      _ when value.startsWith('op_') => '主线序章',
-      _ when value.startsWith('ms_') || value.startsWith('unit_') => '主线剧情',
-      _ => '未知剧情',
+        UiText.flashback1,
+      _ when value.startsWith('ev_') => UiText.flashback2,
+      _ when value.startsWith('op_') => UiText.flashback3,
+      _ when value.startsWith('ms_') || value.startsWith('unit_') =>
+        UiText.flashback4,
+      _ => UiText.flashback5,
     };
     return '$label（$source）';
   }
@@ -184,10 +185,10 @@ typedef _FlashbackEvent = ({
 });
 
 String _flashbackEventLabel(_FlashbackEvent origin, int? voiceEpisode) {
-  final title = '第 ${origin.number} 期 · ${origin.title}';
+  final title = uiMessages.flashback6('${origin.number}', origin.title);
   if (voiceEpisode == null) return title;
   final episode = voiceEpisode + (origin.eventId == 9 ? 1 : 0);
   return episode > 0 && origin.episodeNumbers.contains(episode)
-      ? '$title · 第 $episode 话'
+      ? uiMessages.flashback7(title, '$episode')
       : title;
 }

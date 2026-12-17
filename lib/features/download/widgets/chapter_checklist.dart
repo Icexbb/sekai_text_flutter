@@ -1,3 +1,5 @@
+import '../../../l10n/ui_text.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../../models.dart';
@@ -60,7 +62,11 @@ class _ChapterChecklistState extends State<ChapterChecklist> {
         if (groups.containsKey(0)) 0,
       ]) {
         final group = groups[year]!;
-        rows.add(year == 0 ? '年份未知' : '$year 年');
+        rows.add(
+          year == 0
+              ? UiText.areaDialogue20
+              : uiMessages.areaDialogue19('$year'),
+        );
         rows.addAll(widget.descending ? group.reversed : group);
       }
     } else {
@@ -68,7 +74,7 @@ class _ChapterChecklistState extends State<ChapterChecklist> {
       for (final chapter in chapters) {
         final number = chapter.mainChapterNumber;
         if (number != null && number != previousChapter) {
-          rows.add('第 $number 章');
+          rows.add(uiMessages.chapterChecklist1('$number'));
           previousChapter = number;
         }
         rows.add(chapter);
@@ -90,13 +96,21 @@ class _ChapterChecklistState extends State<ChapterChecklist> {
             children: [
               Expanded(
                 child: Text(
-                  '${dialogues ? '对话' : '章节'}  $count/${chapters.length}',
+                  uiMessages.chapterChecklist2(
+                    dialogues
+                        ? UiText.chapterChecklist3
+                        : UiText.chapterChecklist4,
+                    '$count',
+                    '${chapters.length}',
+                  ),
                   style: Theme.of(context).textTheme.titleSmall,
                 ),
               ),
               if (widget.onSort != null)
                 IconButton(
-                  tooltip: widget.descending ? '切换为年份升序' : '切换为年份降序',
+                  tooltip: widget.descending
+                      ? UiText.chapterChecklist5
+                      : UiText.chapterChecklist6,
                   onPressed: widget.onSort,
                   icon: Icon(
                     widget.descending
@@ -107,13 +121,17 @@ class _ChapterChecklistState extends State<ChapterChecklist> {
               if (chapters.isNotEmpty)
                 TextButton(
                   onPressed: () => widget.onToggleAll(!allSelected),
-                  child: Text(allSelected ? '取消全选' : '全选'),
+                  child: Text(
+                    allSelected
+                        ? UiText.chapterChecklist7
+                        : UiText.chapterChecklist8,
+                  ),
                 ),
             ],
           ),
         ),
         if (chapters.isEmpty)
-          const ListTile(title: Text('暂无章节'))
+          const ListTile(title: Text(UiText.chapterChecklist9))
         else
           _viewport(
             maxHeight: maxHeight,
@@ -174,7 +192,10 @@ class _ChapterChecklistState extends State<ChapterChecklist> {
                               title: Text(
                                 switch (chapter.mainEpisodeNumber) {
                                   final int episode =>
-                                    '第 $episode 话 · ${chapter.title}',
+                                    uiMessages.storyCatalog32(
+                                      '$episode',
+                                      chapter.title,
+                                    ),
                                   null =>
                                     dialogue == null
                                         ? chapter.title
@@ -227,7 +248,9 @@ class _ChapterChecklistState extends State<ChapterChecklist> {
                             ),
                           ),
                           IconButton(
-                            tooltip: dialogues ? '对话信息' : '章节信息',
+                            tooltip: dialogues
+                                ? UiText.chapterChecklist10
+                                : UiText.chapterChecklist11,
                             icon: const Icon(Icons.info_outline, size: 20),
                             onPressed: () => widget.onDetails(chapter),
                           ),

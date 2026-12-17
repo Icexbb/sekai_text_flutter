@@ -1,3 +1,5 @@
+import '../../../l10n/ui_text.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -196,7 +198,7 @@ class _EditorLineCardState extends State<EditorLineCard> {
 
   Future<void> _showSpecialCharacters() => showWorkspaceActions(
     context,
-    title: '插入特殊字符',
+    title: UiText.editorLineCard1,
     actions: [
       for (final character in const [
         translationEllipsis,
@@ -214,10 +216,14 @@ class _EditorLineCardState extends State<EditorLineCard> {
 
   Future<void> _showBracketOptions() => showWorkspaceActions(
     context,
-    title: '转换本条译文中的所有括号和引号',
+    title: UiText.editorLineCard2,
     actions: [
       for (final pair in const ['「」', '『』', '（）', '“”', '‘’'])
-        (Icons.format_quote, '转换为$pair', () => _convertBrackets(pair)),
+        (
+          Icons.format_quote,
+          uiMessages.editorLineCard3(pair),
+          () => _convertBrackets(pair),
+        ),
     ],
   );
 
@@ -386,15 +392,23 @@ class _EditorLineCardState extends State<EditorLineCard> {
                   onPressed: () => onPlayVoice(line.voiceIds.first),
                 ),
               IconButton(
-                tooltip: '事件操作',
+                tooltip: UiText.editorLineCard4,
                 icon: const Icon(Icons.more_horiz),
                 onPressed: () => showWorkspaceActions(
                   context,
-                  title: '第 ${line.sourceIndex + 1} 个事件',
+                  title: uiMessages.editorLineCard5('${line.sourceIndex + 1}'),
                   actions: [
-                    (Icons.text_fields, '插入特殊字符', _showSpecialCharacters),
+                    (
+                      Icons.text_fields,
+                      UiText.editorLineCard1,
+                      _showSpecialCharacters,
+                    ),
                     if (_brackets.hasMatch(line.translation))
-                      (Icons.format_quote, '转换括号和引号', _showBracketOptions),
+                      (
+                        Icons.format_quote,
+                        UiText.editorLineCard6,
+                        _showBracketOptions,
+                      ),
                     for (final state in [
                       TranslationBodyState.untranslated,
                       TranslationBodyState.intentionallyEmpty,
@@ -410,12 +424,20 @@ class _EditorLineCardState extends State<EditorLineCard> {
                             onChanged();
                           },
                         ),
-                    (Icons.view_agenda_outlined, '查看上下文', widget.onShowContext),
-                    (Icons.arrow_upward, '移动到上一事件', onMoveUp),
-                    (Icons.arrow_downward, '移动到下一事件', onMoveDown),
-                    (Icons.add, '在下方新增对话', onInsertLine),
-                    (Icons.merge, '与下一事件合并', onMergeLine),
-                    (Icons.delete_outline, '删除此事件', onRemoveLine),
+                    (
+                      Icons.view_agenda_outlined,
+                      UiText.editorLineCard7,
+                      widget.onShowContext,
+                    ),
+                    (Icons.arrow_upward, UiText.editorLineCard8, onMoveUp),
+                    (Icons.arrow_downward, UiText.editorLineCard9, onMoveDown),
+                    (Icons.add, UiText.editorLineCard10, onInsertLine),
+                    (Icons.merge, UiText.editorLineCard11, onMergeLine),
+                    (
+                      Icons.delete_outline,
+                      UiText.editorLineCard12,
+                      onRemoveLine,
+                    ),
                   ],
                 ),
               ),
@@ -433,19 +455,19 @@ class _EditorLineCardState extends State<EditorLineCard> {
               padding: const EdgeInsets.only(bottom: 8),
               child: Text(
                 [
-                  if (line.inserted) '新增事件',
+                  if (line.inserted) UiText.editorLineCard13,
                   if (line.bodyState ==
                           TranslationBodyState.intentionallyEmpty ||
                       line.bodyState == TranslationBodyState.original)
                     line.bodyState.label,
-                  if (line.effectType == 8) '地点横幅',
-                  if (line.effectType == 18) '地点角标',
-                  if (line.mismatch) '顺序不一致',
-                  if (isDifferent) '与参考有差异',
+                  if (line.effectType == 8) UiText.editorLineCard14,
+                  if (line.effectType == 18) UiText.editorLineCard15,
+                  if (line.mismatch) UiText.editorLineCard16,
+                  if (isDifferent) UiText.editorLineCard17,
                   if (canEditSpeaker && line.hasReferenceSpeakerDifference)
-                    '参考角色名不同',
-                  if (line.closeWindow) '结束对话框',
-                  if (line.shake) '震动',
+                    UiText.editorLineCard18,
+                  if (line.closeWindow) UiText.editorLineCard19,
+                  if (line.shake) UiText.editorLineCard20,
                 ].join(' · '),
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: line.mismatch
@@ -460,11 +482,13 @@ class _EditorLineCardState extends State<EditorLineCard> {
               child: TextButton.icon(
                 icon: const Icon(Icons.history),
                 label: Text(
-                  '疑似闪回 · ${widget.flashbackOrigins.values.join('；')}',
+                  uiMessages.editorLineCard21(
+                    widget.flashbackOrigins.values.join('；'),
+                  ),
                 ),
                 onPressed: () => showWorkspaceSheet<void>(
                   context,
-                  title: '闪回来源',
+                  title: UiText.editorLineCard22,
                   children: [
                     for (final entry in widget.flashbackOrigins.entries)
                       ListTile(
@@ -475,7 +499,7 @@ class _EditorLineCardState extends State<EditorLineCard> {
                     if (line.voiceIds.isNotEmpty)
                       ListTile(
                         contentPadding: EdgeInsets.zero,
-                        title: const Text('语音 ID'),
+                        title: const Text(UiText.editorLineCard23),
                         subtitle: SelectableText(line.voiceIds.join('\n')),
                       ),
                   ],
@@ -486,7 +510,7 @@ class _EditorLineCardState extends State<EditorLineCard> {
             const SizedBox(height: 8),
           if (line.sourceText.isNotEmpty) ...[
             _ReadingSection(
-              title: '原文',
+              title: UiText.editorLineCard24,
               compact: widget.fixedFrame,
               background: colorScheme.surfaceContainer,
               foreground: colorScheme.onSurfaceVariant,
@@ -504,7 +528,7 @@ class _EditorLineCardState extends State<EditorLineCard> {
           if (widget.showReference &&
               (line.hasReferenceBody || showReferenceSpeaker)) ...[
             _ReadingSection(
-              title: '参考译文',
+              title: UiText.editorLineCard25,
               compact: widget.fixedFrame,
               background: Color.alphaBlend(
                 colorScheme.tertiary.withValues(alpha: 0.09),
@@ -526,7 +550,7 @@ class _EditorLineCardState extends State<EditorLineCard> {
                             );
                             onChanged();
                           },
-                    child: const Text('采用正文'),
+                    child: const Text(UiText.editorLineCard26),
                   ),
                 if (showReferenceSpeaker)
                   TextButton(
@@ -534,7 +558,7 @@ class _EditorLineCardState extends State<EditorLineCard> {
                       onEditStart();
                       widget.onSpeakerChanged(line.referenceSpeaker);
                     },
-                    child: const Text('采用译名'),
+                    child: const Text(UiText.editorLineCard27),
                   ),
               ],
               children: [
@@ -550,7 +574,9 @@ class _EditorLineCardState extends State<EditorLineCard> {
                     reference: referenceDiff?.baselineGaps ?? const [],
                     child: Text.rich(
                       translationComparisonSpan(
-                        line.hasEmptyReference ? '有意留空' : line.reference,
+                        line.hasEmptyReference
+                            ? UiText.storyLine2
+                            : line.reference,
                         colors: colorScheme,
                         reference: referenceDiff?.baseline ?? const [],
                       ),
@@ -566,7 +592,7 @@ class _EditorLineCardState extends State<EditorLineCard> {
               loaded.isNotEmpty &&
               loaded != line.translation) ...[
             _ReadingSection(
-              title: '载入时译文',
+              title: UiText.editorLineCard28,
               compact: widget.fixedFrame,
               background: Color.lerp(
                 colorScheme.surfaceContainerLow,
@@ -616,7 +642,7 @@ class _EditorLineCardState extends State<EditorLineCard> {
                   controller: _speakerController,
                   style: editorStyle,
                   textInputAction: TextInputAction.next,
-                  decoration: editDecoration('说话人译名'),
+                  decoration: editDecoration(UiText.editorLineCard29),
                   onChanged: (value) {
                     if (!_speakerEditStarted) {
                       onEditStart();
@@ -692,8 +718,12 @@ class _EditorLineCardState extends State<EditorLineCard> {
                 onChanged();
               },
               decoration: editDecoration(
-                line.isDialogue ? '译文' : '场景译文',
-                errorText: _lineLimitRejected ? '无法增加换行，最多 $lineLimit 行' : null,
+                line.isDialogue
+                    ? UiText.translationDocument2
+                    : UiText.editorLineCard30,
+                errorText: _lineLimitRejected
+                    ? uiMessages.editorLineCard31('$lineLimit')
+                    : null,
               ),
             ),
           ),
@@ -701,7 +731,10 @@ class _EditorLineCardState extends State<EditorLineCard> {
             const SizedBox(height: 8),
           if (line.translation.isNotEmpty)
             Text(
-              '最长行加权长度 $longest · 字符数 ${line.translation.characters.length}',
+              uiMessages.editorLineCard32(
+                longest,
+                '${line.translation.characters.length}',
+              ),
               style: Theme.of(context).textTheme.bodySmall,
             ),
           if (!check.isValid)

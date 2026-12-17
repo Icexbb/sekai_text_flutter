@@ -1,3 +1,5 @@
+import '../../l10n/ui_text.dart';
+
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -24,8 +26,8 @@ part 'editor_rules.dart';
 part 'editor_tools.dart';
 
 enum _EditorMode {
-  translate('翻译'),
-  proofread('校对');
+  translate(UiText.editorFiles19),
+  proofread(UiText.editorFiles20);
 
   const _EditorMode(this.label);
 
@@ -33,9 +35,9 @@ enum _EditorMode {
 }
 
 enum ProjectSaveState {
-  pending('正在保存项目…'),
-  saved('已保存到项目'),
-  failed('项目保存失败，点此重试');
+  pending(UiText.editorPage1),
+  saved(UiText.editorPage2),
+  failed(UiText.editorPage3);
 
   const ProjectSaveState(this.label);
 
@@ -325,7 +327,7 @@ class _EditorPageState extends State<EditorPage> {
     if (script == null || snapshot == null) return;
     script.restoreFrom(snapshot);
     widget.onEdited?.call(script);
-    setState(() => _message = '已撤销上一步编辑');
+    setState(() => _message = UiText.editorPage4);
   }
 
   void _redo() {
@@ -334,7 +336,7 @@ class _EditorPageState extends State<EditorPage> {
     if (script == null || snapshot == null) return;
     script.restoreFrom(snapshot);
     widget.onEdited?.call(script);
-    setState(() => _message = '已重做上一步编辑');
+    setState(() => _message = UiText.editorPage5);
   }
 
   @override
@@ -459,7 +461,7 @@ class _EditorPageState extends State<EditorPage> {
     if (script == null) {
       return Column(
         children: [
-          const ListTile(title: Text('翻译编辑')),
+          const ListTile(title: Text(UiText.editorPage6)),
           if (_message != null) ListTile(title: Text(_message!)),
           Expanded(
             child: _EmptyEditor(
@@ -491,18 +493,22 @@ class _EditorPageState extends State<EditorPage> {
     final compactToolbar =
         MediaQuery.sizeOf(context).width < 32 + 320 * textScaler.scale(14) / 14;
     final progressLabel = Text(
-      '已译 $translatedCount / ${script.lines.length} · 问题 $issueCount',
+      uiMessages.editorPage7(
+        '$translatedCount',
+        '${script.lines.length}',
+        '$issueCount',
+      ),
       style: Theme.of(context).textTheme.bodySmall,
     );
     final historyActions = [
       IconButton(
         onPressed: _busy || !_history.canUndo ? null : _undo,
-        tooltip: '撤销',
+        tooltip: UiText.editorPage8,
         icon: const Icon(Icons.undo),
       ),
       IconButton(
         onPressed: _busy || !_history.canRedo ? null : _redo,
-        tooltip: '重做',
+        tooltip: UiText.editorPage9,
         icon: const Icon(Icons.redo),
       ),
     ];
@@ -556,12 +562,12 @@ class _EditorPageState extends State<EditorPage> {
                   style: FilledButton.styleFrom(
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                   ),
-                  child: const Text('保存'),
+                  child: const Text(UiText.editorPage10),
                 ),
                 if (!compactToolbar) ...historyActions,
                 IconButton(
                   onPressed: _busy ? null : () => _showEditorTools(script),
-                  tooltip: '编辑工具',
+                  tooltip: UiText.editorPage11,
                   icon: const Icon(Icons.more_horiz),
                 ),
               ],
@@ -579,29 +585,35 @@ class _EditorPageState extends State<EditorPage> {
                     minimumSize: const Size(0, 44),
                     padding: const EdgeInsets.symmetric(horizontal: 10),
                   ),
-                  child: const Text('导入'),
+                  child: const Text(UiText.editorPage12),
                 ),
                 if (compactToolbar) ...[
                   const Spacer(),
                   ...historyActions,
                   PopupMenuButton<bool>(
-                    tooltip: '跳转到下一条',
+                    tooltip: UiText.editorPage13,
                     icon: const Icon(Icons.skip_next),
                     onSelected: (warning) =>
                         _jumpNext(script, warning: warning),
                     itemBuilder: (context) => const [
-                      PopupMenuItem(value: false, child: Text('下一未译')),
-                      PopupMenuItem(value: true, child: Text('下一提示')),
+                      PopupMenuItem(
+                        value: false,
+                        child: Text(UiText.editorPage14),
+                      ),
+                      PopupMenuItem(
+                        value: true,
+                        child: Text(UiText.editorPage15),
+                      ),
                     ],
                   ),
                 ] else ...[
                   TextButton(
                     onPressed: () => _jumpNext(script, warning: false),
-                    child: const Text('下一未译'),
+                    child: const Text(UiText.editorPage14),
                   ),
                   TextButton(
                     onPressed: () => _jumpNext(script, warning: true),
-                    child: const Text('下一提示'),
+                    child: const Text(UiText.editorPage15),
                   ),
                 ],
               ],
@@ -621,12 +633,14 @@ class _EditorPageState extends State<EditorPage> {
                     onChanged: (value) => setState(() => _search = value),
                     decoration: InputDecoration(
                       prefixIcon: const Icon(Icons.search),
-                      labelText: compactToolbar ? '搜索' : '搜索角色或文本',
-                      hintText: '也可输入条目编号',
+                      labelText: compactToolbar
+                          ? UiText.editorPage16
+                          : UiText.editorPage17,
+                      hintText: UiText.editorPage18,
                       suffixIcon: _search.isEmpty
                           ? null
                           : IconButton(
-                              tooltip: '清除搜索关键词',
+                              tooltip: UiText.editorPage19,
                               onPressed: () {
                                 _searchController.clear();
                                 setState(() => _search = '');
@@ -639,7 +653,7 @@ class _EditorPageState extends State<EditorPage> {
                 if (!keyboardOpen) ...[
                   const SizedBox(width: 8),
                   IconButton.filledTonal(
-                    tooltip: '筛选与工作模式',
+                    tooltip: UiText.editorPage20,
                     isSelected: filtersActive,
                     icon: const Icon(Icons.tune),
                     selectedIcon: Badge(
@@ -652,7 +666,9 @@ class _EditorPageState extends State<EditorPage> {
                   if (compactToolbar)
                     IconButton.outlined(
                       key: layoutKey,
-                      tooltip: _cardLayout ? '切换到列表模式' : '切换到卡片模式',
+                      tooltip: _cardLayout
+                          ? UiText.editorPage21
+                          : UiText.editorPage22,
                       isSelected: _cardLayout,
                       icon: const Icon(Icons.view_agenda_outlined),
                       selectedIcon: const Icon(Icons.view_carousel_outlined),
@@ -669,7 +685,9 @@ class _EditorPageState extends State<EditorPage> {
                             : null,
                       ),
                       onPressed: () => _setCardLayout(script, !_cardLayout),
-                      child: Text(_cardLayout ? '卡片模式' : '列表模式'),
+                      child: Text(
+                        _cardLayout ? UiText.editorPage23 : UiText.editorPage24,
+                      ),
                     ),
                 ],
               ],
@@ -746,7 +764,7 @@ class _EditorPageState extends State<EditorPage> {
                   itemBuilder: (context, index) => visible.isEmpty
                       ? const Padding(
                           padding: EdgeInsets.all(24),
-                          child: Center(child: Text('没有匹配的行')),
+                          child: Center(child: Text(UiText.editorPage25)),
                         )
                       : buildLine(context, index),
                 ),
@@ -777,14 +795,14 @@ class _EmptyEditor extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           Text(
-            showDropHint ? '拖入剧本 JSON 或 ASSET 开始工作' : '导入一个剧本 JSON 开始工作',
+            showDropHint ? UiText.editorPage26 : UiText.editorPage27,
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 14),
           FilledButton.icon(
             onPressed: onOpen,
             icon: const Icon(Icons.folder_open),
-            label: const Text('导入剧本'),
+            label: const Text(UiText.editorPage28),
           ),
         ],
       ),

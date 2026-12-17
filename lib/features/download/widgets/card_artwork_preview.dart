@@ -1,3 +1,5 @@
+import '../../../l10n/ui_text.dart';
+
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -60,7 +62,10 @@ class _CardArtworkPreviewState extends State<CardArtworkPreview> {
       );
       if (!share) justSaved = true;
     } catch (error) {
-      message = '${share ? '分享' : '保存'}失败：$error';
+      message = uiMessages.downloadFileActions26(
+        share ? UiText.editorFiles28 : UiText.editorPage10,
+        '$error',
+      );
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -75,7 +80,11 @@ class _CardArtworkPreviewState extends State<CardArtworkPreview> {
           children: [
             for (final value in [false, true])
               ChoiceChip(
-                label: Text(value ? '特训后' : '特训前'),
+                label: Text(
+                  value
+                      ? UiText.cardArtworkPreview1
+                      : UiText.cardArtworkPreview2,
+                ),
                 selected: trained == value,
                 onSelected: busy
                     ? null
@@ -99,7 +108,7 @@ class _CardArtworkPreviewState extends State<CardArtworkPreview> {
             return TextButton.icon(
               onPressed: () => select(trained),
               icon: const Icon(Icons.refresh),
-              label: const Text('卡图加载失败，重试'),
+              label: const Text(UiText.cardArtworkPreview3),
             );
           }
           final bytes = loaded.bytes;
@@ -120,15 +129,15 @@ class _CardArtworkPreviewState extends State<CardArtworkPreview> {
                     FilledButton.icon(
                       onPressed: busy ? null : () => send(bytes),
                       icon: const Icon(Icons.download_outlined),
-                      label: const Text('保存卡图'),
+                      label: const Text(UiText.cardArtworkPreview4),
                     )
                   else if (!mobile)
-                    const Text('已保存'),
+                    const Text(UiText.cardArtworkPreview5),
                   if (mobile)
                     OutlinedButton.icon(
                       onPressed: busy ? null : () => send(bytes, share: true),
                       icon: const Icon(Icons.share_outlined),
-                      label: const Text('分享卡图'),
+                      label: const Text(UiText.cardArtworkPreview6),
                     ),
                 ],
               ),

@@ -46,14 +46,14 @@ class ScriptDocument {
 
   String? get translationV2UnavailableReason {
     if (scenarioId.trim().isEmpty || scenarioId.contains(RegExp(r'[\r\n]'))) {
-      return '剧本缺少有效的 ScenarioId';
+      return UiText.scriptDocument1;
     }
     final keys = lines.map((line) => line.translationKey).toSet();
     if (keys.contains(null) ||
         keys.length != lines.length ||
         keys.length != _originalTranslationKeys.length ||
         !keys.containsAll(_originalTranslationKeys)) {
-      return '当前事件与原剧本不一致，请恢复原剧本事件或使用旧 TXT';
+      return UiText.scriptDocument2;
     }
     return null;
   }
@@ -258,7 +258,7 @@ class ScriptDocument {
   }) {
     final decoded = jsonDecode(content.replaceFirst('\uFEFF', ''));
     if (decoded is! Map<String, dynamic>) {
-      throw const FormatException('剧本 JSON 顶层必须是对象');
+      throw const FormatException(UiText.scriptDocument3);
     }
 
     final snippets = _mapList(decoded['Snippets']);
@@ -340,7 +340,7 @@ class ScriptDocument {
               sourceIndex: sourceIndex++,
               kind: StoryLineKind.scene,
               originalNumber: effectIndex,
-              speaker: '场景',
+              speaker: UiText.scriptDocument4,
               sourceText: '${effect['StringVal'] ?? ''}'.trim(),
               effectType: effectType,
             ),

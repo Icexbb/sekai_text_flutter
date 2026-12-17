@@ -20,8 +20,8 @@ extension _EditorDrop on _EditorPageState {
   }
 
   String? _dropBlockedMessage(bool isScript) {
-    if (_busy) return '正在载入文件，请稍后重试';
-    if (!isScript && widget.script == null) return '请先拖入剧本，再载入翻译文件';
+    if (_busy) return UiText.editorDrop1;
+    if (!isScript && widget.script == null) return UiText.editorDrop2;
     return null;
   }
 
@@ -56,7 +56,7 @@ extension _EditorDrop on _EditorPageState {
 
     Future<PickedTextFile> read() async {
       final file = await FileService.readTextFilePath(path);
-      if (file == null) throw const FormatException('文件不可读取或不是 UTF-8 文本');
+      if (file == null) throw const FormatException(UiText.editorDrop3);
       return file;
     }
 
@@ -81,7 +81,12 @@ class _EditorDropOverlay extends StatelessWidget {
       return _region(context, blocked, Icons.info_outline, true);
     }
     if (hover.isScript) {
-      return _region(context, '松开以载入剧本', Icons.description_outlined, true);
+      return _region(
+        context,
+        UiText.editorDrop4,
+        Icons.description_outlined,
+        true,
+      );
     }
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -95,13 +100,18 @@ class _EditorDropOverlay extends StatelessWidget {
               height: upperHeight,
               child: _region(
                 context,
-                '载入校对参考',
+                UiText.editorDrop5,
                 Icons.compare_arrows,
                 hover.upper,
               ),
             ),
             Expanded(
-              child: _region(context, '载入当前译文', Icons.translate, !hover.upper),
+              child: _region(
+                context,
+                UiText.editorDrop6,
+                Icons.translate,
+                !hover.upper,
+              ),
             ),
           ],
         );

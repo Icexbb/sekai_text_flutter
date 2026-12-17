@@ -30,7 +30,7 @@ extension _CatalogSelection on _DownloadPageState {
         if (chapters.isNotEmpty)
           StoryCollection(
             id: 'area:filtered',
-            title: '地图对话',
+            title: UiText.storySource3,
             category: StoryCategory.area,
             chapters: chapters,
           ),
@@ -154,8 +154,8 @@ extension _CatalogSelection on _DownloadPageState {
   }
 
   String _eventTypeLabel(String value) => switch (value) {
-    'marathon' => '马拉松活动',
-    'cheerful_carnival' => '欢乐嘉年华',
+    'marathon' => UiText.catalogSelection1,
+    'cheerful_carnival' => UiText.catalogSelection2,
     'world_bloom' => 'World Bloom',
     _ => value,
   };

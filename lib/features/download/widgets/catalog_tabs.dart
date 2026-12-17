@@ -1,3 +1,5 @@
+import '../../../l10n/ui_text.dart';
+
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -20,12 +22,12 @@ class CatalogCategoryButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final label = switch (category) {
-      StoryCategory.main => '主线',
-      StoryCategory.event => '活动',
-      StoryCategory.special => '特殊',
-      StoryCategory.character => '角色',
-      StoryCategory.area => '地图',
-      StoryCategory.greet => '语音',
+      StoryCategory.main => UiText.catalogTabs1,
+      StoryCategory.event => UiText.catalogTabs2,
+      StoryCategory.special => UiText.catalogTabs3,
+      StoryCategory.character => UiText.catalogFilters2,
+      StoryCategory.area => UiText.catalogTabs4,
+      StoryCategory.greet => UiText.catalogTabs5,
     };
     return Semantics(
       selected: selected,

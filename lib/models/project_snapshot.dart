@@ -17,7 +17,7 @@ typedef LoadedTranslation = ({String body, String speaker});
 enum TranslationExportFormat { v2, legacy, legacyWithoutMarkers }
 
 enum EditorNewlineMarker {
-  hidden('关闭', ''),
+  hidden(UiText.projectSnapshot1, ''),
   arrow('↵', '↵'),
   backslash(r'\N', r'\N');
 
@@ -195,7 +195,9 @@ class ProjectSnapshot {
 
   factory ProjectSnapshot.fromJson(Map<String, dynamic> json) {
     final rawLines = json['lines'];
-    final name = '${json['name'] ?? '未命名项目'}';
+    final name = uiMessages.projectSnapshot2(
+      '${json['name'] ?? UiText.projectSnapshot3}',
+    );
     final scriptName = json['scriptName'];
     final savedName = scriptName is String && scriptName.isNotEmpty
         ? scriptName
@@ -297,6 +299,6 @@ class ProjectSnapshot {
 
   static String _projectName(String fileName) {
     final name = fileName.replaceFirst(RegExp(r'\.[^.]+$'), '').trim();
-    return name.isEmpty ? '未命名项目' : name;
+    return name.isEmpty ? UiText.projectSnapshot3 : name;
   }
 }

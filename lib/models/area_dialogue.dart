@@ -38,18 +38,28 @@ class AreaDialogue {
       if (month >= 1 && month <= 12) {
         return (
           'monthly:$monthly',
-          '每月对话 · 20${monthly.substring(0, 2)}-${monthly.substring(2)}',
+          uiMessages.areaDialogue1(
+            monthly.substring(0, 2),
+            monthly.substring(2),
+          ),
         );
       }
     }
     final april = _april.firstMatch(scenario)?.group(1);
-    if (april != null) return ('aprilfool:$april', '愚人节 · $april');
+    if (april != null) {
+      return ('aprilfool:$april', uiMessages.areaDialogue2(april));
+    }
     final anniversary = _anniversary.firstMatch(scenario)?.group(1);
     if (anniversary != null) {
-      return ('anniversary:$anniversary', '$anniversary 周年对话');
+      return (
+        'anniversary:$anniversary',
+        uiMessages.areaDialogue3(anniversary),
+      );
     }
-    if (action['actionSetType'] == 'limited') return ('limited', '其他限定对话');
-    return ('other', '其他更新／未归类');
+    if (action['actionSetType'] == 'limited') {
+      return ('limited', UiText.areaDialogue4);
+    }
+    return ('other', UiText.areaDialogue5);
   }
 
   static Map<int, AreaDialogue> _read(
@@ -82,7 +92,11 @@ class AreaDialogue {
         () => (
           id: id,
           number: index + 1,
-          label: '第 ${index + 1} 期 · ${names[id]}（ID $id）',
+          label: uiMessages.areaDialogue6(
+            '${index + 1}',
+            '${names[id]}',
+            '$id',
+          ),
         ),
       );
       for (final episode in StoryCatalog._mapList(
@@ -159,7 +173,7 @@ class AreaDialogue {
         actionId: id,
         talkId: talkIds[id],
         batch: isRegular && latest == null && hasAnchor
-            ? ('initial', '初始对话（推断）')
+            ? ('initial', UiText.areaDialogue7)
             : batches[id]!,
         releaseActivity: release,
         additionActivity: isRegular ? latest : null,
@@ -170,11 +184,11 @@ class AreaDialogue {
 }
 
 enum AreaDialogueFilter {
-  type('对话类型'),
-  batch('更新批次'),
-  release('解锁活动'),
-  addition('追加活动（推断）'),
-  archive('归档日期');
+  type(UiText.areaDialogue8),
+  batch(UiText.areaDialogue9),
+  release(UiText.areaDialogue10),
+  addition(UiText.areaDialogue11),
+  archive(UiText.areaDialogue12);
 
   const AreaDialogueFilter(this.label);
   final String label;
@@ -185,18 +199,18 @@ enum AreaDialogueFilter {
       type => (
         chapter.actionSetType.isEmpty ? 'unclassified' : chapter.actionSetType,
         switch (chapter.actionSetType) {
-          'normal' => '普通',
-          'limited' => '限定',
-          '' => '未分类',
-          final type => '其他（$type）',
+          'normal' => UiText.areaDialogue13,
+          'limited' => UiText.areaDialogue14,
+          '' => UiText.areaDialogue15,
+          final type => uiMessages.areaDialogue16(type),
         },
       ),
       batch => dialogue.batch,
-      release => _activity(dialogue.releaseActivity, '无活动关联／未归类'),
-      addition => _activity(dialogue.additionActivity, '初始／特殊批次／未归类'),
+      release => _activity(dialogue.releaseActivity, UiText.areaDialogue17),
+      addition => _activity(dialogue.additionActivity, UiText.areaDialogue18),
       archive => switch (archiveDay(chapter.archivePublishedAt)?.year) {
-        final int year => ('$year', '$year 年'),
-        null => ('unknown', '年份未知'),
+        final int year => ('$year', uiMessages.areaDialogue19('$year')),
+        null => ('unknown', UiText.areaDialogue20),
       },
     };
   }
@@ -217,5 +231,6 @@ enum AreaDialogueFilter {
   }
 
   static String archiveDate(int value) =>
-      archiveDay(value)?.toIso8601String().substring(0, 10) ?? '未设置归档日期';
+      archiveDay(value)?.toIso8601String().substring(0, 10) ??
+      UiText.areaDialogue21;
 }

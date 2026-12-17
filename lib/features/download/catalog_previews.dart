@@ -8,24 +8,31 @@ extension _CatalogPreviews on _DownloadPageState {
     StoryChapter chapter,
   ) {
     final details = <String>[
-      if (chapter.scenarioId.isNotEmpty) '场景 ${chapter.scenarioId}',
-      if (chapter.assetName.isNotEmpty) '资源包 ${chapter.assetName}',
+      if (chapter.scenarioId.isNotEmpty)
+        uiMessages.catalogPreviews1(chapter.scenarioId),
+      if (chapter.assetName.isNotEmpty)
+        uiMessages.catalogPreviews2(chapter.assetName),
       if (chapter.areaDialogue case final dialogue?) ...[
-        if (dialogue.talkId case final id?) '对话编号 $id',
+        if (dialogue.talkId case final id?) uiMessages.catalogPreviews3(id),
         'ActionSet ID ${dialogue.actionId}',
         AreaDialogueFilter.type.option(chapter).$2,
         dialogue.batch.$2,
         if (dialogue.releaseActivity case final activity?)
-          '解锁：${activity.label}',
+          uiMessages.catalogPreviews4(activity.label),
         if (dialogue.additionActivity case final activity?)
-          '追加（推断）：${activity.label}',
+          uiMessages.catalogPreviews5(activity.label),
         if (chapter.archivePublishedAt > 0)
-          '归档：${AreaDialogueFilter.archiveDate(chapter.archivePublishedAt)}',
+          uiMessages.catalogPreviews6(
+            AreaDialogueFilter.archiveDate(chapter.archivePublishedAt),
+          ),
       ],
-      if (chapter.scriptId.isNotEmpty) '脚本 ${chapter.scriptId}',
-      if (chapter.isNextGrade) '后续年级',
-      if (chapter.releaseConditionId > 0) '解锁条件 ${chapter.releaseConditionId}',
-      if (chapter.voiceId.isNotEmpty) '语音 ${chapter.voiceId}',
+      if (chapter.scriptId.isNotEmpty)
+        uiMessages.catalogPreviews7(chapter.scriptId),
+      if (chapter.isNextGrade) UiText.catalogPreviews8,
+      if (chapter.releaseConditionId > 0)
+        uiMessages.catalogPreviews9('${chapter.releaseConditionId}'),
+      if (chapter.voiceId.isNotEmpty)
+        uiMessages.catalogPreviews10(chapter.voiceId),
     ];
     if (details.isEmpty) return const SizedBox.shrink();
     return Padding(
@@ -64,7 +71,7 @@ extension _CatalogPreviews on _DownloadPageState {
               urls: _artworkUrls(story),
               fit: BoxFit.contain,
               label: story.displayTitle,
-              fallback: const Center(child: Text('暂未载入图片')),
+              fallback: const Center(child: Text(UiText.catalogPreviews11)),
             ),
           ),
       ],
@@ -122,7 +129,9 @@ extension _CatalogPreviews on _DownloadPageState {
           return first.compareTo(second);
         });
       String groupLabel(int group) => special || characters
-          ? (group == -1 ? '年份未知' : '$group 年')
+          ? (group == -1
+                ? UiText.areaDialogue20
+                : uiMessages.areaDialogue19('$group'))
           : '#$group–#${group + StoryCollection.eventGroupSize - 1}';
       return StatefulBuilder(
         builder: (context, refresh) {
@@ -176,9 +185,11 @@ extension _CatalogPreviews on _DownloadPageState {
                             child: TextField(
                               decoration: InputDecoration(
                                 labelText: switch (category) {
-                                  StoryCategory.event => '搜索活动',
-                                  StoryCategory.special => '搜索特殊剧情',
-                                  _ => '搜索故事',
+                                  StoryCategory.event =>
+                                    UiText.catalogPreviews12,
+                                  StoryCategory.special =>
+                                    UiText.catalogPreviews13,
+                                  _ => UiText.catalogPreviews14,
                                 },
                                 prefixIcon: const Icon(Icons.search),
                               ),
@@ -190,8 +201,8 @@ extension _CatalogPreviews on _DownloadPageState {
                           const SizedBox(width: 8),
                           IconButton.outlined(
                             tooltip: descending
-                                ? '从高到低，切换为从低到高'
-                                : '从低到高，切换为从高到低',
+                                ? UiText.catalogPreviews15
+                                : UiText.catalogPreviews16,
                             onPressed: () =>
                                 refresh(() => descending = !descending),
                             icon: Icon(
@@ -222,7 +233,7 @@ extension _CatalogPreviews on _DownloadPageState {
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                       child: ActivityGroupTabs(
                         labels: {
-                          0: '全部',
+                          0: UiText.catalogPreviews17,
                           for (final group in groups) group: groupLabel(group),
                         },
                         selected: selectedGroup,
@@ -232,7 +243,7 @@ extension _CatalogPreviews on _DownloadPageState {
                     ),
                   Expanded(
                     child: rows.isEmpty
-                        ? const Center(child: Text('没有匹配的项目'))
+                        ? const Center(child: Text(UiText.catalogPreviews18))
                         : ListView.builder(
                             keyboardDismissBehavior:
                                 ScrollViewKeyboardDismissBehavior.onDrag,

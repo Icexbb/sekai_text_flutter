@@ -1,3 +1,5 @@
+import '../l10n/ui_text.dart';
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -125,20 +127,20 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         final retry = await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
-            title: const Text('当前项目保存失败'),
-            content: const Text('当前译文仍在编辑器中。可以重试保存，或导出项目快照备份。'),
+            title: const Text(UiText.appShell1),
+            content: const Text(UiText.appShell2),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context),
-                child: const Text('留在当前项目'),
+                child: const Text(UiText.appShell3),
               ),
               TextButton(
                 onPressed: () => Navigator.pop(context, false),
-                child: const Text('导出快照'),
+                child: const Text(UiText.appShell4),
               ),
               FilledButton(
                 onPressed: () => Navigator.pop(context, true),
-                child: const Text('重试保存'),
+                child: const Text(UiText.appShell5),
               ),
             ],
           ),
@@ -162,14 +164,15 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       final picked = await FileService.pickTextFile();
       if (!mounted || picked == null) return;
       final script = ScriptDocument.fromJsonText(picked.name, picked.content);
-      if (script.lines.isEmpty) throw const FormatException('文件没有可编辑的剧本事件');
+      if (script.lines.isEmpty) throw const FormatException(UiText.appShell6);
       await _setScript(script);
     } on ProjectSwitchBlocked {
       // The current project's recovery dialog already handled the failure.
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('打开剧本失败：$error')));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(uiMessages.appShell7('$error'))));
       }
     } finally {
       _openingLocalScript = false;
@@ -202,7 +205,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         await _setScript(script);
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('已从系统文件打开 ${script.lines.length} 个剧本事件')),
+            SnackBar(
+              content: Text(uiMessages.appShell8('${script.lines.length}')),
+            ),
           );
         }
         return;
@@ -213,8 +218,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       // Non-JSON files continue through the translation-file path below.
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('打开系统文件失败：$error')));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(uiMessages.appShell9('$error'))));
       }
       return;
     }
@@ -222,7 +228,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     final script = _script;
     if (script == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('已收到 ${picked.name}，请先打开剧本再加载翻译文件')),
+        SnackBar(content: Text(uiMessages.appShell10(picked.name))),
       );
       return;
     }
@@ -237,8 +243,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       );
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('加载系统翻译文件失败：$error')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(uiMessages.appShell11('$error'))),
+        );
       }
     }
   }
@@ -247,20 +254,20 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     return showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('打开翻译文件：$fileName'),
-        content: const Text('请选择这个系统文件在当前剧本中的用途。'),
+        title: Text(uiMessages.appShell12(fileName)),
+        content: const Text(UiText.appShell13),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('取消'),
+            child: const Text(UiText.appShell14),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('加载为译文'),
+            child: const Text(UiText.appShell15),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('加载为校对文件'),
+            child: const Text(UiText.appShell16),
           ),
         ],
       ),
@@ -275,7 +282,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     if (script == null) {
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('请先打开剧本，再加载译文或校对文件')));
+            .showSnackBar(const SnackBar(content: Text(UiText.appShell17)));
       }
       return;
     }
@@ -289,8 +296,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       );
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('加载下载翻译文件失败：$error')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(uiMessages.appShell18('$error'))),
+        );
       }
     }
   }
@@ -318,18 +326,20 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: Text(reference ? '替换校对参考？' : '替换当前译文？'),
+          title: Text(reference ? UiText.appShell19 : UiText.appShell20),
           content: Text(
-            reference ? '当前校对参考将被“$fileName”替换。' : '当前译文将被“$fileName”替换。',
+            reference
+                ? uiMessages.appShell21(fileName)
+                : uiMessages.appShell22(fileName),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('取消'),
+              child: const Text(UiText.appShell14),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('继续'),
+              child: const Text(UiText.appShell23),
             ),
           ],
         ),
@@ -487,17 +497,18 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       final picked = await FileService.pickTextFile();
       if (picked == null) return;
       final decoded = jsonDecode(picked.content);
-      if (decoded is! Map) throw const FormatException('项目文件顶层必须是对象');
+      if (decoded is! Map) throw const FormatException(UiText.appShell24);
       final json = Map<String, dynamic>.from(decoded);
       if (!ProjectSnapshot.isSnapshotJson(json)) {
-        throw const FormatException('项目文件不是 Sekai Text 项目快照');
+        throw const FormatException(UiText.appShell25);
       }
       final project = ProjectSnapshot.fromJson(json);
       await _openImportedProject(project);
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('项目导入失败：$error')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(uiMessages.appShell26('$error'))),
+        );
       }
     }
   }
@@ -510,16 +521,16 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('覆盖本地项目？'),
-          content: Text('本地已有“${project.name}”的项目快照。继续导入会覆盖本地译文、校对状态和滚动位置。'),
+          title: const Text(UiText.appShell27),
+          content: Text(uiMessages.appShell28(project.name)),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('取消'),
+              child: const Text(UiText.appShell14),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('覆盖'),
+              child: const Text(UiText.appShell29),
             ),
           ],
         ),
@@ -531,7 +542,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     setState(() => _writingImportedProject = true);
     try {
       if (!await _queueProjectSave(project)) {
-        throw const FileSystemException('无法写入导入的项目');
+        throw const FileSystemException(UiText.appShell30);
       }
     } finally {
       if (mounted) setState(() => _writingImportedProject = false);
@@ -545,8 +556,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       _selectedIndex = 2;
       _homeRevision++;
     });
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text('已导入项目：${project.name}')));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(uiMessages.appShell31(project.name))),
+    );
   }
 
   Future<void> _exportProject(ProjectSnapshot project) async {
@@ -557,13 +569,16 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       );
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(path == null ? '已取消导出' : '项目已导出')),
+          SnackBar(
+            content: Text(path == null ? UiText.appShell32 : UiText.appShell33),
+          ),
         );
       }
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('项目导出失败：$error')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(uiMessages.appShell34('$error'))),
+        );
       }
     }
   }
@@ -586,12 +601,13 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       );
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('已打开项目快照分享面板')));
+            .showSnackBar(const SnackBar(content: Text(UiText.appShell35)));
       }
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('项目分享失败：$error')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(uiMessages.appShell36('$error'))),
+        );
       }
     }
   }

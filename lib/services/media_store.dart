@@ -50,7 +50,7 @@ class MediaStore {
       try {
         lease = await _load(url, 'img');
         final bytes = await lease.file.readAsBytes();
-        if (!_isImage(bytes)) throw const FormatException('服务器未返回图片');
+        if (!_isImage(bytes)) throw const FormatException(UiText.mediaStore1);
         await lease.close();
         return bytes;
       } catch (failure) {
@@ -58,7 +58,7 @@ class MediaStore {
         await lease?.close(discard: true);
       }
     }
-    throw error ?? const FormatException('没有可用的图片地址');
+    throw error ?? const FormatException(UiText.mediaStore2);
   }
 
   static bool _isImage(List<int> bytes) =>

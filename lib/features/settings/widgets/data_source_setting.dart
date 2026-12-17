@@ -1,3 +1,5 @@
+import '../../../l10n/ui_text.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -30,14 +32,14 @@ class _DataSourceSettingCardState extends State<DataSourceSettingCard> {
   Future<void> _chooseSource() async {
     final selected = await showWorkspaceSheet<String>(
       context,
-      title: '故事数据源',
+      title: UiText.dataSourceSetting1,
       children: [
         Builder(
           builder: (context) => ListTile(
             leading: const Icon(Icons.speed_outlined),
             selected: _name == StoryDataSource.automatic,
-            title: const Text('自动'),
-            subtitle: const Text('发现、测速并按可用性切换来源'),
+            title: const Text(UiText.storySource5),
+            subtitle: const Text(UiText.dataSourceSetting2),
             onTap: () => Navigator.pop(context, StoryDataSource.automatic),
           ),
         ),
@@ -67,7 +69,7 @@ class _DataSourceSettingCardState extends State<DataSourceSettingCard> {
   @override
   Widget build(BuildContext context) => ListTile(
     leading: const Icon(Icons.cloud_outlined),
-    title: const Text('故事数据源'),
+    title: const Text(UiText.dataSourceSetting1),
     subtitle: Text(_name),
     trailing: const Icon(Icons.chevron_right),
     onTap: _chooseSource,

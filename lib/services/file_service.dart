@@ -37,7 +37,7 @@ class DownloadCancelledException implements Exception {
   const DownloadCancelledException();
 
   @override
-  String toString() => '下载已取消';
+  String toString() => UiText.fileService1;
 }
 
 class FileService {
@@ -46,10 +46,10 @@ class FileService {
   static Uri validateUrl(String value) {
     final uri = Uri.parse(value.trim());
     if (uri.scheme != 'http' && uri.scheme != 'https') {
-      throw const FormatException('只支持 HTTP/HTTPS 下载地址');
+      throw const FormatException(UiText.fileService2);
     }
     if (Platform.isIOS && uri.scheme != 'https') {
-      throw const FormatException('iOS 仅支持 HTTPS 下载地址');
+      throw const FormatException(UiText.fileService3);
     }
     return uri;
   }
@@ -95,7 +95,7 @@ class FileService {
 
   static Future<File> artworkFile(String bundle, bool trained) async {
     if (!RegExp(r'^[A-Za-z0-9_-]+$').hasMatch(bundle)) {
-      throw const FormatException('无效的卡图资源包名');
+      throw const FormatException(UiText.fileService4);
     }
     final root = await StorageRoot.directory();
     return File(
@@ -115,7 +115,7 @@ class FileService {
       0x89 => 'image/png',
       0xff => 'image/jpeg',
       0x52 => 'image/webp',
-      _ => throw const FormatException('不支持的卡图格式'),
+      _ => throw const FormatException(UiText.fileService5),
     };
     final name = StoryDataSource.cardImageName(trained);
     File? saved;
@@ -146,22 +146,22 @@ class FileService {
         );
       } catch (error) {
         if (saved == null) rethrow;
-        return '卡图已保存，无法打开分享菜单：$error';
+        return uiMessages.fileService6('$error');
       }
     }
-    return saved == null ? null : '已保存到 artwork/$bundle/$name';
+    return saved == null ? null : uiMessages.fileService7(bundle, name);
   }
 
   static Future<String?> saveTextFile({
     required String fileName,
     required String content,
-    String dialogTitle = '导出翻译文件',
+    String dialogTitle = UiText.fileService8,
   }) => _saveDocument(fileName, content, dialogTitle, 'txt');
 
   static Future<String?> saveJsonFile({
     required String fileName,
     required String content,
-    String dialogTitle = '导出项目快照',
+    String dialogTitle = UiText.fileService9,
   }) => _saveDocument(fileName, content, dialogTitle, 'json');
 
   static Future<String?> _saveDocument(
@@ -198,7 +198,7 @@ class FileService {
       ],
       fileNameOverrides: [_safeFileName(fileName)],
       subject: fileName,
-      text: 'Sekai Text 翻译文件：$fileName',
+      text: uiMessages.fileService10(fileName),
     );
   }
 
@@ -216,7 +216,7 @@ class FileService {
       ],
       fileNameOverrides: [_safeFileName(fileName)],
       subject: fileName,
-      text: 'Sekai Text 项目快照：$fileName',
+      text: uiMessages.fileService11(fileName),
     );
   }
 
@@ -234,7 +234,9 @@ class FileService {
 
   static Future<void> openDownloadFolder(DownloadedFile file) async {
     final folder = File(file.path).parent;
-    if (!await folder.exists()) throw const FileSystemException('下载目录不存在');
+    if (!await folder.exists()) {
+      throw const FileSystemException(UiText.fileService12);
+    }
     if (Platform.isWindows) {
       await Process.start('explorer.exe', [
         folder.path,
@@ -244,7 +246,9 @@ class FileService {
     final result = await Process.run(Platform.isMacOS ? 'open' : 'xdg-open', [
       folder.path,
     ]);
-    if (result.exitCode != 0) throw const FileSystemException('无法打开下载目录');
+    if (result.exitCode != 0) {
+      throw const FileSystemException(UiText.fileService13);
+    }
   }
 
   static String downloadLabel(String name, String label) =>
@@ -415,7 +419,7 @@ class FileService {
         response = await requestFile(resume: false);
       }
       if (response.statusCode < 200 || response.statusCode >= 300) {
-        throw HttpException('服务器返回 HTTP ${response.statusCode}');
+        throw HttpException(uiMessages.fileService14('${response.statusCode}'));
       }
 
       final resumed = existingLength > 0 && response.statusCode == 206;
@@ -487,20 +491,20 @@ class FileService {
       request.headers.set(HttpHeaders.userAgentHeader, 'SekaiTextFlutter/1.0');
       final response = await request.close().timeout(timeout);
       if (response.statusCode < 200 || response.statusCode >= 300) {
-        throw HttpException('服务器返回 HTTP ${response.statusCode}');
+        throw HttpException(uiMessages.fileService14('${response.statusCode}'));
       }
       final bytes = <int>[];
       final total = response.contentLength;
       onProgress?.call(total > 0 ? 0 : null);
       if (maxBytes != null && total > maxBytes) {
-        throw const FormatException('资源超过大小限制');
+        throw const FormatException(UiText.fileService15);
       }
       await for (final chunk in response.timeout(timeout)) {
         if (cancellationToken?.isCancelled ?? false) {
           throw const DownloadCancelledException();
         }
         if (maxBytes != null && bytes.length + chunk.length > maxBytes) {
-          throw const FormatException('资源超过大小限制');
+          throw const FormatException(UiText.fileService15);
         }
         bytes.addAll(chunk);
         onProgress?.call(
@@ -577,7 +581,7 @@ class FileService {
       downloadsPath: downloadDirectory.path,
       filePath: downloaded.path,
     )) {
-      throw const FileSystemException('下载文件路径不在应用下载目录内');
+      throw const FileSystemException(UiText.fileService16);
     }
     final file = File(downloaded.path);
     if (await file.exists()) await file.delete();

@@ -1,3 +1,5 @@
+import '../../../l10n/ui_text.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../../models.dart';
@@ -28,9 +30,12 @@ class CharacterStoryFilters extends StatelessWidget {
           key: ValueKey(('character', characterId)),
           initialValue: characterId,
           isExpanded: true,
-          decoration: const InputDecoration(labelText: '角色名'),
+          decoration: const InputDecoration(labelText: UiText.catalogFilters1),
           items: [
-            const DropdownMenuItem(value: 0, child: Text('全部角色')),
+            const DropdownMenuItem(
+              value: 0,
+              child: Text(UiText.catalogFilters3),
+            ),
             for (final id in characterIds)
               DropdownMenuItem(
                 value: id,
@@ -50,9 +55,12 @@ class CharacterStoryFilters extends StatelessWidget {
           key: ValueKey(('rarity', rarity)),
           initialValue: rarity,
           isExpanded: true,
-          decoration: const InputDecoration(labelText: '稀有度'),
+          decoration: const InputDecoration(labelText: UiText.catalogFilters4),
           items: [
-            const DropdownMenuItem(value: '', child: Text('全部稀有度')),
+            const DropdownMenuItem(
+              value: '',
+              child: Text(UiText.catalogFilters5),
+            ),
             for (final value in rarities)
               DropdownMenuItem(
                 value: value,
@@ -67,7 +75,9 @@ class CharacterStoryFilters extends StatelessWidget {
 }
 
 String cardRarityLabel(String value) {
-  if (value == 'rarity_birthday') return '生日';
+  if (value == 'rarity_birthday') return UiText.characterStoryFilters1;
   final match = RegExp(r'^rarity_(\d+)$').firstMatch(value);
-  return match == null ? value : '${match.group(1)} 星';
+  return match == null
+      ? value
+      : uiMessages.characterStoryFilters2('${match.group(1)}');
 }

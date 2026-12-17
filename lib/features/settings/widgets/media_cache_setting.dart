@@ -1,3 +1,5 @@
+import '../../../l10n/ui_text.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -41,14 +43,11 @@ class _MediaCacheSettingState extends State<MediaCacheSetting> {
   Future<void> _manage() async {
     final action = await showWorkspaceSheet<int>(
       context,
-      title: '图片和语音缓存',
+      title: UiText.mediaCacheSetting1,
       children: [
         const ListTile(
-          title: Text('按最近使用自动清理'),
-          subtitle: Text(
-            '打开剧情后会在后台缓存语音。语音下载满 30 天自动清理，'
-            '达到容量上限时优先清理最久未使用的资源。正在试听的文件会保留到停止播放。',
-          ),
+          title: Text(UiText.mediaCacheSetting2),
+          subtitle: Text(UiText.mediaCacheSetting3),
         ),
         for (final limit in MediaStore.limitsMiB)
           Builder(
@@ -63,7 +62,7 @@ class _MediaCacheSettingState extends State<MediaCacheSetting> {
         Builder(
           builder: (context) => ListTile(
             leading: const Icon(Icons.cleaning_services_outlined),
-            title: const Text('立即清理图片和语音'),
+            title: const Text(UiText.mediaCacheSetting4),
             onTap: () => Navigator.pop(context, 0),
           ),
         ),
@@ -85,8 +84,9 @@ class _MediaCacheSettingState extends State<MediaCacheSetting> {
       await _refresh();
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('无法管理媒体缓存：$error')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(uiMessages.mediaCacheSetting5('$error'))),
+        );
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -96,11 +96,11 @@ class _MediaCacheSettingState extends State<MediaCacheSetting> {
   @override
   Widget build(BuildContext context) {
     final used = _bytes == null
-        ? '正在读取'
+        ? UiText.mediaCacheSetting6
         : '${(_bytes! / MediaStore.mib).toStringAsFixed(1)} MiB';
     return ListTile(
       leading: const Icon(Icons.storage_outlined),
-      title: const Text('图片和语音缓存'),
+      title: const Text(UiText.mediaCacheSetting1),
       subtitle: Text('$used / $_limit MiB'),
       trailing: const Icon(Icons.chevron_right),
       onTap: _busy ? null : _manage,

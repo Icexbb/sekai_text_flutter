@@ -13,11 +13,15 @@ extension _DownloadExecution on _DownloadPageState {
       if (mounted) {
         _update(() {
           _panel = _DownloadPanel.tasks;
-          _message = count == 0 ? '匹配条目已在下载列表中' : '已加入 $count 条待下载任务';
+          _message = count == 0
+              ? UiText.downloadExecution1
+              : uiMessages.downloadExecution2('$count');
         });
       }
     } catch (error) {
-      if (mounted) _update(() => _message = '加入下载列表失败：$error');
+      if (mounted) {
+        _update(() => _message = uiMessages.downloadExecution3('$error'));
+      }
     } finally {
       if (mounted) _update(() => _batchSubmitting = false);
     }
@@ -38,12 +42,16 @@ extension _DownloadExecution on _DownloadPageState {
       await _refreshFiles();
       if (mounted) {
         _update(
-          () => _message =
-              '已处理 $submitted 条下载，失败 ${pending.length - submitted} 条',
+          () => _message = uiMessages.downloadExecution4(
+            '$submitted',
+            '${pending.length - submitted}',
+          ),
         );
       }
     } catch (error) {
-      if (mounted) _update(() => _message = '下载失败：$error');
+      if (mounted) {
+        _update(() => _message = uiMessages.downloadExecution5('$error'));
+      }
     } finally {
       if (mounted) _update(() => _batchSubmitting = false);
     }
@@ -61,7 +69,9 @@ extension _DownloadExecution on _DownloadPageState {
         await _downloadChapterBatch(chapters);
       }
     } catch (error) {
-      if (mounted) _update(() => _message = '下载失败：$error');
+      if (mounted) {
+        _update(() => _message = uiMessages.downloadExecution5('$error'));
+      }
     } finally {
       if (mounted) _update(() => _batchSubmitting = false);
     }
@@ -84,7 +94,7 @@ extension _DownloadExecution on _DownloadPageState {
     await _runTask(
       task,
       openScript: true,
-      successMessage: '已下载并打开：${chapter.title}',
+      successMessage: uiMessages.downloadExecution6(chapter.title),
       alternatives: origin == null || story == null
           ? null
           : () => _alternateChapters(origin, story, chapter),
@@ -128,7 +138,7 @@ extension _DownloadExecution on _DownloadPageState {
     _update(() {
       _downloading = true;
       _downloadProgress = null;
-      _message = '正在生成：${chapter.title}';
+      _message = uiMessages.downloadExecution7(chapter.title);
     });
     try {
       final downloaded = await FileService.saveGeneratedJson(
@@ -150,11 +160,15 @@ extension _DownloadExecution on _DownloadPageState {
           ),
         );
       }
-      if (mounted) _update(() => _message = '已生成并打开：${chapter.title}');
+      if (mounted) {
+        _update(() => _message = uiMessages.downloadExecution8(chapter.title));
+      }
     } on ProjectSwitchBlocked {
-      if (mounted) _update(() => _message = '已生成章节，可从文件列表打开');
+      if (mounted) _update(() => _message = UiText.downloadExecution9);
     } catch (error) {
-      if (mounted) _update(() => _message = '生成失败：$error');
+      if (mounted) {
+        _update(() => _message = uiMessages.downloadExecution10('$error'));
+      }
     } finally {
       if (mounted) {
         _update(() {
@@ -236,11 +250,11 @@ extension _DownloadExecution on _DownloadPageState {
     final summary = [
       if (submitted > 0)
         BackgroundDownloadService.supportsNative
-            ? '已提交 $submitted 个下载任务'
-            : '已下载 $submitted 个章节',
-      if (generated > 0) '已生成 $generated 个剧本',
-      if (skipped > 0) '跳过 $skipped 个已完成或下载中的章节',
-      if (failed > 0) '失败 $failed 个',
+            ? uiMessages.downloadExecution11('$submitted')
+            : uiMessages.downloadExecution12('$submitted'),
+      if (generated > 0) uiMessages.downloadExecution13('$generated'),
+      if (skipped > 0) uiMessages.downloadExecution14('$skipped'),
+      if (failed > 0) uiMessages.downloadExecution15('$failed'),
     ].join('，');
     _update(() {
       _panel = submitted == 0 && generated > 0
@@ -254,7 +268,7 @@ extension _DownloadExecution on _DownloadPageState {
     _downloadToken?.cancel();
     final task = _activeTask;
     if (task != null) unawaited(BackgroundDownloadService.pauseTask(task.id));
-    if (mounted) _update(() => _message = '正在取消下载…');
+    if (mounted) _update(() => _message = UiText.downloadExecution16);
   }
 
   Future<DownloadTaskRecord> _taskFor({
@@ -297,7 +311,7 @@ extension _DownloadExecution on _DownloadPageState {
     _update(() {
       _downloading = true;
       _downloadProgress = 0;
-      _message = '正在下载：${task.title}';
+      _message = uiMessages.downloadExecution17(task.title);
     });
     Future<ScriptDocument?> download(DownloadTaskRecord attempt) async {
       ScriptDocument? result;
@@ -320,7 +334,7 @@ extension _DownloadExecution on _DownloadPageState {
                   ),
                 );
                 if (script.lines.isEmpty) {
-                  throw const FormatException('剧本没有可编辑事件');
+                  throw const FormatException(UiText.downloadExecution18);
                 }
                 result = script;
               }
@@ -354,7 +368,7 @@ extension _DownloadExecution on _DownloadPageState {
           _update(() {
             _activeTask = attempt;
             _downloadProgress = 0;
-            _message = '正在从备用源下载：${attempt.title}';
+            _message = uiMessages.downloadExecution19(attempt.title);
           });
           try {
             script = await download(attempt);
@@ -375,13 +389,13 @@ extension _DownloadExecution on _DownloadPageState {
       }
       if (mounted) _update(() => _message = successMessage);
     } on ProjectSwitchBlocked {
-      if (mounted) _update(() => _message = '已下载章节，可从文件列表打开');
+      if (mounted) _update(() => _message = UiText.downloadExecution20);
     } catch (error) {
       if (mounted) {
         _update(
           () => _message = error is DownloadCancelledException
-              ? '已暂停下载，可在任务列表中继续'
-              : '下载失败：$error',
+              ? UiText.downloadExecution21
+              : uiMessages.downloadExecution5('$error'),
         );
       }
     } finally {

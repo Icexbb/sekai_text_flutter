@@ -10,11 +10,11 @@ class VoiceAssetService {
     StoryDataSource? source,
   }) {
     final clean = voiceId.trim();
-    if (clean.isEmpty) throw const FormatException('语音 ID 为空');
+    if (clean.isEmpty) throw const FormatException(UiText.voicePlayback1);
     if (clean.startsWith('systemvoice:')) {
       final parts = clean.split(':');
       if (parts.length != 4 || parts.skip(1).any((part) => part.isEmpty)) {
-        throw const FormatException('系统语音 ID 格式无效');
+        throw const FormatException(UiText.voicePlayback2);
       }
       final origin =
           source ??
@@ -40,7 +40,7 @@ class VoiceAssetService {
         '024' => '24luka',
         '025' => '25meiko',
         '026' => '26kaito',
-        _ => throw const FormatException('无法识别短语音角色'),
+        _ => throw const FormatException(UiText.voicePlayback3),
       };
       final group = switch (character == '21miku'
           ? parts.skip(3).join('_')
@@ -51,7 +51,7 @@ class VoiceAssetService {
         'street' => 'street',
         'wonder' || 'theme_park' => 'theme_park',
         'night' || 'school_refusal' => 'school_refusal',
-        _ => throw const FormatException('无法识别短语音组合'),
+        _ => throw const FormatException(UiText.voicePlayback4),
       };
       return '${root}sound/scenario/part_voice/${character}_$group/$asset';
     }
@@ -336,9 +336,9 @@ class VoicePlaybackService {
           await lease?.close(discard: true);
           if (_revision != revision) return;
           final reason = switch (error) {
-            HandshakeException() => '无法建立安全连接（TLS 握手失败）',
-            SocketException() => '无法连接到服务器',
-            TimeoutException() => '连接或读取超时',
+            HandshakeException() => UiText.voicePlayback5,
+            SocketException() => UiText.voicePlayback6,
+            TimeoutException() => UiText.voicePlayback7,
             _ => '$error',
           };
           failures.add('${url.host}：$reason');
@@ -348,7 +348,7 @@ class VoicePlaybackService {
         _set(
           id,
           VoicePreviewPhase.failed,
-          failures.isEmpty ? '没有可用的语音资源地址' : failures.join('\n'),
+          failures.isEmpty ? UiText.voicePlayback8 : failures.join('\n'),
         );
       }
     } catch (error) {

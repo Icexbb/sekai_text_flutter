@@ -5,19 +5,22 @@ extension _DownloadLists on _DownloadPageState {
     if (_tasks.isEmpty)
       const ListTile(
         leading: Icon(Icons.downloading_outlined),
-        title: Text('暂无下载任务'),
-        subtitle: Text('在故事目录选择要下载的章节'),
+        title: Text(UiText.downloadLists1),
+        subtitle: Text(UiText.downloadLists2),
       )
     else ...[
       Row(
         children: [
           Expanded(
-            child: Text('下载任务', style: Theme.of(context).textTheme.titleMedium),
+            child: Text(
+              UiText.downloadLists3,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
           ),
           if (_tasks.any((task) => task.status == DownloadTaskStatus.completed))
             TextButton(
               onPressed: _clearCompletedTasks,
-              child: const Text('清理已完成'),
+              child: const Text(UiText.downloadLists4),
             ),
         ],
       ),
@@ -27,7 +30,7 @@ extension _DownloadLists on _DownloadPageState {
               ? null
               : _startPendingTasks,
           icon: const Icon(Icons.download_outlined),
-          label: const Text('下载全部待处理任务'),
+          label: const Text(UiText.downloadLists5),
         ),
       const SizedBox(height: 8),
       ..._tasks.map(
@@ -72,7 +75,7 @@ extension _DownloadLists on _DownloadPageState {
                 if (task.status != DownloadTaskStatus.completed &&
                     _activeTask?.id != task.id)
                   IconButton(
-                    tooltip: '继续下载',
+                    tooltip: UiText.downloadLists6,
                     onPressed: _downloading || _batchSubmitting
                         ? null
                         : () => _resumeTask(task),
@@ -80,7 +83,7 @@ extension _DownloadLists on _DownloadPageState {
                   ),
                 if (_activeTask?.id != task.id)
                   IconButton(
-                    tooltip: '移除任务记录',
+                    tooltip: UiText.downloadLists7,
                     onPressed: _downloading || _batchSubmitting
                         ? null
                         : () => _removeTask(task),
@@ -112,12 +115,15 @@ extension _DownloadLists on _DownloadPageState {
     );
     return [
       if (_files.isEmpty)
-        const ListTile(leading: Icon(Icons.folder_open), title: Text('暂无已下载文件'))
+        const ListTile(
+          leading: Icon(Icons.folder_open),
+          title: Text(UiText.downloadLists8),
+        )
       else
         Row(
           children: [
             PopupMenuButton<String>(
-              tooltip: '按类别筛选',
+              tooltip: UiText.downloadLists9,
               initialValue: selected,
               onSelected: (value) => _update(() => _fileCategory = value),
               itemBuilder: (_) => [
@@ -125,7 +131,9 @@ extension _DownloadLists on _DownloadPageState {
                   CheckedPopupMenuItem(
                     value: category,
                     checked: selected == category,
-                    child: Text(category.isEmpty ? '全部类别' : category),
+                    child: Text(
+                      category.isEmpty ? UiText.downloadLists10 : category,
+                    ),
                   ),
               ],
               child: Padding(
@@ -134,14 +142,14 @@ extension _DownloadLists on _DownloadPageState {
                   children: [
                     const Icon(Icons.filter_list, size: 20),
                     const SizedBox(width: 8),
-                    Text(selected.isEmpty ? '全部类别' : selected),
+                    Text(selected.isEmpty ? UiText.downloadLists10 : selected),
                     const Icon(Icons.arrow_drop_down),
                   ],
                 ),
               ),
             ),
             const Spacer(),
-            Text('${visible.length} 个文件'),
+            Text(uiMessages.downloadLists11('${visible.length}')),
           ],
         ),
       for (final MapEntry(key: file, value: origin) in visible)
@@ -153,7 +161,7 @@ extension _DownloadLists on _DownloadPageState {
             contentPadding: const EdgeInsetsDirectional.only(start: 14, end: 4),
             title: StoryFileTitle(origin),
             trailing: IconButton(
-              tooltip: '文件操作',
+              tooltip: UiText.downloadLists12,
               icon: const Icon(Icons.more_horiz),
               onPressed: () => _showDownloadedFileActions(file),
             ),

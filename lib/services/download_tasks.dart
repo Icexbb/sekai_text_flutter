@@ -196,7 +196,7 @@ class DownloadTaskService {
       final accepted = await BackgroundDownloadService.enqueue(task);
       if (!accepted) {
         task.status = DownloadTaskStatus.failed;
-        task.error = '系统未接受后台下载任务';
+        task.error = UiText.downloadTasks1;
         task.updatedAt = DateTime.now();
         await _update(task);
       }

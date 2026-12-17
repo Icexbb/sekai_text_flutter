@@ -120,7 +120,7 @@ class MainActivity : FlutterActivity() {
         val target = File(targetDirectory, safeName)
         try {
             val input = contentResolver.openInputStream(uri)
-                ?: throw IllegalStateException("无法读取外部文件")
+                ?: throw IllegalStateException(getString(R.string.sekai_read_external_file_failed))
             input.use { source ->
                 FileOutputStream(target).use { destination ->
                     source.copyTo(destination)

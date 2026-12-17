@@ -44,9 +44,13 @@ extension _CatalogFilters on _DownloadPageState {
       key: ValueKey(('character', characterValue)),
       initialValue: characterValue,
       isExpanded: true,
-      decoration: InputDecoration(labelText: characterPage ? '角色名' : '角色'),
+      decoration: InputDecoration(
+        labelText: characterPage
+            ? UiText.catalogFilters1
+            : UiText.catalogFilters2,
+      ),
       items: [
-        const DropdownMenuItem(value: 0, child: Text('全部角色')),
+        const DropdownMenuItem(value: 0, child: Text(UiText.catalogFilters3)),
         for (final id in characterIds)
           DropdownMenuItem(
             value: id,
@@ -63,9 +67,9 @@ extension _CatalogFilters on _DownloadPageState {
       key: ValueKey(('rarity', rarityValue)),
       initialValue: rarityValue,
       isExpanded: true,
-      decoration: const InputDecoration(labelText: '稀有度'),
+      decoration: const InputDecoration(labelText: UiText.catalogFilters4),
       items: [
-        const DropdownMenuItem(value: '', child: Text('全部稀有度')),
+        const DropdownMenuItem(value: '', child: Text(UiText.catalogFilters5)),
         for (final rarity in rarities)
           DropdownMenuItem(value: rarity, child: Text(cardRarityLabel(rarity))),
       ],
@@ -89,7 +93,7 @@ extension _CatalogFilters on _DownloadPageState {
             if (characterValue > 0 || rarityValue.isNotEmpty)
               TextButton(
                 onPressed: () => _setCatalogFilters(character: 0, rarity: ''),
-                child: const Text('清除筛选'),
+                child: const Text(UiText.catalogFilters6),
               ),
           ],
         ),
@@ -100,7 +104,10 @@ extension _CatalogFilters on _DownloadPageState {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('目录筛选', style: Theme.of(context).textTheme.titleSmall),
+          Text(
+            UiText.catalogFilters7,
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
@@ -114,11 +121,13 @@ extension _CatalogFilters on _DownloadPageState {
                   child: DropdownButtonFormField<String>(
                     initialValue: eventTypeValue,
                     isExpanded: true,
-                    decoration: const InputDecoration(labelText: '活动类型'),
+                    decoration: const InputDecoration(
+                      labelText: UiText.catalogFilters8,
+                    ),
                     items: [
                       const DropdownMenuItem<String>(
                         value: '',
-                        child: Text('全部活动类型'),
+                        child: Text(UiText.catalogFilters9),
                       ),
                       ...eventTypes.map(
                         (type) => DropdownMenuItem<String>(
@@ -147,7 +156,7 @@ extension _CatalogFilters on _DownloadPageState {
                     actionFilter: '',
                   ),
                   icon: const Icon(Icons.clear),
-                  label: const Text('清除筛选'),
+                  label: const Text(UiText.catalogFilters6),
                 ),
             ],
           ),

@@ -48,14 +48,14 @@ class StorageRoot {
             ? Directory('${documents.path}/$path')
             : Directory(path);
         if (!await File('${custom.path}/$_marker').exists()) {
-          throw const FileSystemException('找不到已选目录');
+          throw const FileSystemException(UiText.storageRoot1);
         }
         await _probe(custom);
         store.active = custom;
         return store;
       }
     } catch (_) {
-      store.warning = '已选目录不可用，暂时使用默认目录。原文件仍在原目录。';
+      store.warning = UiText.storageRoot2;
     }
     try {
       await standard.create(recursive: true);
@@ -63,7 +63,7 @@ class StorageRoot {
     } on FileSystemException {
       store.active = Directory('${support.path}/SekaiTextData');
       await store.active.create(recursive: true);
-      store.warning = '默认目录不可写，已改用应用支持目录。';
+      store.warning = UiText.storageRoot3;
     }
     if (!mobile) {
       await store._importLegacyProjects();
@@ -75,7 +75,7 @@ class StorageRoot {
           await previous.rename(cache.path);
         }
       } on FileSystemException {
-        store.warning = '旧媒体缓存未迁移，图片和语音将按需重新下载。';
+        store.warning = UiText.storageRoot4;
       }
     }
     return store;
@@ -123,7 +123,7 @@ class StorageRoot {
       }
       await marker.create();
     } on FileSystemException {
-      warning = '部分旧项目或下载未能复制，原文件仍保留在文档目录。';
+      warning = UiText.storageRoot5;
     }
   }
 
@@ -148,7 +148,7 @@ class StorageRoot {
       return;
     }
     if (!selected.isAbsolute || !await selected.exists()) {
-      throw const FileSystemException('请选择可直接读写的本地目录');
+      throw const FileSystemException(UiText.storageRoot6);
     }
     final target = Directory(await selected.resolveSymbolicLinks());
     final normalized = FileService._normalizePath(target.path);
@@ -159,13 +159,13 @@ class StorageRoot {
             normalized == '$base/$name' ||
             normalized.startsWith('$base/$name/'),
       )) {
-        throw const FileSystemException('不能使用项目或缓存目录作为根目录');
+        throw const FileSystemException(UiText.storageRoot7);
       }
     }
     final marker = File('${target.path}/$_marker');
     if (!await marker.exists() &&
         !await target.list(followLinks: false).isEmpty) {
-      throw const FileSystemException('请选择空文件夹或曾使用过的 Sekai Text 根目录');
+      throw const FileSystemException(UiText.storageRoot8);
     }
     await _probe(target);
     if (!await marker.exists()) await marker.create(exclusive: true);
@@ -189,7 +189,7 @@ class StorageRoot {
     if (name.trim().isEmpty ||
         name != FileService.sanitizeFileName(name) ||
         name.startsWith('.')) {
-      throw const FormatException('请输入不含路径分隔符的文件夹名称');
+      throw const FormatException(UiText.storageRoot9);
     }
     final folder = Directory('${_documents.path}/SekaiText-$name');
     await folder.create();

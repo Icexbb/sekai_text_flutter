@@ -1,3 +1,5 @@
+import '../../l10n/ui_text.dart';
+
 import 'dart:async';
 import 'dart:io';
 
@@ -29,9 +31,9 @@ part 'download_lists.dart';
 part 'download_refresh.dart';
 
 enum _DownloadPanel {
-  catalog('故事', '故事目录'),
-  tasks('任务', '下载任务'),
-  files('文件', '已下载文件');
+  catalog(UiText.downloadPage1, UiText.downloadPage2),
+  tasks(UiText.downloadPage3, UiText.downloadLists3),
+  files(UiText.downloadPage4, UiText.downloadPage5);
 
   const _DownloadPanel(this.label, this.description);
   final String label;
@@ -118,7 +120,7 @@ class _DownloadPageState extends State<DownloadPage> {
     try {
       await SettingsService.saveDownloadConflictPolicy(policy);
     } catch (_) {
-      if (mounted) setState(() => _message = '未能保存同名文件设置');
+      if (mounted) setState(() => _message = UiText.downloadPage6);
     }
   }
 
@@ -165,8 +167,11 @@ class _DownloadPageState extends State<DownloadPage> {
                   ),
                 ),
                 PopupMenuButton<DownloadConflictPolicy>(
-                  tooltip:
-                      '同名文件：${_conflictPolicy == DownloadConflictPolicy.skip ? '跳过' : '替换'}',
+                  tooltip: uiMessages.downloadPage7(
+                    _conflictPolicy == DownloadConflictPolicy.skip
+                        ? UiText.downloadPage8
+                        : UiText.downloadPage9,
+                  ),
                   iconColor: headerText,
                   icon: const Icon(Icons.more_vert),
                   initialValue: _conflictPolicy,
@@ -175,17 +180,17 @@ class _DownloadPageState extends State<DownloadPage> {
                   itemBuilder: (_) => const [
                     PopupMenuItem(
                       value: DownloadConflictPolicy.skip,
-                      child: Text('同名文件：跳过'),
+                      child: Text(UiText.downloadPage10),
                     ),
                     PopupMenuItem(
                       value: DownloadConflictPolicy.replace,
-                      child: Text('同名文件：替换'),
+                      child: Text(UiText.downloadPage11),
                     ),
                   ],
                 ),
                 if (_panel == _DownloadPanel.catalog)
                   IconButton(
-                    tooltip: '刷新目录',
+                    tooltip: UiText.downloadPage12,
                     onPressed: _catalogLoading
                         ? null
                         : () => _loadCatalog(refresh: true),
@@ -338,13 +343,13 @@ class _DownloadPageState extends State<DownloadPage> {
                 ),
                 label: Text(
                   _downloading
-                      ? '暂停下载'
+                      ? UiText.downloadPage13
                       : _batchSubmitting
-                      ? '正在处理章节…'
+                      ? UiText.downloadPage14
                       : switch (chapterCount) {
-                          0 => '请勾选章节',
-                          1 => '下载并打开章节',
-                          _ => '下载所选 $chapterCount 个章节',
+                          0 => UiText.downloadPage15,
+                          1 => UiText.downloadPage16,
+                          _ => uiMessages.downloadPage17('$chapterCount'),
                         },
                 ),
               ),

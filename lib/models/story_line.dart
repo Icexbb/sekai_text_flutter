@@ -3,10 +3,10 @@ part of '../models.dart';
 enum StoryLineKind { dialogue, scene }
 
 enum TranslationBodyState {
-  untranslated('未译'),
-  intentionallyEmpty('有意留空'),
-  original('沿用原文'),
-  translated('已译');
+  untranslated(UiText.storyLine1),
+  intentionallyEmpty(UiText.storyLine2),
+  original(UiText.storyLine3),
+  translated(UiText.storyLine4);
 
   const TranslationBodyState(this.label);
 
@@ -125,8 +125,8 @@ class StoryLine {
               windowDisplayName.split('_').first.trim().isEmpty));
 
   String get label => switch (kind) {
-    StoryLineKind.dialogue => isNarration ? '旁白' : speaker,
-    StoryLineKind.scene => '场景',
+    StoryLineKind.dialogue => isNarration ? UiText.storyLine5 : speaker,
+    StoryLineKind.scene => UiText.scriptDocument4,
   };
 
   String get effectiveSpeaker =>

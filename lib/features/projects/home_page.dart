@@ -1,3 +1,5 @@
+import '../../l10n/ui_text.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -37,20 +39,20 @@ class HomePage extends StatefulWidget {
 }
 
 enum _ProjectFilter {
-  all('全部项目'),
-  untouched('未开始'),
-  inProgress('翻译中'),
-  complete('正文已处理');
+  all(UiText.homePage1),
+  untouched(UiText.homePage2),
+  inProgress(UiText.homePage3),
+  complete(UiText.homePage4);
 
   const _ProjectFilter(this.label);
   final String label;
 }
 
 enum _ProjectSort {
-  recent('最近更新'),
-  oldest('最早更新'),
-  name('文件名升序'),
-  nameDescending('文件名降序');
+  recent(UiText.homePage5),
+  oldest(UiText.homePage6),
+  name(UiText.homePage7),
+  nameDescending(UiText.homePage8);
 
   const _ProjectSort(this.label);
   final String label;
@@ -158,16 +160,16 @@ class _HomePageState extends State<HomePage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('删除项目？'),
-        content: Text('将删除“${entry.fileName}”的本地翻译进度。下载缓存不会删除。'),
+        title: const Text(UiText.homePage9),
+        content: Text(uiMessages.homePage10(entry.fileName)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('取消'),
+            child: const Text(UiText.appShell14),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('删除'),
+            child: const Text(UiText.downloadFileActions23),
           ),
         ],
       ),
@@ -177,8 +179,9 @@ class _HomePageState extends State<HomePage> {
       await widget.onDeleteProject(entry.project);
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('删除项目失败：$error')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(uiMessages.homePage11('$error'))),
+        );
       }
     }
   }
@@ -220,13 +223,13 @@ class _HomePageState extends State<HomePage> {
                       spacing: 8,
                       children: [
                         Text(
-                          '项目管理',
+                          UiText.homePage12,
                           style: Theme.of(context).textTheme.titleLarge,
                         ),
                         TextButton.icon(
                           onPressed: widget.onImportProject,
                           icon: const Icon(Icons.file_upload_outlined),
-                          label: const Text('导入项目快照'),
+                          label: const Text(UiText.homePage13),
                         ),
                       ],
                     ),
@@ -236,12 +239,12 @@ class _HomePageState extends State<HomePage> {
                       onChanged: (_) => setState(() {}),
                       textInputAction: TextInputAction.search,
                       decoration: InputDecoration(
-                        labelText: '搜索文件名',
+                        labelText: UiText.homePage14,
                         prefixIcon: const Icon(Icons.search),
                         suffixIcon: _search.text.isEmpty
                             ? null
                             : IconButton(
-                                tooltip: '清除搜索',
+                                tooltip: UiText.catalogView9,
                                 onPressed: () => setState(_search.clear),
                                 icon: const Icon(Icons.clear),
                               ),
@@ -252,7 +255,7 @@ class _HomePageState extends State<HomePage> {
                       spacing: 8,
                       children: [
                         PopupMenuButton<_ProjectFilter>(
-                          tooltip: '筛选项目',
+                          tooltip: UiText.homePage15,
                           onSelected: (value) =>
                               setState(() => _filter = value),
                           itemBuilder: (context) => [
@@ -269,7 +272,7 @@ class _HomePageState extends State<HomePage> {
                           ),
                         ),
                         PopupMenuButton<_ProjectSort>(
-                          tooltip: '排序项目',
+                          tooltip: UiText.homePage16,
                           onSelected: (value) => setState(() => _sort = value),
                           itemBuilder: (context) => [
                             for (final option in _ProjectSort.values)
@@ -287,20 +290,23 @@ class _HomePageState extends State<HomePage> {
                   if (snapshot.connectionState == ConnectionState.waiting)
                     const LinearProgressIndicator(),
                   if (snapshot.hasError) ...[
-                    const Text('无法读取本地项目'),
+                    const Text(UiText.homePage17),
                     Align(
                       alignment: Alignment.centerLeft,
                       child: TextButton(
                         onPressed: () =>
                             setState(() => _projects = _loadProjects()),
-                        child: const Text('重试'),
+                        child: const Text(UiText.homePage18),
                       ),
                     ),
                   ] else if (projects.isNotEmpty)
                     Text(
                       visible.isEmpty
-                          ? '没有符合条件的项目'
-                          : '显示 ${visible.length} / ${projects.length} 个项目',
+                          ? UiText.homePage19
+                          : uiMessages.homePage20(
+                              '${visible.length}',
+                              '${projects.length}',
+                            ),
                     ),
                   if (!snapshot.hasError &&
                       projects.isNotEmpty &&
@@ -316,7 +322,7 @@ class _HomePageState extends State<HomePage> {
                           });
                         },
                         icon: const Icon(Icons.filter_alt_off_outlined),
-                        label: const Text('清除搜索和筛选'),
+                        label: const Text(UiText.homePage21),
                       ),
                     ),
                 ],
@@ -355,14 +361,27 @@ class _HomePageState extends State<HomePage> {
             subtitle: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('翻译 · 已处理 ${entry.processed} / ${entry.total}'),
+                Text(
+                  uiMessages.homePage22('${entry.processed}', '${entry.total}'),
+                ),
                 Text(
                   entry.reviewTotal == 0
-                      ? '校对 · ${project.script.referenceExtras.isEmpty ? '未导入参考译文' : '无可匹配条目'}'
-                      : '校对 · ${entry.reviewTotal - entry.pendingReview} / ${entry.reviewTotal}',
+                      ? uiMessages.homePage23(
+                          project.script.referenceExtras.isEmpty
+                              ? UiText.homePage24
+                              : UiText.homePage25,
+                        )
+                      : uiMessages.homePage26(
+                          '${entry.reviewTotal - entry.pendingReview}',
+                          '${entry.reviewTotal}',
+                        ),
                 ),
                 if (project.script.referenceExtras.isNotEmpty)
-                  Text('参考稿多出 ${project.script.referenceExtras.length} 条'),
+                  Text(
+                    uiMessages.homePage27(
+                      '${project.script.referenceExtras.length}',
+                    ),
+                  ),
                 Text(date, style: Theme.of(context).textTheme.bodySmall),
               ],
             ),
@@ -371,7 +390,7 @@ class _HomePageState extends State<HomePage> {
               unawaited(widget.onOpenProject(project));
             },
             trailing: PopupMenuButton<String>(
-              tooltip: '项目操作',
+              tooltip: UiText.homePage28,
               onSelected: (value) {
                 switch (value) {
                   case 'export':
@@ -383,9 +402,12 @@ class _HomePageState extends State<HomePage> {
                 }
               },
               itemBuilder: (context) => const [
-                PopupMenuItem(value: 'export', child: Text('导出项目快照')),
-                PopupMenuItem(value: 'share', child: Text('分享项目快照')),
-                PopupMenuItem(value: 'delete', child: Text('删除项目')),
+                PopupMenuItem(
+                  value: 'export',
+                  child: Text(UiText.fileService9),
+                ),
+                PopupMenuItem(value: 'share', child: Text(UiText.homePage29)),
+                PopupMenuItem(value: 'delete', child: Text(UiText.homePage30)),
               ],
             ),
           ),
@@ -398,7 +420,7 @@ class _HomePageState extends State<HomePage> {
                   unawaited(widget.onOpenProjectReview(project));
                 },
                 icon: const Icon(Icons.arrow_forward),
-                label: Text('跳到待确认 · ${entry.pendingReview} 条'),
+                label: Text(uiMessages.homePage31('${entry.pendingReview}')),
               ),
             ),
         ],
@@ -460,19 +482,19 @@ class _ProjectSpotlight extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              script?.name ?? '翻译编辑',
+              script?.name ?? UiText.editorPage6,
               style: Theme.of(context).textTheme.headlineSmall
                   ?.copyWith(color: Colors.white),
             ),
             const SizedBox(height: 8),
             if (script == null)
               Text(
-                empty ? '暂无已保存项目' : '打开本地剧本，或从故事目录下载章节。',
+                empty ? UiText.homePage32 : UiText.homePage33,
                 style: const TextStyle(color: Color(0xffd9e7f5)),
               )
             else ...[
               Text(
-                '已翻译 $translated / $count',
+                uiMessages.homePage34('$translated', '$count'),
                 style: const TextStyle(color: Color(0xffd9e7f5)),
               ),
               const SizedBox(height: 8),
@@ -494,7 +516,9 @@ class _ProjectSpotlight extends StatelessWidget {
                     foregroundColor: const Color(0xff092e31),
                   ),
                   onPressed: onOpenEditor,
-                  child: Text(script == null ? '打开剧本' : '继续编辑'),
+                  child: Text(
+                    script == null ? UiText.homePage35 : UiText.homePage36,
+                  ),
                 ),
                 TextButton.icon(
                   style: TextButton.styleFrom(
@@ -503,14 +527,14 @@ class _ProjectSpotlight extends StatelessWidget {
                   ),
                   onPressed: onOpenDownloads,
                   icon: const Icon(Icons.download_outlined),
-                  label: const Text('下载剧本'),
+                  label: const Text(UiText.homePage37),
                 ),
                 if (onImportProject != null)
                   TextButton.icon(
                     style: TextButton.styleFrom(foregroundColor: Colors.white),
                     onPressed: onImportProject,
                     icon: const Icon(Icons.file_upload_outlined),
-                    label: const Text('导入项目快照'),
+                    label: const Text(UiText.homePage13),
                   ),
               ],
             ),

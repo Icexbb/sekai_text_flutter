@@ -1,7 +1,3721 @@
 {
   "@@locale": "zh",
+  "androidReadExternalFileFailed": "无法读取外部文件",
+  "@androidReadExternalFileFailed": {
+    "description": "Android 原生文件导入失败"
+  },
   "projectsTab": "项目",
   "downloadsTab": "下载",
   "editorTab": "编辑",
-  "settingsTab": "设置"
+  "settingsTab": "设置",
+  "main1": "无法初始化应用数据目录，请检查设备存储空间和目录权限后重启。\n{value1}",
+  "@main1": {
+    "description": "界面文案 · main",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "appShell1": "当前项目保存失败",
+  "@appShell1": {
+    "description": "界面文案 · app_shell"
+  },
+  "appShell2": "当前译文仍在编辑器中。可以重试保存，或导出项目快照备份。",
+  "@appShell2": {
+    "description": "界面文案 · app_shell"
+  },
+  "appShell3": "留在当前项目",
+  "@appShell3": {
+    "description": "界面文案 · app_shell"
+  },
+  "appShell4": "导出快照",
+  "@appShell4": {
+    "description": "界面文案 · app_shell"
+  },
+  "appShell5": "重试保存",
+  "@appShell5": {
+    "description": "界面文案 · app_shell"
+  },
+  "appShell6": "文件没有可编辑的剧本事件",
+  "@appShell6": {
+    "description": "界面文案 · app_shell"
+  },
+  "appShell7": "打开剧本失败：{value1}",
+  "@appShell7": {
+    "description": "界面文案 · app_shell",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "appShell8": "已从系统文件打开 {value1} 个剧本事件",
+  "@appShell8": {
+    "description": "界面文案 · app_shell",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "appShell9": "打开系统文件失败：{value1}",
+  "@appShell9": {
+    "description": "界面文案 · app_shell",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "appShell10": "已收到 {value1}，请先打开剧本再加载翻译文件",
+  "@appShell10": {
+    "description": "界面文案 · app_shell",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "appShell11": "加载系统翻译文件失败：{value1}",
+  "@appShell11": {
+    "description": "界面文案 · app_shell",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "appShell12": "打开翻译文件：{value1}",
+  "@appShell12": {
+    "description": "界面文案 · app_shell",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "appShell13": "请选择这个系统文件在当前剧本中的用途。",
+  "@appShell13": {
+    "description": "界面文案 · app_shell"
+  },
+  "appShell14": "取消",
+  "@appShell14": {
+    "description": "界面文案 · app_shell"
+  },
+  "appShell15": "加载为译文",
+  "@appShell15": {
+    "description": "界面文案 · app_shell"
+  },
+  "appShell16": "加载为校对文件",
+  "@appShell16": {
+    "description": "界面文案 · app_shell"
+  },
+  "appShell17": "请先打开剧本，再加载译文或校对文件",
+  "@appShell17": {
+    "description": "界面文案 · app_shell"
+  },
+  "appShell18": "加载下载翻译文件失败：{value1}",
+  "@appShell18": {
+    "description": "界面文案 · app_shell",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "appShell19": "替换校对参考？",
+  "@appShell19": {
+    "description": "界面文案 · app_shell"
+  },
+  "appShell20": "替换当前译文？",
+  "@appShell20": {
+    "description": "界面文案 · app_shell"
+  },
+  "appShell21": "当前校对参考将被“{value1}”替换。",
+  "@appShell21": {
+    "description": "界面文案 · app_shell",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "appShell22": "当前译文将被“{value1}”替换。",
+  "@appShell22": {
+    "description": "界面文案 · app_shell",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "appShell23": "继续",
+  "@appShell23": {
+    "description": "界面文案 · app_shell"
+  },
+  "appShell24": "项目文件顶层必须是对象",
+  "@appShell24": {
+    "description": "界面文案 · app_shell"
+  },
+  "appShell25": "项目文件不是 Sekai Text 项目快照",
+  "@appShell25": {
+    "description": "界面文案 · app_shell"
+  },
+  "appShell26": "项目导入失败：{value1}",
+  "@appShell26": {
+    "description": "界面文案 · app_shell",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "appShell27": "覆盖本地项目？",
+  "@appShell27": {
+    "description": "界面文案 · app_shell"
+  },
+  "appShell28": "本地已有“{value1}”的项目快照。继续导入会覆盖本地译文、校对状态和滚动位置。",
+  "@appShell28": {
+    "description": "界面文案 · app_shell",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "appShell29": "覆盖",
+  "@appShell29": {
+    "description": "界面文案 · app_shell"
+  },
+  "appShell30": "无法写入导入的项目",
+  "@appShell30": {
+    "description": "界面文案 · app_shell"
+  },
+  "appShell31": "已导入项目：{value1}",
+  "@appShell31": {
+    "description": "界面文案 · app_shell",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "appShell32": "已取消导出",
+  "@appShell32": {
+    "description": "界面文案 · app_shell"
+  },
+  "appShell33": "项目已导出",
+  "@appShell33": {
+    "description": "界面文案 · app_shell"
+  },
+  "appShell34": "项目导出失败：{value1}",
+  "@appShell34": {
+    "description": "界面文案 · app_shell",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "appShell35": "已打开项目快照分享面板",
+  "@appShell35": {
+    "description": "界面文案 · app_shell"
+  },
+  "appShell36": "项目分享失败：{value1}",
+  "@appShell36": {
+    "description": "界面文案 · app_shell",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "areaDialogue1": "每月对话 · 20{value1}-{value2}",
+  "@areaDialogue1": {
+    "description": "界面文案 · area_dialogue",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "areaDialogue2": "愚人节 · {value1}",
+  "@areaDialogue2": {
+    "description": "界面文案 · area_dialogue",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "areaDialogue3": "{value1} 周年对话",
+  "@areaDialogue3": {
+    "description": "界面文案 · area_dialogue",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "areaDialogue4": "其他限定对话",
+  "@areaDialogue4": {
+    "description": "界面文案 · area_dialogue"
+  },
+  "areaDialogue5": "其他更新／未归类",
+  "@areaDialogue5": {
+    "description": "界面文案 · area_dialogue"
+  },
+  "areaDialogue6": "第 {value1} 期 · {value2}（ID {value3}）",
+  "@areaDialogue6": {
+    "description": "界面文案 · area_dialogue",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      },
+      "value3": {
+        "type": "String"
+      }
+    }
+  },
+  "areaDialogue7": "初始对话（推断）",
+  "@areaDialogue7": {
+    "description": "界面文案 · area_dialogue"
+  },
+  "areaDialogue8": "对话类型",
+  "@areaDialogue8": {
+    "description": "界面文案 · area_dialogue"
+  },
+  "areaDialogue9": "更新批次",
+  "@areaDialogue9": {
+    "description": "界面文案 · area_dialogue"
+  },
+  "areaDialogue10": "解锁活动",
+  "@areaDialogue10": {
+    "description": "界面文案 · area_dialogue"
+  },
+  "areaDialogue11": "追加活动（推断）",
+  "@areaDialogue11": {
+    "description": "界面文案 · area_dialogue"
+  },
+  "areaDialogue12": "归档日期",
+  "@areaDialogue12": {
+    "description": "界面文案 · area_dialogue"
+  },
+  "areaDialogue13": "普通",
+  "@areaDialogue13": {
+    "description": "界面文案 · area_dialogue"
+  },
+  "areaDialogue14": "限定",
+  "@areaDialogue14": {
+    "description": "界面文案 · area_dialogue"
+  },
+  "areaDialogue15": "未分类",
+  "@areaDialogue15": {
+    "description": "界面文案 · area_dialogue"
+  },
+  "areaDialogue16": "其他（{value1}）",
+  "@areaDialogue16": {
+    "description": "界面文案 · area_dialogue",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "areaDialogue17": "无活动关联／未归类",
+  "@areaDialogue17": {
+    "description": "界面文案 · area_dialogue"
+  },
+  "areaDialogue18": "初始／特殊批次／未归类",
+  "@areaDialogue18": {
+    "description": "界面文案 · area_dialogue"
+  },
+  "areaDialogue19": "{value1} 年",
+  "@areaDialogue19": {
+    "description": "界面文案 · area_dialogue",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "areaDialogue20": "年份未知",
+  "@areaDialogue20": {
+    "description": "界面文案 · area_dialogue"
+  },
+  "areaDialogue21": "未设置归档日期",
+  "@areaDialogue21": {
+    "description": "界面文案 · area_dialogue"
+  },
+  "areaDialogueRange1": "请输入正整数 TalkId，可加 S 前缀",
+  "@areaDialogueRange1": {
+    "description": "界面文案 · area_dialogue_range"
+  },
+  "areaDialogueRange2": "请输入正整数 ID",
+  "@areaDialogueRange2": {
+    "description": "界面文案 · area_dialogue_range"
+  },
+  "areaDialogueRange3": "TalkId 范围两端须同为普通或特殊编号",
+  "@areaDialogueRange3": {
+    "description": "界面文案 · area_dialogue_range"
+  },
+  "areaDialogueRange4": "起始编号不能大于结束编号",
+  "@areaDialogueRange4": {
+    "description": "界面文案 · area_dialogue_range"
+  },
+  "flashback1": "卡面剧情",
+  "@flashback1": {
+    "description": "界面文案 · flashback"
+  },
+  "flashback2": "活动剧情",
+  "@flashback2": {
+    "description": "界面文案 · flashback"
+  },
+  "flashback3": "主线序章",
+  "@flashback3": {
+    "description": "界面文案 · flashback"
+  },
+  "flashback4": "主线剧情",
+  "@flashback4": {
+    "description": "界面文案 · flashback"
+  },
+  "flashback5": "未知剧情",
+  "@flashback5": {
+    "description": "界面文案 · flashback"
+  },
+  "flashback6": "第 {value1} 期 · {value2}",
+  "@flashback6": {
+    "description": "界面文案 · flashback",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "flashback7": "{value1} · 第 {value2} 话",
+  "@flashback7": {
+    "description": "界面文案 · flashback",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "projectSnapshot1": "关闭",
+  "@projectSnapshot1": {
+    "description": "界面文案 · project_snapshot"
+  },
+  "projectSnapshot2": "{value1}",
+  "@projectSnapshot2": {
+    "description": "界面文案 · project_snapshot",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "projectSnapshot3": "未命名项目",
+  "@projectSnapshot3": {
+    "description": "界面文案 · project_snapshot"
+  },
+  "scriptDocument1": "剧本缺少有效的 ScenarioId",
+  "@scriptDocument1": {
+    "description": "界面文案 · script_document"
+  },
+  "scriptDocument2": "当前事件与原剧本不一致，请恢复原剧本事件或使用旧 TXT",
+  "@scriptDocument2": {
+    "description": "界面文案 · script_document"
+  },
+  "scriptDocument3": "剧本 JSON 顶层必须是对象",
+  "@scriptDocument3": {
+    "description": "界面文案 · script_document"
+  },
+  "scriptDocument4": "场景",
+  "@scriptDocument4": {
+    "description": "界面文案 · script_document"
+  },
+  "storyCatalog1": "其他",
+  "@storyCatalog1": {
+    "description": "界面文案 · story_catalog"
+  },
+  "storyCatalog2": "前篇",
+  "@storyCatalog2": {
+    "description": "界面文案 · story_catalog"
+  },
+  "storyCatalog3": "后篇",
+  "@storyCatalog3": {
+    "description": "界面文案 · story_catalog"
+  },
+  "storyCatalog4": "第{value1}话",
+  "@storyCatalog4": {
+    "description": "界面文案 · story_catalog",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "storyCatalog5": "活动 ID {value1}",
+  "@storyCatalog5": {
+    "description": "界面文案 · story_catalog",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "storyCatalog6": "未知组合",
+  "@storyCatalog6": {
+    "description": "界面文案 · story_catalog"
+  },
+  "storyCatalog7": "第{value1}章{value2}",
+  "@storyCatalog7": {
+    "description": "界面文案 · story_catalog",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "storyCatalog8": "活动 {value1}",
+  "@storyCatalog8": {
+    "description": "界面文案 · story_catalog",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "storyCatalog9": "角色{value1}",
+  "@storyCatalog9": {
+    "description": "界面文案 · story_catalog",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "storyCatalog10": "地图 {value1}",
+  "@storyCatalog10": {
+    "description": "界面文案 · story_catalog",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "storyCatalog11": "对话{value1}",
+  "@storyCatalog11": {
+    "description": "界面文案 · story_catalog",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "storyCatalog12": "语音{value1}",
+  "@storyCatalog12": {
+    "description": "界面文案 · story_catalog",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "storyCatalog13": "春季语音",
+  "@storyCatalog13": {
+    "description": "界面文案 · story_catalog"
+  },
+  "storyCatalog14": "夏季语音",
+  "@storyCatalog14": {
+    "description": "界面文案 · story_catalog"
+  },
+  "storyCatalog15": "秋季语音",
+  "@storyCatalog15": {
+    "description": "界面文案 · story_catalog"
+  },
+  "storyCatalog16": "冬季语音",
+  "@storyCatalog16": {
+    "description": "界面文案 · story_catalog"
+  },
+  "storyCatalog17": "新年语音",
+  "@storyCatalog17": {
+    "description": "界面文案 · story_catalog"
+  },
+  "storyCatalog18": "节分语音",
+  "@storyCatalog18": {
+    "description": "界面文案 · story_catalog"
+  },
+  "storyCatalog19": "情人节语音",
+  "@storyCatalog19": {
+    "description": "界面文案 · story_catalog"
+  },
+  "storyCatalog20": "女儿节语音",
+  "@storyCatalog20": {
+    "description": "界面文案 · story_catalog"
+  },
+  "storyCatalog21": "白情语音",
+  "@storyCatalog21": {
+    "description": "界面文案 · story_catalog"
+  },
+  "storyCatalog22": "愚人节语音",
+  "@storyCatalog22": {
+    "description": "界面文案 · story_catalog"
+  },
+  "storyCatalog23": "七夕语音",
+  "@storyCatalog23": {
+    "description": "界面文案 · story_catalog"
+  },
+  "storyCatalog24": "万圣节语音",
+  "@storyCatalog24": {
+    "description": "界面文案 · story_catalog"
+  },
+  "storyCatalog25": "圣诞节语音",
+  "@storyCatalog25": {
+    "description": "界面文案 · story_catalog"
+  },
+  "storyCatalog26": "年末语音",
+  "@storyCatalog26": {
+    "description": "界面文案 · story_catalog"
+  },
+  "storyCatalog27": "生日语音",
+  "@storyCatalog27": {
+    "description": "界面文案 · story_catalog"
+  },
+  "storyCatalog28": "纪念日语音",
+  "@storyCatalog28": {
+    "description": "界面文案 · story_catalog"
+  },
+  "storyCatalog29": "系统语音{value1}",
+  "@storyCatalog29": {
+    "description": "界面文案 · story_catalog",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "storyCatalog30": "系统语音",
+  "@storyCatalog30": {
+    "description": "界面文案 · story_catalog"
+  },
+  "storyCatalog31": "生日卡",
+  "@storyCatalog31": {
+    "description": "界面文案 · story_catalog"
+  },
+  "storyCatalog32": "第 {value1} 话 · {value2}",
+  "@storyCatalog32": {
+    "description": "界面文案 · story_catalog",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "storyCatalog33": "25时、ナイトコードで。",
+  "@storyCatalog33": {
+    "description": "界面文案 · story_catalog"
+  },
+  "storyLine1": "未译",
+  "@storyLine1": {
+    "description": "界面文案 · story_line"
+  },
+  "storyLine2": "有意留空",
+  "@storyLine2": {
+    "description": "界面文案 · story_line"
+  },
+  "storyLine3": "沿用原文",
+  "@storyLine3": {
+    "description": "界面文案 · story_line"
+  },
+  "storyLine4": "已译",
+  "@storyLine4": {
+    "description": "界面文案 · story_line"
+  },
+  "storyLine5": "旁白",
+  "@storyLine5": {
+    "description": "界面文案 · story_line"
+  },
+  "storySource1": "特殊剧情",
+  "@storySource1": {
+    "description": "界面文案 · story_source"
+  },
+  "storySource2": "角色剧情",
+  "@storySource2": {
+    "description": "界面文案 · story_source"
+  },
+  "storySource3": "地图对话",
+  "@storySource3": {
+    "description": "界面文案 · story_source"
+  },
+  "storySource4": "主界面语音",
+  "@storySource4": {
+    "description": "界面文案 · story_source"
+  },
+  "storySource5": "自动",
+  "@storySource5": {
+    "description": "界面文案 · story_source"
+  },
+  "translationDocument1": "校对参考",
+  "@translationDocument1": {
+    "description": "界面文案 · translation_document"
+  },
+  "translationDocument2": "译文",
+  "@translationDocument2": {
+    "description": "界面文案 · translation_document"
+  },
+  "translationDocument3": "匹配 {value1}",
+  "@translationDocument3": {
+    "description": "界面文案 · translation_document",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "translationDocument4": "类型不一致 {value1}",
+  "@translationDocument4": {
+    "description": "界面文案 · translation_document",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "translationDocument5": "缺失 {value1}",
+  "@translationDocument5": {
+    "description": "界面文案 · translation_document",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "translationDocument6": "多出 {value1}",
+  "@translationDocument6": {
+    "description": "界面文案 · translation_document",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "translationDocument7": "已加载{value1}：原稿 {value2} 行，文件 {value3} 行（{value4}）",
+  "@translationDocument7": {
+    "description": "界面文案 · translation_document",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      },
+      "value3": {
+        "type": "String"
+      },
+      "value4": {
+        "type": "String"
+      }
+    }
+  },
+  "translationDocument8": "TXT v2 第 {value1} 行：{value2}",
+  "@translationDocument8": {
+    "description": "界面文案 · translation_document",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "translationDocument9": "正文前缺少条目标记",
+  "@translationDocument9": {
+    "description": "界面文案 · translation_document"
+  },
+  "translationDocument10": "第一条有效行必须是 @version:2",
+  "@translationDocument10": {
+    "description": "界面文案 · translation_document"
+  },
+  "translationDocument11": "@scenario 重复或位置不合法",
+  "@translationDocument11": {
+    "description": "界面文案 · translation_document"
+  },
+  "translationDocument12": "剧本标识不匹配，当前剧本为 {value1}",
+  "@translationDocument12": {
+    "description": "界面文案 · translation_document",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "translationDocument13": "缺少 @scenario",
+  "@translationDocument13": {
+    "description": "界面文案 · translation_document"
+  },
+  "translationDocument14": "未知标签或条目标记格式错误",
+  "@translationDocument14": {
+    "description": "界面文案 · translation_document"
+  },
+  "translationDocument15": "条目编号或说话人格式错误",
+  "@translationDocument15": {
+    "description": "界面文案 · translation_document"
+  },
+  "translationDocument16": "重复条目 @{value1}",
+  "@translationDocument16": {
+    "description": "界面文案 · translation_document",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "translationDocument17": "条目 @{value1} 的类型或编号与原剧本不匹配",
+  "@translationDocument17": {
+    "description": "界面文案 · translation_document",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "translationDocument18": "TXT v2 缺少版本或剧本标识",
+  "@translationDocument18": {
+    "description": "界面文案 · translation_document"
+  },
+  "translationDocument19": "TXT v2 缺少条目 @{value1}",
+  "@translationDocument19": {
+    "description": "界面文案 · translation_document",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "translationDocument20": "对话 {value1} 的说话人包含换行",
+  "@translationDocument20": {
+    "description": "界面文案 · translation_document",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "translationRules1": "请填写匹配规则和检查提示",
+  "@translationRules1": {
+    "description": "界面文案 · translation_rules"
+  },
+  "translationValidation1": "译文为空",
+  "@translationValidation1": {
+    "description": "界面文案 · translation_validation"
+  },
+  "translationValidation2": "译文超过 {value1} 行",
+  "@translationValidation2": {
+    "description": "界面文案 · translation_validation",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "translationValidation3": "校对参考超过 {value1} 行",
+  "@translationValidation3": {
+    "description": "界面文案 · translation_validation",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "translationValidation4": "第 {value1} 行：{value2}",
+  "@translationValidation4": {
+    "description": "界面文案 · translation_validation",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "translationValidation5": "第 {value1} 行为空",
+  "@translationValidation5": {
+    "description": "界面文案 · translation_validation",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "translationValidation6": "第 {value1} 行省略号应使用六个半角句号“{value2}”",
+  "@translationValidation6": {
+    "description": "界面文案 · translation_validation",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "translationValidation7": "第 {value1} 行建议使用全角括号“（）”",
+  "@translationValidation7": {
+    "description": "界面文案 · translation_validation",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "translationValidation8": "第 {value1} 行建议使用中文标点",
+  "@translationValidation8": {
+    "description": "界面文案 · translation_validation",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "translationValidation9": "第 {value1} 行建议将“欸”改为“诶”",
+  "@translationValidation9": {
+    "description": "界面文案 · translation_validation",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "translationValidation10": "第 {value1} 行句尾缺少标点",
+  "@translationValidation10": {
+    "description": "界面文案 · translation_validation",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "translationValidation11": "第 {value1} 行括号/引号前缺少标点",
+  "@translationValidation11": {
+    "description": "界面文案 · translation_validation",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "translationValidation12": "第 {value1} 行标点重复",
+  "@translationValidation12": {
+    "description": "界面文案 · translation_validation",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "translationValidation13": "第 {value1} 行加权长度超过 {value2}",
+  "@translationValidation13": {
+    "description": "界面文案 · translation_validation",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "translationValidation14": "第 {value1} 行破折号建议使用“——”",
+  "@translationValidation14": {
+    "description": "界面文案 · translation_validation",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "backgroundDownload1": "正在下载：{displayName} · {progress}",
+  "@backgroundDownload1": {
+    "description": "界面文案 · background_download"
+  },
+  "backgroundDownload2": "已完成：{displayName}",
+  "@backgroundDownload2": {
+    "description": "界面文案 · background_download"
+  },
+  "backgroundDownload3": "下载失败：{displayName}",
+  "@backgroundDownload3": {
+    "description": "界面文案 · background_download"
+  },
+  "backgroundDownload4": "已暂停：{displayName}",
+  "@backgroundDownload4": {
+    "description": "界面文案 · background_download"
+  },
+  "backgroundDownload5": "已取消：{displayName}",
+  "@backgroundDownload5": {
+    "description": "界面文案 · background_download"
+  },
+  "backgroundDownload6": "后台下载失败{value1}",
+  "@backgroundDownload6": {
+    "description": "界面文案 · background_download",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "backgroundDownload7": "后台下载任务不存在",
+  "@backgroundDownload7": {
+    "description": "界面文案 · background_download"
+  },
+  "catalog1": "没有可用的故事数据源",
+  "@catalog1": {
+    "description": "界面文案 · catalog"
+  },
+  "catalog2": "{value1} 不是 JSON 数组",
+  "@catalog2": {
+    "description": "界面文案 · catalog",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "catalog3": "服务器返回的目录不是有效 JSON",
+  "@catalog3": {
+    "description": "界面文案 · catalog"
+  },
+  "catalog4": "无法加载 {value1}：{value2}",
+  "@catalog4": {
+    "description": "界面文案 · catalog",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "characters1": "没有可用的角色数据源",
+  "@characters1": {
+    "description": "界面文案 · characters"
+  },
+  "characters2": "角色目录不是 JSON 数组",
+  "@characters2": {
+    "description": "界面文案 · characters"
+  },
+  "downloadTasks1": "系统未接受后台下载任务",
+  "@downloadTasks1": {
+    "description": "界面文案 · download_tasks"
+  },
+  "fileService1": "下载已取消",
+  "@fileService1": {
+    "description": "界面文案 · file_service"
+  },
+  "fileService2": "只支持 HTTP/HTTPS 下载地址",
+  "@fileService2": {
+    "description": "界面文案 · file_service"
+  },
+  "fileService3": "iOS 仅支持 HTTPS 下载地址",
+  "@fileService3": {
+    "description": "界面文案 · file_service"
+  },
+  "fileService4": "无效的卡图资源包名",
+  "@fileService4": {
+    "description": "界面文案 · file_service"
+  },
+  "fileService5": "不支持的卡图格式",
+  "@fileService5": {
+    "description": "界面文案 · file_service"
+  },
+  "fileService6": "卡图已保存，无法打开分享菜单：{value1}",
+  "@fileService6": {
+    "description": "界面文案 · file_service",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "fileService7": "已保存到 artwork/{value1}/{value2}",
+  "@fileService7": {
+    "description": "界面文案 · file_service",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "fileService8": "导出翻译文件",
+  "@fileService8": {
+    "description": "界面文案 · file_service"
+  },
+  "fileService9": "导出项目快照",
+  "@fileService9": {
+    "description": "界面文案 · file_service"
+  },
+  "fileService10": "Sekai Text 翻译文件：{value1}",
+  "@fileService10": {
+    "description": "界面文案 · file_service",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "fileService11": "Sekai Text 项目快照：{value1}",
+  "@fileService11": {
+    "description": "界面文案 · file_service",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "fileService12": "下载目录不存在",
+  "@fileService12": {
+    "description": "界面文案 · file_service"
+  },
+  "fileService13": "无法打开下载目录",
+  "@fileService13": {
+    "description": "界面文案 · file_service"
+  },
+  "fileService14": "服务器返回 HTTP {value1}",
+  "@fileService14": {
+    "description": "界面文案 · file_service",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "fileService15": "资源超过大小限制",
+  "@fileService15": {
+    "description": "界面文案 · file_service"
+  },
+  "fileService16": "下载文件路径不在应用下载目录内",
+  "@fileService16": {
+    "description": "界面文案 · file_service"
+  },
+  "mediaCache1": "媒体资源为空",
+  "@mediaCache1": {
+    "description": "界面文案 · media_cache"
+  },
+  "mediaStore1": "服务器未返回图片",
+  "@mediaStore1": {
+    "description": "界面文案 · media_store"
+  },
+  "mediaStore2": "没有可用的图片地址",
+  "@mediaStore2": {
+    "description": "界面文案 · media_store"
+  },
+  "storageRoot1": "找不到已选目录",
+  "@storageRoot1": {
+    "description": "界面文案 · storage_root"
+  },
+  "storageRoot2": "已选目录不可用，暂时使用默认目录。原文件仍在原目录。",
+  "@storageRoot2": {
+    "description": "界面文案 · storage_root"
+  },
+  "storageRoot3": "默认目录不可写，已改用应用支持目录。",
+  "@storageRoot3": {
+    "description": "界面文案 · storage_root"
+  },
+  "storageRoot4": "旧媒体缓存未迁移，图片和语音将按需重新下载。",
+  "@storageRoot4": {
+    "description": "界面文案 · storage_root"
+  },
+  "storageRoot5": "部分旧项目或下载未能复制，原文件仍保留在文档目录。",
+  "@storageRoot5": {
+    "description": "界面文案 · storage_root"
+  },
+  "storageRoot6": "请选择可直接读写的本地目录",
+  "@storageRoot6": {
+    "description": "界面文案 · storage_root"
+  },
+  "storageRoot7": "不能使用项目或缓存目录作为根目录",
+  "@storageRoot7": {
+    "description": "界面文案 · storage_root"
+  },
+  "storageRoot8": "请选择空文件夹或曾使用过的 Sekai Text 根目录",
+  "@storageRoot8": {
+    "description": "界面文案 · storage_root"
+  },
+  "storageRoot9": "请输入不含路径分隔符的文件夹名称",
+  "@storageRoot9": {
+    "description": "界面文案 · storage_root"
+  },
+  "voicePlayback1": "语音 ID 为空",
+  "@voicePlayback1": {
+    "description": "界面文案 · voice_playback"
+  },
+  "voicePlayback2": "系统语音 ID 格式无效",
+  "@voicePlayback2": {
+    "description": "界面文案 · voice_playback"
+  },
+  "voicePlayback3": "无法识别短语音角色",
+  "@voicePlayback3": {
+    "description": "界面文案 · voice_playback"
+  },
+  "voicePlayback4": "无法识别短语音组合",
+  "@voicePlayback4": {
+    "description": "界面文案 · voice_playback"
+  },
+  "voicePlayback5": "无法建立安全连接（TLS 握手失败）",
+  "@voicePlayback5": {
+    "description": "界面文案 · voice_playback"
+  },
+  "voicePlayback6": "无法连接到服务器",
+  "@voicePlayback6": {
+    "description": "界面文案 · voice_playback"
+  },
+  "voicePlayback7": "连接或读取超时",
+  "@voicePlayback7": {
+    "description": "界面文案 · voice_playback"
+  },
+  "voicePlayback8": "没有可用的语音资源地址",
+  "@voicePlayback8": {
+    "description": "界面文案 · voice_playback"
+  },
+  "catalogFilters1": "角色名",
+  "@catalogFilters1": {
+    "description": "界面文案 · catalog_filters"
+  },
+  "catalogFilters2": "角色",
+  "@catalogFilters2": {
+    "description": "界面文案 · catalog_filters"
+  },
+  "catalogFilters3": "全部角色",
+  "@catalogFilters3": {
+    "description": "界面文案 · catalog_filters"
+  },
+  "catalogFilters4": "稀有度",
+  "@catalogFilters4": {
+    "description": "界面文案 · catalog_filters"
+  },
+  "catalogFilters5": "全部稀有度",
+  "@catalogFilters5": {
+    "description": "界面文案 · catalog_filters"
+  },
+  "catalogFilters6": "清除筛选",
+  "@catalogFilters6": {
+    "description": "界面文案 · catalog_filters"
+  },
+  "catalogFilters7": "目录筛选",
+  "@catalogFilters7": {
+    "description": "界面文案 · catalog_filters"
+  },
+  "catalogFilters8": "活动类型",
+  "@catalogFilters8": {
+    "description": "界面文案 · catalog_filters"
+  },
+  "catalogFilters9": "全部活动类型",
+  "@catalogFilters9": {
+    "description": "界面文案 · catalog_filters"
+  },
+  "catalogPreviews1": "场景 {value1}",
+  "@catalogPreviews1": {
+    "description": "界面文案 · catalog_previews",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogPreviews2": "资源包 {value1}",
+  "@catalogPreviews2": {
+    "description": "界面文案 · catalog_previews",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogPreviews3": "对话编号 {value1}",
+  "@catalogPreviews3": {
+    "description": "界面文案 · catalog_previews",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogPreviews4": "解锁：{value1}",
+  "@catalogPreviews4": {
+    "description": "界面文案 · catalog_previews",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogPreviews5": "追加（推断）：{value1}",
+  "@catalogPreviews5": {
+    "description": "界面文案 · catalog_previews",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogPreviews6": "归档：{value1}",
+  "@catalogPreviews6": {
+    "description": "界面文案 · catalog_previews",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogPreviews7": "脚本 {value1}",
+  "@catalogPreviews7": {
+    "description": "界面文案 · catalog_previews",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogPreviews8": "后续年级",
+  "@catalogPreviews8": {
+    "description": "界面文案 · catalog_previews"
+  },
+  "catalogPreviews9": "解锁条件 {value1}",
+  "@catalogPreviews9": {
+    "description": "界面文案 · catalog_previews",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogPreviews10": "语音 {value1}",
+  "@catalogPreviews10": {
+    "description": "界面文案 · catalog_previews",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogPreviews11": "暂未载入图片",
+  "@catalogPreviews11": {
+    "description": "界面文案 · catalog_previews"
+  },
+  "catalogPreviews12": "搜索活动",
+  "@catalogPreviews12": {
+    "description": "界面文案 · catalog_previews"
+  },
+  "catalogPreviews13": "搜索特殊剧情",
+  "@catalogPreviews13": {
+    "description": "界面文案 · catalog_previews"
+  },
+  "catalogPreviews14": "搜索故事",
+  "@catalogPreviews14": {
+    "description": "界面文案 · catalog_previews"
+  },
+  "catalogPreviews15": "从高到低，切换为从低到高",
+  "@catalogPreviews15": {
+    "description": "界面文案 · catalog_previews"
+  },
+  "catalogPreviews16": "从低到高，切换为从高到低",
+  "@catalogPreviews16": {
+    "description": "界面文案 · catalog_previews"
+  },
+  "catalogPreviews17": "全部",
+  "@catalogPreviews17": {
+    "description": "界面文案 · catalog_previews"
+  },
+  "catalogPreviews18": "没有匹配的项目",
+  "@catalogPreviews18": {
+    "description": "界面文案 · catalog_previews"
+  },
+  "catalogSelection1": "马拉松活动",
+  "@catalogSelection1": {
+    "description": "界面文案 · catalog_selection"
+  },
+  "catalogSelection2": "欢乐嘉年华",
+  "@catalogSelection2": {
+    "description": "界面文案 · catalog_selection"
+  },
+  "catalogView1": "目录暂不可用",
+  "@catalogView1": {
+    "description": "界面文案 · catalog_view"
+  },
+  "catalogView2": "目录刷新失败",
+  "@catalogView2": {
+    "description": "界面文案 · catalog_view"
+  },
+  "catalogView3": "检查连接后可以重新载入。",
+  "@catalogView3": {
+    "description": "界面文案 · catalog_view"
+  },
+  "catalogView4": "仍可浏览上次加载的目录。",
+  "@catalogView4": {
+    "description": "界面文案 · catalog_view"
+  },
+  "catalogView5": "重新载入",
+  "@catalogView5": {
+    "description": "界面文案 · catalog_view"
+  },
+  "catalogView6": "目录加载详情",
+  "@catalogView6": {
+    "description": "界面文案 · catalog_view"
+  },
+  "catalogView7": "查看详情",
+  "@catalogView7": {
+    "description": "界面文案 · catalog_view"
+  },
+  "catalogView8": "搜索故事或章节",
+  "@catalogView8": {
+    "description": "界面文案 · catalog_view"
+  },
+  "catalogView9": "清除搜索",
+  "@catalogView9": {
+    "description": "界面文案 · catalog_view"
+  },
+  "catalogView10": "收起筛选",
+  "@catalogView10": {
+    "description": "界面文案 · catalog_view"
+  },
+  "catalogView11": "全部加入下载列表（{value1}）",
+  "@catalogView11": {
+    "description": "界面文案 · catalog_view",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogView12": "没有匹配的地图对话",
+  "@catalogView12": {
+    "description": "界面文案 · catalog_view"
+  },
+  "catalogView13": "没有匹配的故事",
+  "@catalogView13": {
+    "description": "界面文案 · catalog_view"
+  },
+  "catalogView14": "预览故事图片",
+  "@catalogView14": {
+    "description": "界面文案 · catalog_view"
+  },
+  "catalogView15": "放大活动横幅",
+  "@catalogView15": {
+    "description": "界面文案 · catalog_view"
+  },
+  "catalogView16": "选择故事",
+  "@catalogView16": {
+    "description": "界面文案 · catalog_view"
+  },
+  "downloadExecution1": "匹配条目已在下载列表中",
+  "@downloadExecution1": {
+    "description": "界面文案 · download_execution"
+  },
+  "downloadExecution2": "已加入 {value1} 条待下载任务",
+  "@downloadExecution2": {
+    "description": "界面文案 · download_execution",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadExecution3": "加入下载列表失败：{value1}",
+  "@downloadExecution3": {
+    "description": "界面文案 · download_execution",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadExecution4": "已处理 {value1} 条下载，失败 {value2} 条",
+  "@downloadExecution4": {
+    "description": "界面文案 · download_execution",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadExecution5": "下载失败：{value1}",
+  "@downloadExecution5": {
+    "description": "界面文案 · download_execution",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadExecution6": "已下载并打开：{value1}",
+  "@downloadExecution6": {
+    "description": "界面文案 · download_execution",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadExecution7": "正在生成：{value1}",
+  "@downloadExecution7": {
+    "description": "界面文案 · download_execution",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadExecution8": "已生成并打开：{value1}",
+  "@downloadExecution8": {
+    "description": "界面文案 · download_execution",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadExecution9": "已生成章节，可从文件列表打开",
+  "@downloadExecution9": {
+    "description": "界面文案 · download_execution"
+  },
+  "downloadExecution10": "生成失败：{value1}",
+  "@downloadExecution10": {
+    "description": "界面文案 · download_execution",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadExecution11": "已提交 {value1} 个下载任务",
+  "@downloadExecution11": {
+    "description": "界面文案 · download_execution",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadExecution12": "已下载 {value1} 个章节",
+  "@downloadExecution12": {
+    "description": "界面文案 · download_execution",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadExecution13": "已生成 {value1} 个剧本",
+  "@downloadExecution13": {
+    "description": "界面文案 · download_execution",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadExecution14": "跳过 {value1} 个已完成或下载中的章节",
+  "@downloadExecution14": {
+    "description": "界面文案 · download_execution",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadExecution15": "失败 {value1} 个",
+  "@downloadExecution15": {
+    "description": "界面文案 · download_execution",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadExecution16": "正在取消下载…",
+  "@downloadExecution16": {
+    "description": "界面文案 · download_execution"
+  },
+  "downloadExecution17": "正在下载：{value1}",
+  "@downloadExecution17": {
+    "description": "界面文案 · download_execution",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadExecution18": "剧本没有可编辑事件",
+  "@downloadExecution18": {
+    "description": "界面文案 · download_execution"
+  },
+  "downloadExecution19": "正在从备用源下载：{value1}",
+  "@downloadExecution19": {
+    "description": "界面文案 · download_execution",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadExecution20": "已下载章节，可从文件列表打开",
+  "@downloadExecution20": {
+    "description": "界面文案 · download_execution"
+  },
+  "downloadExecution21": "已暂停下载，可在任务列表中继续",
+  "@downloadExecution21": {
+    "description": "界面文案 · download_execution"
+  },
+  "downloadFileActions1": "已完成下载：{value1}",
+  "@downloadFileActions1": {
+    "description": "界面文案 · download_file_actions",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadFileActions2": "当前下载请先暂停，再移除任务",
+  "@downloadFileActions2": {
+    "description": "界面文案 · download_file_actions"
+  },
+  "downloadFileActions3": "取消下载任务？",
+  "@downloadFileActions3": {
+    "description": "界面文案 · download_file_actions"
+  },
+  "downloadFileActions4": "移除下载记录？",
+  "@downloadFileActions4": {
+    "description": "界面文案 · download_file_actions"
+  },
+  "downloadFileActions5": "将取消“{value1}”的后台任务，并移除任务记录。",
+  "@downloadFileActions5": {
+    "description": "界面文案 · download_file_actions",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadFileActions6": "只移除任务记录，不删除已下载文件。",
+  "@downloadFileActions6": {
+    "description": "界面文案 · download_file_actions"
+  },
+  "downloadFileActions7": "取消并移除",
+  "@downloadFileActions7": {
+    "description": "界面文案 · download_file_actions"
+  },
+  "downloadFileActions8": "移除",
+  "@downloadFileActions8": {
+    "description": "界面文案 · download_file_actions"
+  },
+  "downloadFileActions9": "已移除下载任务记录",
+  "@downloadFileActions9": {
+    "description": "界面文案 · download_file_actions"
+  },
+  "downloadFileActions10": "没有已完成的任务记录",
+  "@downloadFileActions10": {
+    "description": "界面文案 · download_file_actions"
+  },
+  "downloadFileActions11": "已清理 {value1} 条已完成任务记录",
+  "@downloadFileActions11": {
+    "description": "界面文案 · download_file_actions",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadFileActions12": "待下载",
+  "@downloadFileActions12": {
+    "description": "界面文案 · download_file_actions"
+  },
+  "downloadFileActions13": "等待中",
+  "@downloadFileActions13": {
+    "description": "界面文案 · download_file_actions"
+  },
+  "downloadFileActions14": "上次运行中断",
+  "@downloadFileActions14": {
+    "description": "界面文案 · download_file_actions"
+  },
+  "downloadFileActions15": "已暂停",
+  "@downloadFileActions15": {
+    "description": "界面文案 · download_file_actions"
+  },
+  "downloadFileActions16": "已完成",
+  "@downloadFileActions16": {
+    "description": "界面文案 · download_file_actions"
+  },
+  "downloadFileActions17": "失败",
+  "@downloadFileActions17": {
+    "description": "界面文案 · download_file_actions"
+  },
+  "downloadFileActions18": "已取消",
+  "@downloadFileActions18": {
+    "description": "界面文案 · download_file_actions"
+  },
+  "downloadFileActions19": "已打开 {value1}",
+  "@downloadFileActions19": {
+    "description": "界面文案 · download_file_actions",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadFileActions20": "该文件不是可识别的剧本 JSON：{value1}",
+  "@downloadFileActions20": {
+    "description": "界面文案 · download_file_actions",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadFileActions21": "删除下载文件？",
+  "@downloadFileActions21": {
+    "description": "界面文案 · download_file_actions"
+  },
+  "downloadFileActions22": "将从应用下载目录删除“{value1}”，不会影响本地翻译项目。",
+  "@downloadFileActions22": {
+    "description": "界面文案 · download_file_actions",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadFileActions23": "删除",
+  "@downloadFileActions23": {
+    "description": "界面文案 · download_file_actions"
+  },
+  "downloadFileActions24": "已删除 {value1}",
+  "@downloadFileActions24": {
+    "description": "界面文案 · download_file_actions",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadFileActions25": "删除文件失败：{value1}",
+  "@downloadFileActions25": {
+    "description": "界面文案 · download_file_actions",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadFileActions26": "{value1}失败：{value2}",
+  "@downloadFileActions26": {
+    "description": "界面文案 · download_file_actions",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadFileActions27": "分享文件",
+  "@downloadFileActions27": {
+    "description": "界面文案 · download_file_actions"
+  },
+  "downloadFileActions28": "打开文件夹",
+  "@downloadFileActions28": {
+    "description": "界面文案 · download_file_actions"
+  },
+  "downloadFileActions29": "作为剧本打开",
+  "@downloadFileActions29": {
+    "description": "界面文案 · download_file_actions"
+  },
+  "downloadFileActions30": "删除下载文件",
+  "@downloadFileActions30": {
+    "description": "界面文案 · download_file_actions"
+  },
+  "downloadLists1": "暂无下载任务",
+  "@downloadLists1": {
+    "description": "界面文案 · download_lists"
+  },
+  "downloadLists2": "在故事目录选择要下载的章节",
+  "@downloadLists2": {
+    "description": "界面文案 · download_lists"
+  },
+  "downloadLists3": "下载任务",
+  "@downloadLists3": {
+    "description": "界面文案 · download_lists"
+  },
+  "downloadLists4": "清理已完成",
+  "@downloadLists4": {
+    "description": "界面文案 · download_lists"
+  },
+  "downloadLists5": "下载全部待处理任务",
+  "@downloadLists5": {
+    "description": "界面文案 · download_lists"
+  },
+  "downloadLists6": "继续下载",
+  "@downloadLists6": {
+    "description": "界面文案 · download_lists"
+  },
+  "downloadLists7": "移除任务记录",
+  "@downloadLists7": {
+    "description": "界面文案 · download_lists"
+  },
+  "downloadLists8": "暂无已下载文件",
+  "@downloadLists8": {
+    "description": "界面文案 · download_lists"
+  },
+  "downloadLists9": "按类别筛选",
+  "@downloadLists9": {
+    "description": "界面文案 · download_lists"
+  },
+  "downloadLists10": "全部类别",
+  "@downloadLists10": {
+    "description": "界面文案 · download_lists"
+  },
+  "downloadLists11": "{value1} 个文件",
+  "@downloadLists11": {
+    "description": "界面文案 · download_lists",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadLists12": "文件操作",
+  "@downloadLists12": {
+    "description": "界面文案 · download_lists"
+  },
+  "downloadPage1": "故事",
+  "@downloadPage1": {
+    "description": "界面文案 · download_page"
+  },
+  "downloadPage2": "故事目录",
+  "@downloadPage2": {
+    "description": "界面文案 · download_page"
+  },
+  "downloadPage3": "任务",
+  "@downloadPage3": {
+    "description": "界面文案 · download_page"
+  },
+  "downloadPage4": "文件",
+  "@downloadPage4": {
+    "description": "界面文案 · download_page"
+  },
+  "downloadPage5": "已下载文件",
+  "@downloadPage5": {
+    "description": "界面文案 · download_page"
+  },
+  "downloadPage6": "未能保存同名文件设置",
+  "@downloadPage6": {
+    "description": "界面文案 · download_page"
+  },
+  "downloadPage7": "同名文件：{value1}",
+  "@downloadPage7": {
+    "description": "界面文案 · download_page",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadPage8": "跳过",
+  "@downloadPage8": {
+    "description": "界面文案 · download_page"
+  },
+  "downloadPage9": "替换",
+  "@downloadPage9": {
+    "description": "界面文案 · download_page"
+  },
+  "downloadPage10": "同名文件：跳过",
+  "@downloadPage10": {
+    "description": "界面文案 · download_page"
+  },
+  "downloadPage11": "同名文件：替换",
+  "@downloadPage11": {
+    "description": "界面文案 · download_page"
+  },
+  "downloadPage12": "刷新目录",
+  "@downloadPage12": {
+    "description": "界面文案 · download_page"
+  },
+  "downloadPage13": "暂停下载",
+  "@downloadPage13": {
+    "description": "界面文案 · download_page"
+  },
+  "downloadPage14": "正在处理章节…",
+  "@downloadPage14": {
+    "description": "界面文案 · download_page"
+  },
+  "downloadPage15": "请勾选章节",
+  "@downloadPage15": {
+    "description": "界面文案 · download_page"
+  },
+  "downloadPage16": "下载并打开章节",
+  "@downloadPage16": {
+    "description": "界面文案 · download_page"
+  },
+  "downloadPage17": "下载所选 {value1} 个章节",
+  "@downloadPage17": {
+    "description": "界面文案 · download_page",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "editorCardPager1": "上一张卡片",
+  "@editorCardPager1": {
+    "description": "界面文案 · editor_card_pager"
+  },
+  "editorCardPager2": "下一张卡片",
+  "@editorCardPager2": {
+    "description": "界面文案 · editor_card_pager"
+  },
+  "editorCardProgress1": "未翻译",
+  "@editorCardProgress1": {
+    "description": "界面文案 · editor_card_progress"
+  },
+  "editorCardProgress2": "已翻译",
+  "@editorCardProgress2": {
+    "description": "界面文案 · editor_card_progress"
+  },
+  "editorCardProgress3": "有规范问题",
+  "@editorCardProgress3": {
+    "description": "界面文案 · editor_card_progress"
+  },
+  "editorCardProgress4": "条目进度",
+  "@editorCardProgress4": {
+    "description": "界面文案 · editor_card_progress"
+  },
+  "editorCardProgress5": "第 {value1} 条，共 {value2} 条，{value3}",
+  "@editorCardProgress5": {
+    "description": "界面文案 · editor_card_progress",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      },
+      "value3": {
+        "type": "String"
+      }
+    }
+  },
+  "editorCardProgress6": "第 {value1} 条",
+  "@editorCardProgress6": {
+    "description": "界面文案 · editor_card_progress",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "editorDrop1": "正在载入文件，请稍后重试",
+  "@editorDrop1": {
+    "description": "界面文案 · editor_drop"
+  },
+  "editorDrop2": "请先拖入剧本，再载入翻译文件",
+  "@editorDrop2": {
+    "description": "界面文案 · editor_drop"
+  },
+  "editorDrop3": "文件不可读取或不是 UTF-8 文本",
+  "@editorDrop3": {
+    "description": "界面文案 · editor_drop"
+  },
+  "editorDrop4": "松开以载入剧本",
+  "@editorDrop4": {
+    "description": "界面文案 · editor_drop"
+  },
+  "editorDrop5": "载入校对参考",
+  "@editorDrop5": {
+    "description": "界面文案 · editor_drop"
+  },
+  "editorDrop6": "载入当前译文",
+  "@editorDrop6": {
+    "description": "界面文案 · editor_drop"
+  },
+  "editorFiles1": "文件没有可载入的剧本事件",
+  "@editorFiles1": {
+    "description": "界面文案 · editor_files"
+  },
+  "editorFiles2": "已加载 {value1} 个剧本事件",
+  "@editorFiles2": {
+    "description": "界面文案 · editor_files",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "editorFiles3": "读取剧本失败：{value1}",
+  "@editorFiles3": {
+    "description": "界面文案 · editor_files",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "editorFiles4": "请先加载剧本 JSON",
+  "@editorFiles4": {
+    "description": "界面文案 · editor_files"
+  },
+  "editorFiles5": "没有可载入的翻译条目",
+  "@editorFiles5": {
+    "description": "界面文案 · editor_files"
+  },
+  "editorFiles6": "翻译条目与剧本不匹配（原稿 {value1} 行，文件 {value2} 行，类型不一致 {value3} 行）",
+  "@editorFiles6": {
+    "description": "界面文案 · editor_files",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      },
+      "value3": {
+        "type": "String"
+      }
+    }
+  },
+  "editorFiles7": "读取翻译文件失败：{value1}",
+  "@editorFiles7": {
+    "description": "界面文案 · editor_files",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "editorFiles8": "当前校对参考、参考角色名和多余行将被新文件替换。",
+  "@editorFiles8": {
+    "description": "界面文案 · editor_files"
+  },
+  "editorFiles9": "当前译文、角色译名和多余行将被新文件替换。",
+  "@editorFiles9": {
+    "description": "界面文案 · editor_files"
+  },
+  "editorFiles10": "TXT v2（推荐）",
+  "@editorFiles10": {
+    "description": "界面文案 · editor_files"
+  },
+  "editorFiles11": "旧 TXT（保留 \\N）",
+  "@editorFiles11": {
+    "description": "界面文案 · editor_files"
+  },
+  "editorFiles12": "旧 TXT（不保存 \\N）",
+  "@editorFiles12": {
+    "description": "界面文案 · editor_files"
+  },
+  "editorFiles13": "分享译文",
+  "@editorFiles13": {
+    "description": "界面文案 · editor_files"
+  },
+  "editorFiles14": "导出译文",
+  "@editorFiles14": {
+    "description": "界面文案 · editor_files"
+  },
+  "editorFiles15": "未译回退 {value1} 条 · 有意留空 {value2} 条",
+  "@editorFiles15": {
+    "description": "界面文案 · editor_files",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "editorFiles16": "有提示 {value1} 条{value2}",
+  "@editorFiles16": {
+    "description": "界面文案 · editor_files",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "editorFiles17": " · 多余条目 {value1} 条",
+  "@editorFiles17": {
+    "description": "界面文案 · editor_files",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "editorFiles18": "旧 TXT 会将有意留空的正文回退为原文。",
+  "@editorFiles18": {
+    "description": "界面文案 · editor_files"
+  },
+  "editorFiles19": "翻译",
+  "@editorFiles19": {
+    "description": "界面文案 · editor_files"
+  },
+  "editorFiles20": "校对",
+  "@editorFiles20": {
+    "description": "界面文案 · editor_files"
+  },
+  "editorFiles21": "合意",
+  "@editorFiles21": {
+    "description": "界面文案 · editor_files"
+  },
+  "editorFiles22": "无标签",
+  "@editorFiles22": {
+    "description": "界面文案 · editor_files"
+  },
+  "editorFiles23": "导出标题",
+  "@editorFiles23": {
+    "description": "界面文案 · editor_files"
+  },
+  "editorFiles24": "继续分享",
+  "@editorFiles24": {
+    "description": "界面文案 · editor_files"
+  },
+  "editorFiles25": "继续导出",
+  "@editorFiles25": {
+    "description": "界面文案 · editor_files"
+  },
+  "editorFiles26": "已打开系统分享面板",
+  "@editorFiles26": {
+    "description": "界面文案 · editor_files"
+  },
+  "editorFiles27": "已导出译文 TXT",
+  "@editorFiles27": {
+    "description": "界面文案 · editor_files"
+  },
+  "editorFiles28": "分享",
+  "@editorFiles28": {
+    "description": "界面文案 · editor_files"
+  },
+  "editorFiles29": "导出",
+  "@editorFiles29": {
+    "description": "界面文案 · editor_files"
+  },
+  "editorFiles30": "Sekai Text 校对问题报告",
+  "@editorFiles30": {
+    "description": "界面文案 · editor_files"
+  },
+  "editorFiles31": "剧本：{value1}",
+  "@editorFiles31": {
+    "description": "界面文案 · editor_files",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "editorFiles32": "问题行：{value1}",
+  "@editorFiles32": {
+    "description": "界面文案 · editor_files",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "editorFiles33": "参考文件多出：{value1} 行",
+  "@editorFiles33": {
+    "description": "界面文案 · editor_files",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "editorFiles34": "当前译文多出：{value1} 行",
+  "@editorFiles34": {
+    "description": "界面文案 · editor_files",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "editorFiles35": "第 {value1} 行 · {value2}",
+  "@editorFiles35": {
+    "description": "界面文案 · editor_files",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "editorFiles36": "原文：{value1}",
+  "@editorFiles36": {
+    "description": "界面文案 · editor_files",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "editorFiles37": "译文：{value1}",
+  "@editorFiles37": {
+    "description": "界面文案 · editor_files",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "editorFiles38": "参考：{value1}",
+  "@editorFiles38": {
+    "description": "界面文案 · editor_files",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "editorFiles39": "问题：{value1}",
+  "@editorFiles39": {
+    "description": "界面文案 · editor_files",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "editorFiles40": "角色/顺序不一致",
+  "@editorFiles40": {
+    "description": "界面文案 · editor_files"
+  },
+  "editorFiles41": "与参考译文不同",
+  "@editorFiles41": {
+    "description": "界面文案 · editor_files"
+  },
+  "editorFiles42": "校对文件多余行：",
+  "@editorFiles42": {
+    "description": "界面文案 · editor_files"
+  },
+  "editorFiles43": "当前译文多余行：",
+  "@editorFiles43": {
+    "description": "界面文案 · editor_files"
+  },
+  "editorFiles44": "导出校对问题报告",
+  "@editorFiles44": {
+    "description": "界面文案 · editor_files"
+  },
+  "editorFiles45": "已导出校对问题报告",
+  "@editorFiles45": {
+    "description": "界面文案 · editor_files"
+  },
+  "editorNavigation1": "没有带提示的条目",
+  "@editorNavigation1": {
+    "description": "界面文案 · editor_navigation"
+  },
+  "editorNavigation2": "没有未译条目",
+  "@editorNavigation2": {
+    "description": "界面文案 · editor_navigation"
+  },
+  "editorNavigation3": "没有待确认条目",
+  "@editorNavigation3": {
+    "description": "界面文案 · editor_navigation"
+  },
+  "editorNavigation4": "已显示全部条目，定位到第 {value1} 条",
+  "@editorNavigation4": {
+    "description": "界面文案 · editor_navigation",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "editorPage1": "正在保存项目…",
+  "@editorPage1": {
+    "description": "界面文案 · editor_page"
+  },
+  "editorPage2": "已保存到项目",
+  "@editorPage2": {
+    "description": "界面文案 · editor_page"
+  },
+  "editorPage3": "项目保存失败，点此重试",
+  "@editorPage3": {
+    "description": "界面文案 · editor_page"
+  },
+  "editorPage4": "已撤销上一步编辑",
+  "@editorPage4": {
+    "description": "界面文案 · editor_page"
+  },
+  "editorPage5": "已重做上一步编辑",
+  "@editorPage5": {
+    "description": "界面文案 · editor_page"
+  },
+  "editorPage6": "翻译编辑",
+  "@editorPage6": {
+    "description": "界面文案 · editor_page"
+  },
+  "editorPage7": "已译 {value1} / {value2} · 问题 {value3}",
+  "@editorPage7": {
+    "description": "界面文案 · editor_page",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      },
+      "value3": {
+        "type": "String"
+      }
+    }
+  },
+  "editorPage8": "撤销",
+  "@editorPage8": {
+    "description": "界面文案 · editor_page"
+  },
+  "editorPage9": "重做",
+  "@editorPage9": {
+    "description": "界面文案 · editor_page"
+  },
+  "editorPage10": "保存",
+  "@editorPage10": {
+    "description": "界面文案 · editor_page"
+  },
+  "editorPage11": "编辑工具",
+  "@editorPage11": {
+    "description": "界面文案 · editor_page"
+  },
+  "editorPage12": "导入",
+  "@editorPage12": {
+    "description": "界面文案 · editor_page"
+  },
+  "editorPage13": "跳转到下一条",
+  "@editorPage13": {
+    "description": "界面文案 · editor_page"
+  },
+  "editorPage14": "下一未译",
+  "@editorPage14": {
+    "description": "界面文案 · editor_page"
+  },
+  "editorPage15": "下一提示",
+  "@editorPage15": {
+    "description": "界面文案 · editor_page"
+  },
+  "editorPage16": "搜索",
+  "@editorPage16": {
+    "description": "界面文案 · editor_page"
+  },
+  "editorPage17": "搜索角色或文本",
+  "@editorPage17": {
+    "description": "界面文案 · editor_page"
+  },
+  "editorPage18": "也可输入条目编号",
+  "@editorPage18": {
+    "description": "界面文案 · editor_page"
+  },
+  "editorPage19": "清除搜索关键词",
+  "@editorPage19": {
+    "description": "界面文案 · editor_page"
+  },
+  "editorPage20": "筛选与工作模式",
+  "@editorPage20": {
+    "description": "界面文案 · editor_page"
+  },
+  "editorPage21": "切换到列表模式",
+  "@editorPage21": {
+    "description": "界面文案 · editor_page"
+  },
+  "editorPage22": "切换到卡片模式",
+  "@editorPage22": {
+    "description": "界面文案 · editor_page"
+  },
+  "editorPage23": "卡片模式",
+  "@editorPage23": {
+    "description": "界面文案 · editor_page"
+  },
+  "editorPage24": "列表模式",
+  "@editorPage24": {
+    "description": "界面文案 · editor_page"
+  },
+  "editorPage25": "没有匹配的行",
+  "@editorPage25": {
+    "description": "界面文案 · editor_page"
+  },
+  "editorPage26": "拖入剧本 JSON 或 ASSET 开始工作",
+  "@editorPage26": {
+    "description": "界面文案 · editor_page"
+  },
+  "editorPage27": "导入一个剧本 JSON 开始工作",
+  "@editorPage27": {
+    "description": "界面文案 · editor_page"
+  },
+  "editorPage28": "导入剧本",
+  "@editorPage28": {
+    "description": "界面文案 · editor_page"
+  },
+  "editorReview1": "批量替换译文",
+  "@editorReview1": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview2": "查找内容",
+  "@editorReview2": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview3": "替换为",
+  "@editorReview3": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview4": "查找内容不能为空",
+  "@editorReview4": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview5": "没有找到匹配译文",
+  "@editorReview5": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview6": "已替换 {value1} 处译文",
+  "@editorReview6": {
+    "description": "界面文案 · editor_review",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "editorReview7": "清空全部译文？",
+  "@editorReview7": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview8": "此操作会清空当前项目的全部译文，但可以使用撤销恢复。",
+  "@editorReview8": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview9": "清空",
+  "@editorReview9": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview10": "当前没有译文",
+  "@editorReview10": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview11": "已清空 {value1} 行译文",
+  "@editorReview11": {
+    "description": "界面文案 · editor_review",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "editorReview12": "清除校对参考？",
+  "@editorReview12": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview13": "会移除参考译文、参考角色名和多余参考行；当前译文不会改变。",
+  "@editorReview13": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview14": "清除",
+  "@editorReview14": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview15": "当前没有校对参考",
+  "@editorReview15": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview16": "已清除 {value1} 条校对参考",
+  "@editorReview16": {
+    "description": "界面文案 · editor_review",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "editorReview17": "用原文填充译文？",
+  "@editorReview17": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview18": "会覆盖当前译文和角色译名，填充后的内容可以使用撤销恢复。",
+  "@editorReview18": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview19": "填充",
+  "@editorReview19": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview20": "原文已经填充",
+  "@editorReview20": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview21": "已用原文填充 {value1} 行",
+  "@editorReview21": {
+    "description": "界面文案 · editor_review",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "editorReview22": "没有需要规范的对白标点",
+  "@editorReview22": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview23": "已规范 {value1} 行对白",
+  "@editorReview23": {
+    "description": "界面文案 · editor_review",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "editorReview24": "译文多出条目",
+  "@editorReview24": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview25": "校对文件多出条目",
+  "@editorReview25": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview26": "检查结果（{value1} 行）",
+  "@editorReview26": {
+    "description": "界面文案 · editor_review",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "editorReview27": "没有发现问题",
+  "@editorReview27": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview28": "已在第 {value1} 行后新增对话",
+  "@editorReview28": {
+    "description": "界面文案 · editor_review",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "editorReview29": "删除事件？",
+  "@editorReview29": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview30": "将删除第 {value1} 行“{value2}”及其当前译文。",
+  "@editorReview30": {
+    "description": "界面文案 · editor_review",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "editorReview31": "已删除事件",
+  "@editorReview31": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview32": "只能合并相邻且角色相同的事件",
+  "@editorReview32": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview33": "已合并当前事件与下一事件",
+  "@editorReview33": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview34": "已经是第一行",
+  "@editorReview34": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview35": "已经是最后一行",
+  "@editorReview35": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview36": "已上移当前事件",
+  "@editorReview36": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview37": "已下移当前事件",
+  "@editorReview37": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview38": "所选事件无法继续上移",
+  "@editorReview38": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview39": "所选事件无法继续下移",
+  "@editorReview39": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview40": "已批量上移所选事件",
+  "@editorReview40": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview41": "已批量下移所选事件",
+  "@editorReview41": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview42": "批量重排（已选 {value1} 行）",
+  "@editorReview42": {
+    "description": "界面文案 · editor_review",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "editorReview43": "上移所选",
+  "@editorReview43": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview44": "下移所选",
+  "@editorReview44": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview45": "完成",
+  "@editorReview45": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview46": "角色统计",
+  "@editorReview46": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview47": "暂无角色对话",
+  "@editorReview47": {
+    "description": "界面文案 · editor_review"
+  },
+  "editorReview48": "{value1}/{value2} 行已翻译 · {value3} 字",
+  "@editorReview48": {
+    "description": "界面文案 · editor_review",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      },
+      "value3": {
+        "type": "String"
+      }
+    }
+  },
+  "editorRules1": "翻译检查与替换规则",
+  "@editorRules1": {
+    "description": "界面文案 · editor_rules"
+  },
+  "editorRules2": "内置标点和用词检查",
+  "@editorRules2": {
+    "description": "界面文案 · editor_rules"
+  },
+  "editorRules3": "内置规范替换",
+  "@editorRules3": {
+    "description": "界面文案 · editor_rules"
+  },
+  "editorRules4": "{value1} · {value2}",
+  "@editorRules4": {
+    "description": "界面文案 · editor_rules",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "editorRules5": "检查",
+  "@editorRules5": {
+    "description": "界面文案 · editor_rules"
+  },
+  "editorRules6": "删除规则",
+  "@editorRules6": {
+    "description": "界面文案 · editor_rules"
+  },
+  "editorRules7": "添加规则",
+  "@editorRules7": {
+    "description": "界面文案 · editor_rules"
+  },
+  "editorRules8": "添加翻译规则",
+  "@editorRules8": {
+    "description": "界面文案 · editor_rules"
+  },
+  "editorRules9": "编辑翻译规则",
+  "@editorRules9": {
+    "description": "界面文案 · editor_rules"
+  },
+  "editorRules10": "规则类型",
+  "@editorRules10": {
+    "description": "界面文案 · editor_rules"
+  },
+  "editorRules11": "匹配时提示",
+  "@editorRules11": {
+    "description": "界面文案 · editor_rules"
+  },
+  "editorRules12": "匹配时替换",
+  "@editorRules12": {
+    "description": "界面文案 · editor_rules"
+  },
+  "editorRules13": "正则表达式",
+  "@editorRules13": {
+    "description": "界面文案 · editor_rules"
+  },
+  "editorRules14": "提示文字",
+  "@editorRules14": {
+    "description": "界面文案 · editor_rules"
+  },
+  "editorRules15": "替换文字",
+  "@editorRules15": {
+    "description": "界面文案 · editor_rules"
+  },
+  "editorRules16": "可用 $1 引用捕获组",
+  "@editorRules16": {
+    "description": "界面文案 · editor_rules"
+  },
+  "editorRules17": "匹配整条译文",
+  "@editorRules17": {
+    "description": "界面文案 · editor_rules"
+  },
+  "editorRules18": "检查正则表达式和必填内容",
+  "@editorRules18": {
+    "description": "界面文案 · editor_rules"
+  },
+  "editorRules19": "保存规则",
+  "@editorRules19": {
+    "description": "界面文案 · editor_rules"
+  },
+  "editorTools1": "只看未翻译",
+  "@editorTools1": {
+    "description": "界面文案 · editor_tools"
+  },
+  "editorTools2": "只看问题",
+  "@editorTools2": {
+    "description": "界面文案 · editor_tools"
+  },
+  "editorTools3": "只看差异",
+  "@editorTools3": {
+    "description": "界面文案 · editor_tools"
+  },
+  "editorTools4": "只看场景",
+  "@editorTools4": {
+    "description": "界面文案 · editor_tools"
+  },
+  "editorTools5": "只看疑似闪回",
+  "@editorTools5": {
+    "description": "界面文案 · editor_tools"
+  },
+  "editorTools6": "重置",
+  "@editorTools6": {
+    "description": "界面文案 · editor_tools"
+  },
+  "editorTools7": "打开其他剧本",
+  "@editorTools7": {
+    "description": "界面文案 · editor_tools"
+  },
+  "editorTools8": "导入译文",
+  "@editorTools8": {
+    "description": "界面文案 · editor_tools"
+  },
+  "editorTools9": "导入参考译文",
+  "@editorTools9": {
+    "description": "界面文案 · editor_tools"
+  },
+  "editorTools10": "字号与录入",
+  "@editorTools10": {
+    "description": "界面文案 · editor_tools"
+  },
+  "editorTools11": "编辑区字号",
+  "@editorTools11": {
+    "description": "界面文案 · editor_tools"
+  },
+  "editorTools12": "正文换行标记",
+  "@editorTools12": {
+    "description": "界面文案 · editor_tools"
+  },
+  "editorTools13": "显示与比较",
+  "@editorTools13": {
+    "description": "界面文案 · editor_tools"
+  },
+  "editorTools14": "同步相同场景译文",
+  "@editorTools14": {
+    "description": "界面文案 · editor_tools"
+  },
+  "editorTools15": "同步相同说话人译名",
+  "@editorTools15": {
+    "description": "界面文案 · editor_tools"
+  },
+  "editorTools16": "自动规范标点和用词",
+  "@editorTools16": {
+    "description": "界面文案 · editor_tools"
+  },
+  "editorTools17": "显示参考译文",
+  "@editorTools17": {
+    "description": "界面文案 · editor_tools"
+  },
+  "editorTools18": "高亮参考差异",
+  "@editorTools18": {
+    "description": "界面文案 · editor_tools"
+  },
+  "editorTools19": "显示载入时译文",
+  "@editorTools19": {
+    "description": "界面文案 · editor_tools"
+  },
+  "editorTools20": "高亮载入后的修改",
+  "@editorTools20": {
+    "description": "界面文案 · editor_tools"
+  },
+  "editorTools21": "保存与导出",
+  "@editorTools21": {
+    "description": "界面文案 · editor_tools"
+  },
+  "editorTools22": "保存到项目",
+  "@editorTools22": {
+    "description": "界面文案 · editor_tools"
+  },
+  "editorTools23": "导出问题报告",
+  "@editorTools23": {
+    "description": "界面文案 · editor_tools"
+  },
+  "editorTools24": "检查问题",
+  "@editorTools24": {
+    "description": "界面文案 · editor_tools"
+  },
+  "editorTools25": "检查与替换规则",
+  "@editorTools25": {
+    "description": "界面文案 · editor_tools"
+  },
+  "editorTools26": "填充原文",
+  "@editorTools26": {
+    "description": "界面文案 · editor_tools"
+  },
+  "editorTools27": "规范标点",
+  "@editorTools27": {
+    "description": "界面文案 · editor_tools"
+  },
+  "editorTools28": "批量重排",
+  "@editorTools28": {
+    "description": "界面文案 · editor_tools"
+  },
+  "editorTools29": "清除校对参考",
+  "@editorTools29": {
+    "description": "界面文案 · editor_tools"
+  },
+  "editorTools30": "清空译文",
+  "@editorTools30": {
+    "description": "界面文案 · editor_tools"
+  },
+  "homePage1": "全部项目",
+  "@homePage1": {
+    "description": "界面文案 · home_page"
+  },
+  "homePage2": "未开始",
+  "@homePage2": {
+    "description": "界面文案 · home_page"
+  },
+  "homePage3": "翻译中",
+  "@homePage3": {
+    "description": "界面文案 · home_page"
+  },
+  "homePage4": "正文已处理",
+  "@homePage4": {
+    "description": "界面文案 · home_page"
+  },
+  "homePage5": "最近更新",
+  "@homePage5": {
+    "description": "界面文案 · home_page"
+  },
+  "homePage6": "最早更新",
+  "@homePage6": {
+    "description": "界面文案 · home_page"
+  },
+  "homePage7": "文件名升序",
+  "@homePage7": {
+    "description": "界面文案 · home_page"
+  },
+  "homePage8": "文件名降序",
+  "@homePage8": {
+    "description": "界面文案 · home_page"
+  },
+  "homePage9": "删除项目？",
+  "@homePage9": {
+    "description": "界面文案 · home_page"
+  },
+  "homePage10": "将删除“{value1}”的本地翻译进度。下载缓存不会删除。",
+  "@homePage10": {
+    "description": "界面文案 · home_page",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "homePage11": "删除项目失败：{value1}",
+  "@homePage11": {
+    "description": "界面文案 · home_page",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "homePage12": "项目管理",
+  "@homePage12": {
+    "description": "界面文案 · home_page"
+  },
+  "homePage13": "导入项目快照",
+  "@homePage13": {
+    "description": "界面文案 · home_page"
+  },
+  "homePage14": "搜索文件名",
+  "@homePage14": {
+    "description": "界面文案 · home_page"
+  },
+  "homePage15": "筛选项目",
+  "@homePage15": {
+    "description": "界面文案 · home_page"
+  },
+  "homePage16": "排序项目",
+  "@homePage16": {
+    "description": "界面文案 · home_page"
+  },
+  "homePage17": "无法读取本地项目",
+  "@homePage17": {
+    "description": "界面文案 · home_page"
+  },
+  "homePage18": "重试",
+  "@homePage18": {
+    "description": "界面文案 · home_page"
+  },
+  "homePage19": "没有符合条件的项目",
+  "@homePage19": {
+    "description": "界面文案 · home_page"
+  },
+  "homePage20": "显示 {value1} / {value2} 个项目",
+  "@homePage20": {
+    "description": "界面文案 · home_page",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "homePage21": "清除搜索和筛选",
+  "@homePage21": {
+    "description": "界面文案 · home_page"
+  },
+  "homePage22": "翻译 · 已处理 {value1} / {value2}",
+  "@homePage22": {
+    "description": "界面文案 · home_page",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "homePage23": "校对 · {value1}",
+  "@homePage23": {
+    "description": "界面文案 · home_page",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "homePage24": "未导入参考译文",
+  "@homePage24": {
+    "description": "界面文案 · home_page"
+  },
+  "homePage25": "无可匹配条目",
+  "@homePage25": {
+    "description": "界面文案 · home_page"
+  },
+  "homePage26": "校对 · {value1} / {value2}",
+  "@homePage26": {
+    "description": "界面文案 · home_page",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "homePage27": "参考稿多出 {value1} 条",
+  "@homePage27": {
+    "description": "界面文案 · home_page",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "homePage28": "项目操作",
+  "@homePage28": {
+    "description": "界面文案 · home_page"
+  },
+  "homePage29": "分享项目快照",
+  "@homePage29": {
+    "description": "界面文案 · home_page"
+  },
+  "homePage30": "删除项目",
+  "@homePage30": {
+    "description": "界面文案 · home_page"
+  },
+  "homePage31": "跳到待确认 · {value1} 条",
+  "@homePage31": {
+    "description": "界面文案 · home_page",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "homePage32": "暂无已保存项目",
+  "@homePage32": {
+    "description": "界面文案 · home_page"
+  },
+  "homePage33": "打开本地剧本，或从故事目录下载章节。",
+  "@homePage33": {
+    "description": "界面文案 · home_page"
+  },
+  "homePage34": "已翻译 {value1} / {value2}",
+  "@homePage34": {
+    "description": "界面文案 · home_page",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "homePage35": "打开剧本",
+  "@homePage35": {
+    "description": "界面文案 · home_page"
+  },
+  "homePage36": "继续编辑",
+  "@homePage36": {
+    "description": "界面文案 · home_page"
+  },
+  "homePage37": "下载剧本",
+  "@homePage37": {
+    "description": "界面文案 · home_page"
+  },
+  "settingsPage1": "清理下载缓存？",
+  "@settingsPage1": {
+    "description": "界面文案 · settings_page"
+  },
+  "settingsPage2": "会删除已下载剧本和故事目录缓存，不会删除当前项目。",
+  "@settingsPage2": {
+    "description": "界面文案 · settings_page"
+  },
+  "settingsPage3": "清理",
+  "@settingsPage3": {
+    "description": "界面文案 · settings_page"
+  },
+  "settingsPage4": "下载和目录缓存已清理",
+  "@settingsPage4": {
+    "description": "界面文案 · settings_page"
+  },
+  "settingsPage5": "显示",
+  "@settingsPage5": {
+    "description": "界面文案 · settings_page"
+  },
+  "settingsPage6": "界面主题",
+  "@settingsPage6": {
+    "description": "界面文案 · settings_page"
+  },
+  "settingsPage7": "跟随系统",
+  "@settingsPage7": {
+    "description": "界面文案 · settings_page"
+  },
+  "settingsPage8": "浅色",
+  "@settingsPage8": {
+    "description": "界面文案 · settings_page"
+  },
+  "settingsPage9": "深色",
+  "@settingsPage9": {
+    "description": "界面文案 · settings_page"
+  },
+  "settingsPage10": "文字大小",
+  "@settingsPage10": {
+    "description": "界面文案 · settings_page"
+  },
+  "settingsPage11": "{value1} · 与系统字体大小叠加生效",
+  "@settingsPage11": {
+    "description": "界面文案 · settings_page",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsPage12": "内容与存储",
+  "@settingsPage12": {
+    "description": "界面文案 · settings_page"
+  },
+  "settingsPage13": "清理已下载剧本",
+  "@settingsPage13": {
+    "description": "界面文案 · settings_page"
+  },
+  "settingsPage14": "同时清理故事目录和下载任务",
+  "@settingsPage14": {
+    "description": "界面文案 · settings_page"
+  },
+  "settingsPage15": "当前跟随系统设置",
+  "@settingsPage15": {
+    "description": "界面文案 · settings_page"
+  },
+  "settingsPage16": "当前使用浅色主题",
+  "@settingsPage16": {
+    "description": "界面文案 · settings_page"
+  },
+  "settingsPage17": "当前使用深色主题",
+  "@settingsPage17": {
+    "description": "界面文案 · settings_page"
+  },
+  "settingsPage18": "较小",
+  "@settingsPage18": {
+    "description": "界面文案 · settings_page"
+  },
+  "settingsPage19": "较大",
+  "@settingsPage19": {
+    "description": "界面文案 · settings_page"
+  },
+  "settingsPage20": "特大",
+  "@settingsPage20": {
+    "description": "界面文案 · settings_page"
+  },
+  "settingsPage21": "标准",
+  "@settingsPage21": {
+    "description": "界面文案 · settings_page"
+  },
+  "dataSourceSetting1": "故事数据源",
+  "@dataSourceSetting1": {
+    "description": "界面文案 · data_source_setting"
+  },
+  "dataSourceSetting2": "发现、测速并按可用性切换来源",
+  "@dataSourceSetting2": {
+    "description": "界面文案 · data_source_setting"
+  },
+  "mediaCacheSetting1": "图片和语音缓存",
+  "@mediaCacheSetting1": {
+    "description": "界面文案 · media_cache_setting"
+  },
+  "mediaCacheSetting2": "按最近使用自动清理",
+  "@mediaCacheSetting2": {
+    "description": "界面文案 · media_cache_setting"
+  },
+  "mediaCacheSetting3": "打开剧情后会在后台缓存语音。语音下载满 30 天自动清理，达到容量上限时优先清理最久未使用的资源。正在试听的文件会保留到停止播放。",
+  "@mediaCacheSetting3": {
+    "description": "界面文案 · media_cache_setting"
+  },
+  "mediaCacheSetting4": "立即清理图片和语音",
+  "@mediaCacheSetting4": {
+    "description": "界面文案 · media_cache_setting"
+  },
+  "mediaCacheSetting5": "无法管理媒体缓存：{value1}",
+  "@mediaCacheSetting5": {
+    "description": "界面文案 · media_cache_setting",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "mediaCacheSetting6": "正在读取",
+  "@mediaCacheSetting6": {
+    "description": "界面文案 · media_cache_setting"
+  },
+  "storageRootSetting1": "文件根目录",
+  "@storageRootSetting1": {
+    "description": "界面文案 · storage_root_setting"
+  },
+  "storageRootSetting2": "当前目录",
+  "@storageRootSetting2": {
+    "description": "界面文案 · storage_root_setting"
+  },
+  "storageRootSetting3": "下次启动使用",
+  "@storageRootSetting3": {
+    "description": "界面文案 · storage_root_setting"
+  },
+  "storageRootSetting4": "重启后切换。每个目录独立保存项目、下载、缓存、设置和日志。原文件不会移动，切回原目录可继续使用。请先完成后台下载。",
+  "@storageRootSetting4": {
+    "description": "界面文案 · storage_root_setting"
+  },
+  "storageRootSetting5": "选择文件夹",
+  "@storageRootSetting5": {
+    "description": "界面文案 · storage_root_setting"
+  },
+  "storageRootSetting6": "选择可写的空文件夹或已使用的根目录",
+  "@storageRootSetting6": {
+    "description": "界面文案 · storage_root_setting"
+  },
+  "storageRootSetting7": "使用应用内子目录",
+  "@storageRootSetting7": {
+    "description": "界面文案 · storage_root_setting"
+  },
+  "storageRootSetting8": "恢复默认目录",
+  "@storageRootSetting8": {
+    "description": "界面文案 · storage_root_setting"
+  },
+  "storageRootSetting9": "选择文件根目录",
+  "@storageRootSetting9": {
+    "description": "界面文案 · storage_root_setting"
+  },
+  "storageRootSetting10": "应用内子目录",
+  "@storageRootSetting10": {
+    "description": "界面文案 · storage_root_setting"
+  },
+  "storageRootSetting11": "文件夹名称",
+  "@storageRootSetting11": {
+    "description": "界面文案 · storage_root_setting"
+  },
+  "storageRootSetting12": "使用",
+  "@storageRootSetting12": {
+    "description": "界面文案 · storage_root_setting"
+  },
+  "storageRootSetting13": "目录设置已保存，重启应用后生效",
+  "@storageRootSetting13": {
+    "description": "界面文案 · storage_root_setting"
+  },
+  "storageRootSetting14": "无法更改目录：{value1}",
+  "@storageRootSetting14": {
+    "description": "界面文案 · storage_root_setting",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "storageRootSetting15": "重启后使用 {value1}",
+  "@storageRootSetting15": {
+    "description": "界面文案 · storage_root_setting",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "editorLineCard1": "插入特殊字符",
+  "@editorLineCard1": {
+    "description": "界面文案 · editor_line_card"
+  },
+  "editorLineCard2": "转换本条译文中的所有括号和引号",
+  "@editorLineCard2": {
+    "description": "界面文案 · editor_line_card"
+  },
+  "editorLineCard3": "转换为{value1}",
+  "@editorLineCard3": {
+    "description": "界面文案 · editor_line_card",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "editorLineCard4": "事件操作",
+  "@editorLineCard4": {
+    "description": "界面文案 · editor_line_card"
+  },
+  "editorLineCard5": "第 {value1} 个事件",
+  "@editorLineCard5": {
+    "description": "界面文案 · editor_line_card",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "editorLineCard6": "转换括号和引号",
+  "@editorLineCard6": {
+    "description": "界面文案 · editor_line_card"
+  },
+  "editorLineCard7": "查看上下文",
+  "@editorLineCard7": {
+    "description": "界面文案 · editor_line_card"
+  },
+  "editorLineCard8": "移动到上一事件",
+  "@editorLineCard8": {
+    "description": "界面文案 · editor_line_card"
+  },
+  "editorLineCard9": "移动到下一事件",
+  "@editorLineCard9": {
+    "description": "界面文案 · editor_line_card"
+  },
+  "editorLineCard10": "在下方新增对话",
+  "@editorLineCard10": {
+    "description": "界面文案 · editor_line_card"
+  },
+  "editorLineCard11": "与下一事件合并",
+  "@editorLineCard11": {
+    "description": "界面文案 · editor_line_card"
+  },
+  "editorLineCard12": "删除此事件",
+  "@editorLineCard12": {
+    "description": "界面文案 · editor_line_card"
+  },
+  "editorLineCard13": "新增事件",
+  "@editorLineCard13": {
+    "description": "界面文案 · editor_line_card"
+  },
+  "editorLineCard14": "地点横幅",
+  "@editorLineCard14": {
+    "description": "界面文案 · editor_line_card"
+  },
+  "editorLineCard15": "地点角标",
+  "@editorLineCard15": {
+    "description": "界面文案 · editor_line_card"
+  },
+  "editorLineCard16": "顺序不一致",
+  "@editorLineCard16": {
+    "description": "界面文案 · editor_line_card"
+  },
+  "editorLineCard17": "与参考有差异",
+  "@editorLineCard17": {
+    "description": "界面文案 · editor_line_card"
+  },
+  "editorLineCard18": "参考角色名不同",
+  "@editorLineCard18": {
+    "description": "界面文案 · editor_line_card"
+  },
+  "editorLineCard19": "结束对话框",
+  "@editorLineCard19": {
+    "description": "界面文案 · editor_line_card"
+  },
+  "editorLineCard20": "震动",
+  "@editorLineCard20": {
+    "description": "界面文案 · editor_line_card"
+  },
+  "editorLineCard21": "疑似闪回 · {value1}",
+  "@editorLineCard21": {
+    "description": "界面文案 · editor_line_card",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "editorLineCard22": "闪回来源",
+  "@editorLineCard22": {
+    "description": "界面文案 · editor_line_card"
+  },
+  "editorLineCard23": "语音 ID",
+  "@editorLineCard23": {
+    "description": "界面文案 · editor_line_card"
+  },
+  "editorLineCard24": "原文",
+  "@editorLineCard24": {
+    "description": "界面文案 · editor_line_card"
+  },
+  "editorLineCard25": "参考译文",
+  "@editorLineCard25": {
+    "description": "界面文案 · editor_line_card"
+  },
+  "editorLineCard26": "采用正文",
+  "@editorLineCard26": {
+    "description": "界面文案 · editor_line_card"
+  },
+  "editorLineCard27": "采用译名",
+  "@editorLineCard27": {
+    "description": "界面文案 · editor_line_card"
+  },
+  "editorLineCard28": "载入时译文",
+  "@editorLineCard28": {
+    "description": "界面文案 · editor_line_card"
+  },
+  "editorLineCard29": "说话人译名",
+  "@editorLineCard29": {
+    "description": "界面文案 · editor_line_card"
+  },
+  "editorLineCard30": "场景译文",
+  "@editorLineCard30": {
+    "description": "界面文案 · editor_line_card"
+  },
+  "editorLineCard31": "无法增加换行，最多 {value1} 行",
+  "@editorLineCard31": {
+    "description": "界面文案 · editor_line_card",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "editorLineCard32": "最长行加权长度 {value1} · 字符数 {value2}",
+  "@editorLineCard32": {
+    "description": "界面文案 · editor_line_card",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "voicePreview1": "缓存中",
+  "@voicePreview1": {
+    "description": "界面文案 · voice_preview"
+  },
+  "voicePreview2": "等待 Wi-Fi",
+  "@voicePreview2": {
+    "description": "界面文案 · voice_preview"
+  },
+  "voicePreview3": "已缓存",
+  "@voicePreview3": {
+    "description": "界面文案 · voice_preview"
+  },
+  "voicePreview4": "缓存未完成",
+  "@voicePreview4": {
+    "description": "界面文案 · voice_preview"
+  },
+  "voicePreview5": "剧情语音缓存",
+  "@voicePreview5": {
+    "description": "界面文案 · voice_preview"
+  },
+  "voicePreview6": "暂停预缓存",
+  "@voicePreview6": {
+    "description": "界面文案 · voice_preview"
+  },
+  "voicePreview7": "重新检查并缓存",
+  "@voicePreview7": {
+    "description": "界面文案 · voice_preview"
+  },
+  "voicePreview8": "仅在 Wi-Fi 下自动缓存",
+  "@voicePreview8": {
+    "description": "界面文案 · voice_preview"
+  },
+  "voicePreview9": "手动试听仍可使用当前网络",
+  "@voicePreview9": {
+    "description": "界面文案 · voice_preview"
+  },
+  "voicePreview10": "无法保存语音缓存设置",
+  "@voicePreview10": {
+    "description": "界面文案 · voice_preview"
+  },
+  "voicePreview11": "语音 · {value1}",
+  "@voicePreview11": {
+    "description": "界面文案 · voice_preview",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "voicePreview12": "取消加载语音",
+  "@voicePreview12": {
+    "description": "界面文案 · voice_preview"
+  },
+  "voicePreview13": "暂停语音",
+  "@voicePreview13": {
+    "description": "界面文案 · voice_preview"
+  },
+  "voicePreview14": "继续语音",
+  "@voicePreview14": {
+    "description": "界面文案 · voice_preview"
+  },
+  "voicePreview15": "重试语音",
+  "@voicePreview15": {
+    "description": "界面文案 · voice_preview"
+  },
+  "voicePreview16": "播放语音",
+  "@voicePreview16": {
+    "description": "界面文案 · voice_preview"
+  },
+  "voicePreview17": "正在加载原声",
+  "@voicePreview17": {
+    "description": "界面文案 · voice_preview"
+  },
+  "voicePreview18": "播放原声",
+  "@voicePreview18": {
+    "description": "界面文案 · voice_preview"
+  },
+  "voicePreview19": "原声已暂停",
+  "@voicePreview19": {
+    "description": "界面文案 · voice_preview"
+  },
+  "voicePreview20": "原声播放失败",
+  "@voicePreview20": {
+    "description": "界面文案 · voice_preview"
+  },
+  "voicePreview21": "暂停原声",
+  "@voicePreview21": {
+    "description": "界面文案 · voice_preview"
+  },
+  "voicePreview22": "继续原声",
+  "@voicePreview22": {
+    "description": "界面文案 · voice_preview"
+  },
+  "voicePreview23": "查看播放错误",
+  "@voicePreview23": {
+    "description": "界面文案 · voice_preview"
+  },
+  "voicePreview24": "播放失败",
+  "@voicePreview24": {
+    "description": "界面文案 · voice_preview"
+  },
+  "voicePreview25": "关闭播放器",
+  "@voicePreview25": {
+    "description": "界面文案 · voice_preview"
+  },
+  "voicePreview26": "语音播放进度",
+  "@voicePreview26": {
+    "description": "界面文案 · voice_preview"
+  },
+  "areaDialogueFilters1": "地点",
+  "@areaDialogueFilters1": {
+    "description": "界面文案 · area_dialogue_filters"
+  },
+  "areaDialogueFilters2": "全部地点",
+  "@areaDialogueFilters2": {
+    "description": "界面文案 · area_dialogue_filters"
+  },
+  "areaDialogueFilters3": "筛选方式",
+  "@areaDialogueFilters3": {
+    "description": "界面文案 · area_dialogue_filters"
+  },
+  "areaDialogueFilters4": "筛选条件",
+  "@areaDialogueFilters4": {
+    "description": "界面文案 · area_dialogue_filters"
+  },
+  "areaDialogueFilters5": "编号范围",
+  "@areaDialogueFilters5": {
+    "description": "界面文案 · area_dialogue_filters"
+  },
+  "areaDialogueFilters6": "{value1} 至 {value2}",
+  "@areaDialogueFilters6": {
+    "description": "界面文案 · area_dialogue_filters",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "areaDialogueFilters7": "不限",
+  "@areaDialogueFilters7": {
+    "description": "界面文案 · area_dialogue_filters"
+  },
+  "areaDialogueFilters8": "编号类型",
+  "@areaDialogueFilters8": {
+    "description": "界面文案 · area_dialogue_filters"
+  },
+  "areaDialogueFilters9": "起始编号",
+  "@areaDialogueFilters9": {
+    "description": "界面文案 · area_dialogue_filters"
+  },
+  "areaDialogueFilters10": "结束编号",
+  "@areaDialogueFilters10": {
+    "description": "界面文案 · area_dialogue_filters"
+  },
+  "areaDialogueFilters11": "清除范围",
+  "@areaDialogueFilters11": {
+    "description": "界面文案 · area_dialogue_filters"
+  },
+  "cardArtworkPreview1": "特训后",
+  "@cardArtworkPreview1": {
+    "description": "界面文案 · card_artwork_preview"
+  },
+  "cardArtworkPreview2": "特训前",
+  "@cardArtworkPreview2": {
+    "description": "界面文案 · card_artwork_preview"
+  },
+  "cardArtworkPreview3": "卡图加载失败，重试",
+  "@cardArtworkPreview3": {
+    "description": "界面文案 · card_artwork_preview"
+  },
+  "cardArtworkPreview4": "保存卡图",
+  "@cardArtworkPreview4": {
+    "description": "界面文案 · card_artwork_preview"
+  },
+  "cardArtworkPreview5": "已保存",
+  "@cardArtworkPreview5": {
+    "description": "界面文案 · card_artwork_preview"
+  },
+  "cardArtworkPreview6": "分享卡图",
+  "@cardArtworkPreview6": {
+    "description": "界面文案 · card_artwork_preview"
+  },
+  "catalogTabs1": "主线",
+  "@catalogTabs1": {
+    "description": "界面文案 · catalog_tabs"
+  },
+  "catalogTabs2": "活动",
+  "@catalogTabs2": {
+    "description": "界面文案 · catalog_tabs"
+  },
+  "catalogTabs3": "特殊",
+  "@catalogTabs3": {
+    "description": "界面文案 · catalog_tabs"
+  },
+  "catalogTabs4": "地图",
+  "@catalogTabs4": {
+    "description": "界面文案 · catalog_tabs"
+  },
+  "catalogTabs5": "语音",
+  "@catalogTabs5": {
+    "description": "界面文案 · catalog_tabs"
+  },
+  "chapterChecklist1": "第 {value1} 章",
+  "@chapterChecklist1": {
+    "description": "界面文案 · chapter_checklist",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "chapterChecklist2": "{value1}  {value2}/{value3}",
+  "@chapterChecklist2": {
+    "description": "界面文案 · chapter_checklist",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      },
+      "value3": {
+        "type": "String"
+      }
+    }
+  },
+  "chapterChecklist3": "对话",
+  "@chapterChecklist3": {
+    "description": "界面文案 · chapter_checklist"
+  },
+  "chapterChecklist4": "章节",
+  "@chapterChecklist4": {
+    "description": "界面文案 · chapter_checklist"
+  },
+  "chapterChecklist5": "切换为年份升序",
+  "@chapterChecklist5": {
+    "description": "界面文案 · chapter_checklist"
+  },
+  "chapterChecklist6": "切换为年份降序",
+  "@chapterChecklist6": {
+    "description": "界面文案 · chapter_checklist"
+  },
+  "chapterChecklist7": "取消全选",
+  "@chapterChecklist7": {
+    "description": "界面文案 · chapter_checklist"
+  },
+  "chapterChecklist8": "全选",
+  "@chapterChecklist8": {
+    "description": "界面文案 · chapter_checklist"
+  },
+  "chapterChecklist9": "暂无章节",
+  "@chapterChecklist9": {
+    "description": "界面文案 · chapter_checklist"
+  },
+  "chapterChecklist10": "对话信息",
+  "@chapterChecklist10": {
+    "description": "界面文案 · chapter_checklist"
+  },
+  "chapterChecklist11": "章节信息",
+  "@chapterChecklist11": {
+    "description": "界面文案 · chapter_checklist"
+  },
+  "characterStoryFilters1": "生日",
+  "@characterStoryFilters1": {
+    "description": "界面文案 · character_story_filters"
+  },
+  "characterStoryFilters2": "{value1} 星",
+  "@characterStoryFilters2": {
+    "description": "界面文案 · character_story_filters",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "characterStoryPickerRow1": "卡片剧情",
+  "@characterStoryPickerRow1": {
+    "description": "界面文案 · character_story_picker_row"
+  },
+  "specialStoryPickerRow1": "开始  {value1}",
+  "@specialStoryPickerRow1": {
+    "description": "界面文案 · special_story_picker_row",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "storyCardTitle1": "结束  {value1}",
+  "@storyCardTitle1": {
+    "description": "界面文案 · story_card_title",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "storyCardTitle2": "未提供",
+  "@storyCardTitle2": {
+    "description": "界面文案 · story_card_title"
+  },
+  "storyCardTitle3": "活动序号 {value1}",
+  "@storyCardTitle3": {
+    "description": "界面文案 · story_card_title",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "storyCardTitle4": "{value1} 个章节",
+  "@storyCardTitle4": {
+    "description": "界面文案 · story_card_title",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  }
 }

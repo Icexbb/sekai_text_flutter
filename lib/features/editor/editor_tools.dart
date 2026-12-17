@@ -7,7 +7,7 @@ extension _EditorTools on _EditorPageState {
     );
     await showWorkspaceSheet<void>(
       context,
-      title: '筛选与工作模式',
+      title: UiText.editorPage20,
       children: [
         StatefulBuilder(
           builder: (sheetContext, refreshSheet) {
@@ -34,25 +34,25 @@ extension _EditorTools on _EditorPageState {
                 ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('只看未翻译'),
+                  title: const Text(UiText.editorTools1),
                   value: _onlyUntranslated,
                   onChanged: (value) => update(() => _onlyUntranslated = value),
                 ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('只看问题'),
+                  title: const Text(UiText.editorTools2),
                   value: _onlyProblems,
                   onChanged: (value) => update(() => _onlyProblems = value),
                 ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('只看差异'),
+                  title: const Text(UiText.editorTools3),
                   value: _onlyDiff,
                   onChanged: (value) => update(() => _onlyDiff = value),
                 ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('只看场景'),
+                  title: const Text(UiText.editorTools4),
                   value: _sceneOnly,
                   onChanged: (value) => update(() {
                     _sceneOnly = value;
@@ -62,7 +62,7 @@ extension _EditorTools on _EditorPageState {
                 if (hasFlashbacks)
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('只看疑似闪回'),
+                    title: const Text(UiText.editorTools5),
                     value: _onlyFlashbacks,
                     onChanged: (value) => update(() => _onlyFlashbacks = value),
                   ),
@@ -70,9 +70,14 @@ extension _EditorTools on _EditorPageState {
                   key: ValueKey(_speakerFilter),
                   initialValue: _speakerFilter ?? '',
                   isExpanded: true,
-                  decoration: const InputDecoration(labelText: '角色'),
+                  decoration: const InputDecoration(
+                    labelText: UiText.catalogFilters2,
+                  ),
                   items: [
-                    const DropdownMenuItem(value: '', child: Text('全部角色')),
+                    const DropdownMenuItem(
+                      value: '',
+                      child: Text(UiText.catalogFilters3),
+                    ),
                     for (final name in _speakers(script))
                       DropdownMenuItem(value: name, child: Text(name)),
                   ],
@@ -90,12 +95,12 @@ extension _EditorTools on _EditorPageState {
                     TextButton(
                       onPressed: () =>
                           update(() => _resetLineFilters(clearSearch: false)),
-                      child: const Text('重置'),
+                      child: const Text(UiText.editorTools6),
                     ),
                     const SizedBox(width: 8),
                     FilledButton(
                       onPressed: () => Navigator.pop(sheetContext),
-                      child: const Text('完成'),
+                      child: const Text(UiText.editorReview45),
                     ),
                   ],
                 ),
@@ -110,13 +115,17 @@ extension _EditorTools on _EditorPageState {
   Future<void> _showImportActions() async {
     await showWorkspaceActions(
       context,
-      title: '导入',
+      title: UiText.editorPage12,
       actions: [
-        (Icons.folder_open, '打开其他剧本', _pickScript),
-        (Icons.translate, '导入译文', () => _pickTranslation(reference: false)),
+        (Icons.folder_open, UiText.editorTools7, _pickScript),
+        (
+          Icons.translate,
+          UiText.editorTools8,
+          () => _pickTranslation(reference: false),
+        ),
         (
           Icons.compare_arrows,
-          '导入参考译文',
+          UiText.editorTools9,
           () => _pickTranslation(reference: true),
         ),
       ],
@@ -130,7 +139,7 @@ extension _EditorTools on _EditorPageState {
 
   Future<void> _showInputOptions() => showWorkspaceSheet<void>(
     context,
-    title: '字号与录入',
+    title: UiText.editorTools10,
     children: [
       StatefulBuilder(
         builder: (context, refresh) {
@@ -147,7 +156,9 @@ extension _EditorTools on _EditorPageState {
               DropdownButtonFormField<double>(
                 initialValue: _editorTextScale,
                 isExpanded: true,
-                decoration: const InputDecoration(labelText: '编辑区字号'),
+                decoration: const InputDecoration(
+                  labelText: UiText.editorTools11,
+                ),
                 items: [
                   for (final scale in {
                     ...[1.0, 1.15, 1.3, 1.5],
@@ -165,7 +176,9 @@ extension _EditorTools on _EditorPageState {
               const SizedBox(height: 12),
               DropdownButtonFormField<EditorNewlineMarker>(
                 initialValue: _newlineMarker,
-                decoration: const InputDecoration(labelText: '正文换行标记'),
+                decoration: const InputDecoration(
+                  labelText: UiText.editorTools12,
+                ),
                 items: [
                   for (final marker in EditorNewlineMarker.values)
                     DropdownMenuItem(value: marker, child: Text(marker.label)),
@@ -184,7 +197,7 @@ extension _EditorTools on _EditorPageState {
   Future<void> _showComparisonOptions() async {
     await showWorkspaceSheet<void>(
       context,
-      title: '显示与比较',
+      title: UiText.editorTools13,
       children: [
         StatefulBuilder(
           builder: (context, refresh) {
@@ -198,7 +211,7 @@ extension _EditorTools on _EditorPageState {
             return Column(
               children: [
                 SwitchListTile(
-                  title: const Text('同步相同场景译文'),
+                  title: const Text(UiText.editorTools14),
                   value: _translationSync.scenes,
                   onChanged: (value) => update(
                     () => _setTranslationSync((
@@ -208,7 +221,7 @@ extension _EditorTools on _EditorPageState {
                   ),
                 ),
                 SwitchListTile(
-                  title: const Text('同步相同说话人译名'),
+                  title: const Text(UiText.editorTools15),
                   value: _translationSync.speakers,
                   onChanged: (value) => update(
                     () => _setTranslationSync((
@@ -218,17 +231,17 @@ extension _EditorTools on _EditorPageState {
                   ),
                 ),
                 SwitchListTile(
-                  title: const Text('自动规范标点和用词'),
+                  title: const Text(UiText.editorTools16),
                   value: _autoNormalize,
                   onChanged: (value) => update(() => _autoNormalize = value),
                 ),
                 SwitchListTile(
-                  title: const Text('显示参考译文'),
+                  title: const Text(UiText.editorTools17),
                   value: _showReference,
                   onChanged: (value) => update(() => _showReference = value),
                 ),
                 SwitchListTile(
-                  title: const Text('高亮参考差异'),
+                  title: const Text(UiText.editorTools18),
                   secondary: Icon(
                     Icons.horizontal_rule,
                     color: Theme.of(context).colorScheme.tertiary,
@@ -239,13 +252,13 @@ extension _EditorTools on _EditorPageState {
                       : null,
                 ),
                 SwitchListTile(
-                  title: const Text('显示载入时译文'),
+                  title: const Text(UiText.editorTools19),
                   value: _showLoadedTranslation,
                   onChanged: (value) =>
                       update(() => _showLoadedTranslation = value),
                 ),
                 SwitchListTile(
-                  title: const Text('高亮载入后的修改'),
+                  title: const Text(UiText.editorTools20),
                   secondary: Icon(
                     Icons.horizontal_rule,
                     color: Theme.of(context).colorScheme.primary,
@@ -264,31 +277,47 @@ extension _EditorTools on _EditorPageState {
 
   Future<void> _showSaveActions() => showWorkspaceActions(
     context,
-    title: '保存与导出',
+    title: UiText.editorTools21,
     actions: [
       if (widget.onSaveProject case final save?)
-        (Icons.save_outlined, '保存到项目', save),
-      (Icons.ios_share, '导出译文', () => _export()),
-      (Icons.share_outlined, '分享译文', () => _export(share: true)),
-      (Icons.description_outlined, '导出问题报告', _exportIssueReport),
+        (Icons.save_outlined, UiText.editorTools22, save),
+      (Icons.ios_share, UiText.editorFiles14, () => _export()),
+      (Icons.share_outlined, UiText.editorFiles13, () => _export(share: true)),
+      (Icons.description_outlined, UiText.editorTools23, _exportIssueReport),
     ],
   );
 
   Future<void> _showEditorTools(ScriptDocument script) async {
     await showWorkspaceActions(
       context,
-      title: '编辑工具',
+      title: UiText.editorPage11,
       actions: [
-        (Icons.visibility_outlined, '显示与比较', _showComparisonOptions),
-        (Icons.text_fields, '字号与录入', _showInputOptions),
-        (Icons.fact_check_outlined, '检查问题', _showIssues),
-        (Icons.rule, '检查与替换规则', _showTranslationRules),
-        (Icons.bar_chart, '角色统计', () => _showSpeakerStats(script)),
-        (Icons.find_replace, '批量替换译文', _showReplaceDialog),
-        (Icons.language, '填充原文', _fillSourceTranslations),
-        (Icons.auto_fix_high_outlined, '规范标点', _normalizeTranslations),
+        (
+          Icons.visibility_outlined,
+          UiText.editorTools13,
+          _showComparisonOptions,
+        ),
+        (Icons.text_fields, UiText.editorTools10, _showInputOptions),
+        (Icons.fact_check_outlined, UiText.editorTools24, _showIssues),
+        (Icons.rule, UiText.editorTools25, _showTranslationRules),
+        (
+          Icons.bar_chart,
+          UiText.editorReview46,
+          () => _showSpeakerStats(script),
+        ),
+        (Icons.find_replace, UiText.editorReview1, _showReplaceDialog),
+        (Icons.language, UiText.editorTools26, _fillSourceTranslations),
+        (
+          Icons.auto_fix_high_outlined,
+          UiText.editorTools27,
+          _normalizeTranslations,
+        ),
         if (script.lines.length >= 2)
-          (Icons.reorder, '批量重排', () => _showBatchReorder(script)),
+          (
+            Icons.reorder,
+            UiText.editorTools28,
+            () => _showBatchReorder(script),
+          ),
         if (script.lines.any(
               (line) =>
                   line.hasReferenceBody ||
@@ -296,8 +325,8 @@ extension _EditorTools on _EditorPageState {
                   line.referenceMismatch,
             ) ||
             script.referenceExtras.isNotEmpty)
-          (Icons.clear_outlined, '清除校对参考', _clearReference),
-        (Icons.delete_outline, '清空译文', _clearTranslations),
+          (Icons.clear_outlined, UiText.editorTools29, _clearReference),
+        (Icons.delete_outline, UiText.editorTools30, _clearTranslations),
       ],
     );
   }

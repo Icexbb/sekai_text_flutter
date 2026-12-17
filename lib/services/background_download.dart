@@ -17,12 +17,24 @@ class BackgroundDownloadService {
     _downloader.configureNotification(
       running: const bd.TaskNotification(
         'Sekai Text',
-        '正在下载：{displayName} · {progress}',
+        UiText.backgroundDownload1,
       ),
-      complete: const bd.TaskNotification('Sekai Text', '已完成：{displayName}'),
-      error: const bd.TaskNotification('Sekai Text', '下载失败：{displayName}'),
-      paused: const bd.TaskNotification('Sekai Text', '已暂停：{displayName}'),
-      canceled: const bd.TaskNotification('Sekai Text', '已取消：{displayName}'),
+      complete: const bd.TaskNotification(
+        'Sekai Text',
+        UiText.backgroundDownload2,
+      ),
+      error: const bd.TaskNotification(
+        'Sekai Text',
+        UiText.backgroundDownload3,
+      ),
+      paused: const bd.TaskNotification(
+        'Sekai Text',
+        UiText.backgroundDownload4,
+      ),
+      canceled: const bd.TaskNotification(
+        'Sekai Text',
+        UiText.backgroundDownload5,
+      ),
       progressBar: true,
     );
     await _downloader.start(
@@ -146,7 +158,9 @@ class BackgroundDownloadService {
         throw const DownloadCancelledException();
       }
       throw HttpException(
-        '后台下载失败${update.exception == null ? '' : '：${update.exception}'}',
+        uiMessages.backgroundDownload6(
+          update.exception == null ? '' : '：${update.exception}',
+        ),
       );
     } finally {
       cancellationTimer?.cancel();
@@ -178,7 +192,7 @@ class BackgroundDownloadService {
       }
       final record = await _downloader.database.recordForId(task.taskId);
       if (record == null) {
-        throw HttpException('后台下载任务不存在');
+        throw HttpException(UiText.backgroundDownload7);
       }
       onProgress?.call(record.progress >= 0 ? record.progress : null);
       switch (record.status) {
@@ -187,7 +201,9 @@ class BackgroundDownloadService {
         case bd.TaskStatus.failed:
         case bd.TaskStatus.notFound:
           throw HttpException(
-            '后台下载失败${record.exception == null ? '' : '：${record.exception}'}',
+            uiMessages.backgroundDownload6(
+              record.exception == null ? '' : '：${record.exception}',
+            ),
           );
         case bd.TaskStatus.paused:
         case bd.TaskStatus.canceled:

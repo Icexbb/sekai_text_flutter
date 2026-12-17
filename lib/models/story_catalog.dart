@@ -23,7 +23,8 @@ class StoryOrigin {
     return StoryOrigin(name, label, eventTitle);
   }
 
-  String get category => label.isEmpty ? '其他' : label.split('-').first;
+  String get category =>
+      label.isEmpty ? UiText.storyCatalog1 : label.split('-').first;
   String get headline {
     final first = label.indexOf('-');
     final last = label.lastIndexOf('-');
@@ -32,14 +33,14 @@ class StoryOrigin {
     var episode = label.substring(last + 1);
     if (category == StoryCategory.character.label) {
       episode = switch (episode) {
-        '第01话' || '第1话' => '前篇',
-        '第02话' || '第2话' => '后篇',
+        '第01话' || '第1话' => UiText.storyCatalog2,
+        '第02话' || '第2话' => UiText.storyCatalog3,
         _ => episode,
       };
     }
     episode = episode.replaceFirstMapped(
       RegExp(r'第0+(\d+)话'),
-      (m) => '第${m[1]}话',
+      (m) => uiMessages.storyCatalog4('${m[1]}'),
     );
     return '${eventTitle ?? collection} $episode';
   }
@@ -147,7 +148,7 @@ class StoryCollection {
     final id = eventId;
     return [
       '# $number',
-      if (id != null && id > 0 && id != number) '活动 ID $id',
+      if (id != null && id > 0 && id != number) uiMessages.storyCatalog5('$id'),
       displayTitle,
     ].join(' · ');
   }
@@ -303,7 +304,10 @@ class StoryCatalog {
       ..sort((a, b) => _intValue(a['seq']).compareTo(_intValue(b['seq'])));
     for (final unit in sortedUnits) {
       final unitName =
-          _unitNames['${unit['unit']}'] ?? '${unit['unit'] ?? '未知组合'}';
+          _unitNames['${unit['unit']}'] ??
+          uiMessages.projectSnapshot2(
+            '${unit['unit'] ?? UiText.storyCatalog6}',
+          );
       final assetName = '${unit['assetbundleName'] ?? unit['unit'] ?? ''}';
       final chapters = <StoryChapter>[];
       final chapterGroups = _mapList(unit['chapters']);
@@ -324,7 +328,10 @@ class StoryCatalog {
               url: source.unitStoryUrl(chapterAssetName, scenarioId),
               category: StoryCategory.main,
               collection: unitName,
-              episode: '第${chapterIndex + 1}章${_episodeLabel(episodeNumber)}',
+              episode: uiMessages.storyCatalog7(
+                '${chapterIndex + 1}',
+                _episodeLabel(episodeNumber),
+              ),
               mainChapterNumber: chapterIndex + 1,
               mainEpisodeNumber: episodeNumber,
             ),
@@ -374,7 +381,9 @@ class StoryCatalog {
     for (final entry in eventMetadata.entries) {
       final metadata = entry.value;
       final eventName = '${metadata['name'] ?? ''}'.trim();
-      final eventTitle = eventName.isEmpty ? '活动 ${entry.key}' : eventName;
+      final eventTitle = eventName.isEmpty
+          ? uiMessages.storyCatalog8(entry.key)
+          : eventName;
       final story = eventStoriesByEventId[entry.key];
       final assetName =
           '${story?['assetbundleName'] ?? story?['assetBundleName'] ?? metadata['assetbundleName'] ?? metadata['assetBundleName'] ?? ''}';
@@ -568,7 +577,10 @@ class StoryCatalog {
                 .map((id) => character2dToCharacter[id] ?? id)
                 .map(_canonicalCharacterId)
                 .toSet()
-                .map((id) => _characterNames[id] ?? '角色$id')
+                .map(
+                  (id) =>
+                      _characterNames[id] ?? uiMessages.storyCatalog9('$id'),
+                )
                 .join('·')
           : '';
       final characterIds = action['characterIds'] is List
@@ -580,7 +592,8 @@ class StoryCatalog {
                 .toSet()
                 .toList()
           : const <int>[];
-      final areaLabel = areaNames[areaId] ?? '地图 $areaId';
+      final areaLabel =
+          areaNames[areaId] ?? uiMessages.storyCatalog10('$areaId');
       final url = source.actionSetUrl('group$group', scenarioId);
       areaChapters.add(
         StoryChapter(
@@ -592,7 +605,7 @@ class StoryCatalog {
           storyLabel: _storyLabel(
             category: StoryCategory.area,
             collection: areaLabel,
-            episode: '对话$actionId',
+            episode: uiMessages.storyCatalog11('$actionId'),
             scenarioId: scenarioId,
           ),
           scenarioId: scenarioId,
@@ -659,7 +672,7 @@ class StoryCatalog {
         storyLabel: _storyLabel(
           category: StoryCategory.greet,
           collection: characterLabel(characterId),
-          episode: '语音$rowId',
+          episode: uiMessages.storyCatalog12('$rowId'),
           scenarioId: voice,
         ),
         characterIds: [characterId],
@@ -800,10 +813,10 @@ class StoryCatalog {
     final lower = voice.toLowerCase();
     final suffix = year > 0 ? ' $year' : '';
     const seasons = {
-      'spring': '春季语音',
-      'summer': '夏季语音',
-      'autumn': '秋季语音',
-      'winter': '冬季语音',
+      'spring': UiText.storyCatalog13,
+      'summer': UiText.storyCatalog14,
+      'autumn': UiText.storyCatalog15,
+      'winter': UiText.storyCatalog16,
     };
     for (final entry in seasons.entries) {
       if (lower.contains(entry.key)) {
@@ -814,16 +827,16 @@ class StoryCatalog {
       }
     }
     const holidays = {
-      'newyear': '新年语音',
-      'setsubun': '节分语音',
-      'valentine': '情人节语音',
-      'hinamatsuri': '女儿节语音',
-      'whiteday': '白情语音',
-      'aprilfool': '愚人节语音',
-      'tanabata': '七夕语音',
-      'halloween': '万圣节语音',
-      'christmas': '圣诞节语音',
-      'endofyear': '年末语音',
+      'newyear': UiText.storyCatalog17,
+      'setsubun': UiText.storyCatalog18,
+      'valentine': UiText.storyCatalog19,
+      'hinamatsuri': UiText.storyCatalog20,
+      'whiteday': UiText.storyCatalog21,
+      'aprilfool': UiText.storyCatalog22,
+      'tanabata': UiText.storyCatalog23,
+      'halloween': UiText.storyCatalog24,
+      'christmas': UiText.storyCatalog25,
+      'endofyear': UiText.storyCatalog26,
     };
     for (final entry in holidays.entries) {
       if (lower.contains(entry.key)) {
@@ -835,7 +848,9 @@ class StoryCatalog {
     }
     if (lower.contains('birthday') || lower.contains('anniversary')) {
       final type = lower.contains('birthday') ? 'birthday' : 'anniversary';
-      final title = lower.contains('birthday') ? '生日语音' : '纪念日语音';
+      final title = lower.contains('birthday')
+          ? UiText.storyCatalog27
+          : UiText.storyCatalog28;
       return _GreetGroupInfo(
         key: 'celebrate:$type:$characterId:$year',
         title: '${characterLabel(characterId)}·$title$suffix',
@@ -846,7 +861,9 @@ class StoryCatalog {
         .firstWhere((item) => item.isNotEmpty, orElse: () => 'system');
     return _GreetGroupInfo(
       key: 'other:$token:$year',
-      title: year > 0 ? '系统语音$suffix' : '系统语音',
+      title: year > 0
+          ? uiMessages.storyCatalog29(suffix)
+          : UiText.storyCatalog30,
     );
   }
 
@@ -857,7 +874,7 @@ class StoryCatalog {
       'rarity_2' => '★ 2',
       'rarity_3' => '★ 3',
       'rarity_4' => '★ 4',
-      'rarity_birthday' => '生日卡',
+      'rarity_birthday' => UiText.storyCatalog31,
       final value => value.replaceFirst('rarity_', ''),
     };
     final prefix = '${card['prefix'] ?? ''}'.trim();
@@ -873,7 +890,9 @@ class StoryCatalog {
   static String _episodeTitle(Map<String, dynamic> episode, String fallback) {
     final title = '${episode['title'] ?? fallback}'.trim();
     final episodeNo = _intValue(episode['episodeNo']);
-    return episodeNo > 0 ? '第 $episodeNo 话 · $title' : title;
+    return episodeNo > 0
+        ? uiMessages.storyCatalog32('$episodeNo', title)
+        : title;
   }
 
   static List<StoryChapter> _cardChapters({
@@ -924,7 +943,9 @@ class StoryCatalog {
 
   static String _episodeLabel(int fallback, [Object? number]) {
     final value = _intValue(number);
-    return '第${(value > 0 ? value : fallback).toString().padLeft(2, '0')}话';
+    return uiMessages.storyCatalog4(
+      (value > 0 ? value : fallback).toString().padLeft(2, '0'),
+    );
   }
 
   static String _sourceName(String source) {
@@ -989,14 +1010,15 @@ class StoryCatalog {
   static int _canonicalCharacterId(int id) => id >= 27 && id <= 31 ? 21 : id;
 
   static String characterLabel(int id) =>
-      _characterDisplayNames[_canonicalCharacterId(id)] ?? '角色$id';
+      _characterDisplayNames[_canonicalCharacterId(id)] ??
+      uiMessages.storyCatalog9('$id');
 
   static const _unitNames = <String, String>{
     'light_sound': 'Leo/need',
     'idol': 'MORE MORE JUMP！',
     'street': 'Vivid BAD SQUAD',
     'theme_park': 'ワンダーランズ×ショウタイム',
-    'school_refusal': '25时、ナイトコードで。',
+    'school_refusal': UiText.storyCatalog33,
     'piapro': 'VIRTUAL SINGER',
   };
 

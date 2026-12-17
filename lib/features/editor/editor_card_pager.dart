@@ -341,7 +341,7 @@ class _EditorCardPagerState extends State<_EditorCardPager>
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 IconButton(
-                  tooltip: '上一张卡片',
+                  tooltip: UiText.editorCardPager1,
                   onPressed: scrubIndex == null && _canMove(-1)
                       ? () => _move(-1, width)
                       : null,
@@ -360,7 +360,7 @@ class _EditorCardPagerState extends State<_EditorCardPager>
                   ),
                 ),
                 IconButton(
-                  tooltip: '下一张卡片',
+                  tooltip: UiText.editorCardPager2,
                   onPressed: scrubIndex == null && _canMove(1)
                       ? () => _move(1, width)
                       : null,

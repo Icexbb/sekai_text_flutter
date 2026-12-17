@@ -1,3 +1,5 @@
+import '../../../l10n/ui_text.dart';
+
 import 'package:flutter/material.dart';
 
 class DownloadHeaderTitle extends StatelessWidget {
@@ -19,7 +21,10 @@ class DownloadHeaderTitle extends StatelessWidget {
       constraints: const BoxConstraints(minHeight: 48),
       child: Row(
         children: [
-          Text('下载', style: text.headlineSmall?.copyWith(color: titleColor)),
+          Text(
+            UiText.downloadsTab,
+            style: text.headlineSmall?.copyWith(color: titleColor),
+          ),
           if (source case final name?) ...[
             const SizedBox(width: 12),
             Flexible(

@@ -1,3 +1,5 @@
+import 'l10n/ui_text.dart';
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';

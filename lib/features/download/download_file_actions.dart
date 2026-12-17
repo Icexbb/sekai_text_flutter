@@ -3,12 +3,15 @@ part of 'download_page.dart';
 extension _DownloadFileActions on _DownloadPageState {
   Future<void> _resumeTask(DownloadTaskRecord task) async {
     if (_batchSubmitting) return;
-    await _runTask(task, successMessage: '已完成下载：${task.displayName}');
+    await _runTask(
+      task,
+      successMessage: uiMessages.downloadFileActions1(task.displayName),
+    );
   }
 
   Future<void> _removeTask(DownloadTaskRecord task) async {
     if (_activeTask?.id == task.id) {
-      if (mounted) _update(() => _message = '当前下载请先暂停，再移除任务');
+      if (mounted) _update(() => _message = UiText.downloadFileActions2);
       return;
     }
     final active =
@@ -18,20 +21,28 @@ extension _DownloadFileActions on _DownloadPageState {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(active ? '取消下载任务？' : '移除下载记录？'),
+        title: Text(
+          active ? UiText.downloadFileActions3 : UiText.downloadFileActions4,
+        ),
         content: Text(
           active
-              ? '将取消“${task.title.isEmpty ? task.displayName : task.title}”的后台任务，并移除任务记录。'
-              : '只移除任务记录，不删除已下载文件。',
+              ? uiMessages.downloadFileActions5(
+                  task.title.isEmpty ? task.displayName : task.title,
+                )
+              : UiText.downloadFileActions6,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('取消'),
+            child: const Text(UiText.appShell14),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: Text(active ? '取消并移除' : '移除'),
+            child: Text(
+              active
+                  ? UiText.downloadFileActions7
+                  : UiText.downloadFileActions8,
+            ),
           ),
         ],
       ),
@@ -39,7 +50,7 @@ extension _DownloadFileActions on _DownloadPageState {
     if (confirmed != true) return;
     await DownloadTaskService.remove(task);
     await _refreshTasks();
-    if (mounted) _update(() => _message = '已移除下载任务记录');
+    if (mounted) _update(() => _message = UiText.downloadFileActions9);
   }
 
   Future<void> _clearCompletedTasks() async {
@@ -47,19 +58,21 @@ extension _DownloadFileActions on _DownloadPageState {
     await _refreshTasks();
     if (mounted) {
       _update(
-        () => _message = count == 0 ? '没有已完成的任务记录' : '已清理 $count 条已完成任务记录',
+        () => _message = count == 0
+            ? UiText.downloadFileActions10
+            : uiMessages.downloadFileActions11('$count'),
       );
     }
   }
 
   String _taskStatusLabel(DownloadTaskStatus status) => switch (status) {
-    DownloadTaskStatus.pending => '待下载',
-    DownloadTaskStatus.queued => '等待中',
-    DownloadTaskStatus.downloading => '上次运行中断',
-    DownloadTaskStatus.paused => '已暂停',
-    DownloadTaskStatus.completed => '已完成',
-    DownloadTaskStatus.failed => '失败',
-    DownloadTaskStatus.cancelled => '已取消',
+    DownloadTaskStatus.pending => UiText.downloadFileActions12,
+    DownloadTaskStatus.queued => UiText.downloadFileActions13,
+    DownloadTaskStatus.downloading => UiText.downloadFileActions14,
+    DownloadTaskStatus.paused => UiText.downloadFileActions15,
+    DownloadTaskStatus.completed => UiText.downloadFileActions16,
+    DownloadTaskStatus.failed => UiText.downloadFileActions17,
+    DownloadTaskStatus.cancelled => UiText.downloadFileActions18,
   };
 
   Future<void> _openDownloaded(DownloadedFile downloaded) async {
@@ -74,12 +87,16 @@ extension _DownloadFileActions on _DownloadPageState {
       );
       await widget.onScriptDownloaded(script);
       if (mounted) {
-        _update(() => _message = '已打开 ${origin.fileName}');
+        _update(
+          () => _message = uiMessages.downloadFileActions19(origin.fileName),
+        );
       }
     } on ProjectSwitchBlocked {
       // The current project's recovery dialog already handled the failure.
     } catch (error) {
-      if (mounted) _update(() => _message = '该文件不是可识别的剧本 JSON：$error');
+      if (mounted) {
+        _update(() => _message = uiMessages.downloadFileActions20('$error'));
+      }
     }
   }
 
@@ -88,16 +105,16 @@ extension _DownloadFileActions on _DownloadPageState {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('删除下载文件？'),
-        content: Text('将从应用下载目录删除“$name”，不会影响本地翻译项目。'),
+        title: const Text(UiText.downloadFileActions21),
+        content: Text(uiMessages.downloadFileActions22(name)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('取消'),
+            child: const Text(UiText.appShell14),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('删除'),
+            child: const Text(UiText.downloadFileActions23),
           ),
         ],
       ),
@@ -107,10 +124,12 @@ extension _DownloadFileActions on _DownloadPageState {
       await FileService.deleteDownload(downloaded);
       await _refreshFiles();
       if (mounted) {
-        _update(() => _message = '已删除 $name');
+        _update(() => _message = uiMessages.downloadFileActions24(name));
       }
     } catch (error) {
-      if (mounted) _update(() => _message = '删除文件失败：$error');
+      if (mounted) {
+        _update(() => _message = uiMessages.downloadFileActions25('$error'));
+      }
     }
   }
 
@@ -128,7 +147,12 @@ extension _DownloadFileActions on _DownloadPageState {
       }
     } catch (error) {
       if (mounted) {
-        _update(() => _message = '${share ? '分享文件' : '打开文件夹'}失败：$error');
+        _update(
+          () => _message = uiMessages.downloadFileActions26(
+            share ? UiText.downloadFileActions27 : UiText.downloadFileActions28,
+            '$error',
+          ),
+        );
       }
     }
   }
@@ -140,24 +164,40 @@ extension _DownloadFileActions on _DownloadPageState {
       title: _origin(file).fileName,
       actions: [
         if (Platform.isWindows || Platform.isMacOS || Platform.isLinux)
-          (Icons.folder_open, '打开文件夹', () => _fileAction(file, share: false)),
+          (
+            Icons.folder_open,
+            UiText.downloadFileActions28,
+            () => _fileAction(file, share: false),
+          ),
         if (Platform.isAndroid || Platform.isIOS)
-          (Icons.share_outlined, '分享文件', () => _fileAction(file, share: true)),
+          (
+            Icons.share_outlined,
+            UiText.downloadFileActions27,
+            () => _fileAction(file, share: true),
+          ),
         if (!name.endsWith('.txt'))
-          (Icons.menu_book_outlined, '作为剧本打开', () => _openDownloaded(file)),
+          (
+            Icons.menu_book_outlined,
+            UiText.downloadFileActions29,
+            () => _openDownloaded(file),
+          ),
         if (!name.endsWith('.json')) ...[
           (
             Icons.translate,
-            '加载为译文',
+            UiText.appShell15,
             () => widget.onDownloadedTranslation(file, false),
           ),
           (
             Icons.compare_arrows,
-            '加载为校对文件',
+            UiText.appShell16,
             () => widget.onDownloadedTranslation(file, true),
           ),
         ],
-        (Icons.delete_outline, '删除下载文件', () => _deleteDownloaded(file)),
+        (
+          Icons.delete_outline,
+          UiText.downloadFileActions30,
+          () => _deleteDownloaded(file),
+        ),
       ],
     );
   }
