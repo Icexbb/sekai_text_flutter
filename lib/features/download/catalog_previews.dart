@@ -43,43 +43,27 @@ extension _CatalogPreviews on _DownloadPageState {
   ];
 
   Future<void> _showArtwork(StoryCollection story) async {
-    var trained = false;
     await showWorkspaceSheet<void>(
       context,
       title: story.displayTitle,
       children: [
-        StatefulBuilder(
-          builder: (context, refresh) => Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (story.hasTrainedArtwork)
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    ChoiceChip(
-                      label: const Text('特训前'),
-                      selected: !trained,
-                      onSelected: (_) => refresh(() => trained = false),
-                    ),
-                    ChoiceChip(
-                      label: const Text('特训后'),
-                      selected: trained,
-                      onSelected: (_) => refresh(() => trained = true),
-                    ),
-                  ],
-                ),
-              AspectRatio(
-                aspectRatio: story.category == StoryCategory.event ? 2.8 : 1.4,
-                child: CachedArtwork(
-                  urls: _artworkUrls(story, trained: trained),
-                  fit: BoxFit.contain,
-                  label: story.displayTitle,
-                  fallback: const Center(child: Text('暂未载入图片')),
-                ),
-              ),
-            ],
+        if (story.category == StoryCategory.character)
+          CardArtworkPreview(
+            story: story,
+            load: (trained) =>
+                MediaStore.image(_artworkUrls(story, trained: trained)),
+            export: FileService.exportArtwork,
+          )
+        else
+          AspectRatio(
+            aspectRatio: 2.8,
+            child: CachedArtwork(
+              urls: _artworkUrls(story),
+              fit: BoxFit.contain,
+              label: story.displayTitle,
+              fallback: const Center(child: Text('暂未载入图片')),
+            ),
           ),
-        ),
       ],
     );
   }

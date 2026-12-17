@@ -8,6 +8,7 @@ import '../../services.dart';
 import '../../shared/widgets/cached_artwork.dart';
 import '../../shared/widgets/workspace_sheet.dart';
 import 'widgets/activity_picker_row.dart';
+import 'widgets/card_artwork_preview.dart';
 import 'widgets/catalog_tabs.dart';
 import 'widgets/area_dialogue_filters.dart';
 import 'widgets/chapter_checklist.dart';

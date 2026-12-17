@@ -93,6 +93,39 @@ class FileService {
     );
   }
 
+  static Future<String?> exportArtwork(
+    Uint8List bytes,
+    String stem,
+    Rect? shareOrigin,
+  ) async {
+    final (extension, mime) = switch (bytes.first) {
+      0x89 => ('png', 'image/png'),
+      0xff => ('jpg', 'image/jpeg'),
+      0x52 => ('webp', 'image/webp'),
+      _ => throw const FormatException('不支持的卡图格式'),
+    };
+    final name = _safeFileName('$stem.$extension');
+    if (shareOrigin != null) {
+      await Share.shareXFiles(
+        [XFile.fromData(bytes, mimeType: mime, name: name)],
+        fileNameOverrides: [name],
+        sharePositionOrigin: shareOrigin,
+      );
+      return null;
+    }
+    final mobile = Platform.isAndroid || Platform.isIOS;
+    final path = await FilePicker.platform.saveFile(
+      dialogTitle: '保存卡图',
+      fileName: name,
+      type: FileType.custom,
+      allowedExtensions: [extension],
+      bytes: mobile ? bytes : null,
+    );
+    if (path == null) return null;
+    if (!mobile) await File(path).writeAsBytes(bytes, flush: true);
+    return '卡图已保存';
+  }
+
   static Future<String?> saveTextFile({
     required String fileName,
     required String content,
