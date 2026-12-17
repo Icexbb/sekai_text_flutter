@@ -3,7 +3,7 @@ part of '../services.dart';
 class ErrorLogService {
   static Future<void> record(Object error, StackTrace stackTrace) async {
     try {
-      final directory = await getApplicationDocumentsDirectory();
+      final directory = await StorageRoot.directory();
       final file = File('${directory.path}/errors.log');
       final entry = StringBuffer()
         ..writeln('--- ${DateTime.now().toIso8601String()} ---')

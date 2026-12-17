@@ -100,7 +100,7 @@ class SettingsService {
   }
 
   static Future<File> _file() async {
-    final directory = await getApplicationDocumentsDirectory();
+    final directory = await StorageRoot.directory();
     return File('${directory.path}/settings.json');
   }
 }

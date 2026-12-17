@@ -64,13 +64,19 @@ class BackgroundDownloadService {
     }
   }
 
-  static bd.DownloadTask _taskFor(DownloadTaskRecord task) {
+  static Future<bd.DownloadTask> _taskFor(DownloadTaskRecord task) async {
+    final root = await StorageRoot.directory();
+    final folder = FileService.downloadFolder(task.storyLabel);
+    final (base, directory, filename) = await bd.Task.split(
+      filePath:
+          '${root.path}/$folder/${FileService.sanitizeFileName(task.fileName)}',
+    );
     return bd.DownloadTask(
       taskId: task.id,
       url: task.url,
-      filename: FileService.sanitizeFileName(task.fileName),
-      directory: FileService.downloadFolder(task.storyLabel),
-      baseDirectory: bd.BaseDirectory.applicationDocuments,
+      filename: filename,
+      directory: directory,
+      baseDirectory: base,
       updates: bd.Updates.statusAndProgress,
       retries: 3,
       allowPause: true,
@@ -89,7 +95,7 @@ class BackgroundDownloadService {
     if (requestNotifications) {
       await _requestIosNotificationPermission();
     }
-    final nativeTask = _taskFor(task);
+    final nativeTask = await _taskFor(task);
     final existing = await _downloader.database.recordForId(task.id);
     if (existing != null) {
       if (existing.status == bd.TaskStatus.complete) {
@@ -156,7 +162,7 @@ class BackgroundDownloadService {
     if (existing != null) {
       await _downloader.database.deleteRecordWithId(task.id);
     }
-    return _downloader.enqueue(_taskFor(task));
+    return _downloader.enqueue(await _taskFor(task));
   }
 
   static Future<DownloadedFile> _waitForExisting(

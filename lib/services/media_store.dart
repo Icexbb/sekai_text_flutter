@@ -6,7 +6,7 @@ class MediaStore {
   static const limitsMiB = [64, 128, 256, 512, 1024];
   static final cache = MediaCache(
     directory: () async {
-      final directory = await getApplicationSupportDirectory();
+      final directory = await StorageRoot.directory();
       return Directory('${directory.path}/media-cache');
     },
     limitBytes: () async => (await SettingsService.loadMediaLimitMiB()) * mib,

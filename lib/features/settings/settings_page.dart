@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../services.dart';
 import 'widgets/data_source_setting.dart';
 import 'widgets/media_cache_setting.dart';
+import 'widgets/storage_root_setting.dart';
 
 const _textScaleOptions = <double>[0.85, 1.0, 1.15, 1.3];
 
@@ -112,6 +113,10 @@ class SettingsPage extends StatelessWidget {
             const DataSourceSettingCard(),
             const Divider(height: 1),
             const MediaCacheSetting(),
+            if (StorageRoot.current case final storage?) ...[
+              const Divider(height: 1),
+              StorageRootSetting(storage: storage),
+            ],
             const Divider(height: 1),
             ListTile(
               leading: const Icon(Icons.folder_delete_outlined),

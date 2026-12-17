@@ -31,7 +31,29 @@ void main() {
     );
   };
   runZonedGuarded(
-    () => runApp(const SekaiTextApp()),
+    () async {
+      WidgetsFlutterBinding.ensureInitialized();
+      try {
+        await StorageRoot.initialize();
+      } catch (error) {
+        runApp(
+          MaterialApp(
+            home: Scaffold(
+              body: SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: SelectableText(
+                    '无法初始化应用数据目录，请检查设备存储空间和目录权限后重启。\n$error',
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        return;
+      }
+      runApp(const SekaiTextApp());
+    },
     (error, stackTrace) => unawaited(ErrorLogService.record(error, stackTrace)),
   );
 }

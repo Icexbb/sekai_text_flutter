@@ -225,7 +225,7 @@ class FileService {
     String fileName, {
     String storyLabel = '',
   }) async {
-    final directory = await getApplicationDocumentsDirectory();
+    final directory = await StorageRoot.directory();
     final name = _safeFileName(fileName);
     final file = File('${directory.path}/${downloadFolder(storyLabel)}/$name');
     return await file.exists()
@@ -234,7 +234,7 @@ class FileService {
   }
 
   static Future<DownloadedFile> _publishDownload(DownloadedFile staged) async {
-    final directory = await getApplicationDocumentsDirectory();
+    final directory = await StorageRoot.directory();
     final folder = Directory(
       '${directory.path}/${downloadFolder(staged.storyLabel)}',
     );
@@ -257,7 +257,7 @@ class FileService {
     void Function(double? progress)? onProgress,
   }) async {
     final uri = validateUrl(url);
-    final directory = await getApplicationDocumentsDirectory();
+    final directory = await StorageRoot.directory();
     final base = '${directory.path}/downloads';
     final downloadDirectory = Directory(
       stagingId == null
@@ -288,7 +288,7 @@ class FileService {
     DownloadCancellationToken? cancellationToken,
     void Function(double? progress)? onProgress,
   }) async {
-    final directory = await getApplicationDocumentsDirectory();
+    final directory = await StorageRoot.directory();
     final downloadDirectory = Directory('${directory.path}/downloads');
     await downloadDirectory.create(recursive: true);
     final safeName = _safeFileName(fileName);
@@ -312,7 +312,7 @@ class FileService {
     String storyLabel = '',
     DownloadConflictPolicy conflictPolicy = DownloadConflictPolicy.skip,
   }) async {
-    final directory = await getApplicationDocumentsDirectory();
+    final directory = await StorageRoot.directory();
     final downloadDirectory = Directory(
       '${directory.path}/${downloadFolder(storyLabel)}',
     );
@@ -489,7 +489,7 @@ class FileService {
   }
 
   static Future<List<DownloadedFile>> listDownloads() async {
-    final directory = await getApplicationDocumentsDirectory();
+    final directory = await StorageRoot.directory();
     final downloadDirectory = Directory('${directory.path}/downloads');
     if (!await downloadDirectory.exists()) return const [];
     final files = <DownloadedFile>[];
@@ -539,7 +539,7 @@ class FileService {
   }
 
   static Future<void> deleteDownload(DownloadedFile downloaded) async {
-    final directory = await getApplicationDocumentsDirectory();
+    final directory = await StorageRoot.directory();
     final downloadDirectory = Directory('${directory.path}/downloads');
     if (!isSafeDownloadPath(
       downloadsPath: downloadDirectory.path,
@@ -552,7 +552,7 @@ class FileService {
   }
 
   static Future<void> clearCaches() async {
-    final directory = await getApplicationDocumentsDirectory();
+    final directory = await StorageRoot.directory();
     for (final name in ['downloads', 'catalog']) {
       final cache = Directory('${directory.path}/$name');
       if (await cache.exists()) await cache.delete(recursive: true);

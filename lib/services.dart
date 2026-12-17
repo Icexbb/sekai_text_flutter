@@ -28,3 +28,4 @@ part 'services/catalog.dart';
 part 'services/characters.dart';
 part 'services/projects.dart';
 part 'services/settings.dart';
+part 'services/storage_root.dart';

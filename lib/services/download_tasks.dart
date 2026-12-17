@@ -346,14 +346,13 @@ class DownloadTaskService {
       });
 
   static Future<File> _file() async {
-    final directory = await getApplicationDocumentsDirectory();
-    final taskDirectory = Directory('${directory.path}/downloads');
-    await taskDirectory.create(recursive: true);
-    return File('${taskDirectory.path}/tasks.json');
+    final directory = await StorageRoot.directory();
+    return File('${directory.path}/downloads/tasks.json');
   }
 
   static Future<void> _save(List<DownloadTaskRecord> tasks) async {
     final file = await _file();
+    await file.parent.create(recursive: true);
     await file.writeAsString(
       jsonEncode(tasks.map((task) => task.toJson()).toList()),
       flush: true,

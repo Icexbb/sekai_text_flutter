@@ -8,7 +8,7 @@ class CatalogService {
     final titles = <String, String>{};
     if (missing.isEmpty) return titles;
     try {
-      final directory = await getApplicationDocumentsDirectory();
+      final directory = await StorageRoot.directory();
       for (final source in await DownloadSourceService.cached()) {
         final base = '${directory.path}/catalog/${source.cacheKey}';
         final events = await _readValidCache(File('${base}_events.json'));
@@ -132,7 +132,7 @@ class CatalogService {
     if (remaining.isEmpty) return {};
     const types = ['events', 'eventStories', 'actionSets', 'releaseConditions'];
     final resolved = <String, String>{};
-    final directory = await getApplicationDocumentsDirectory();
+    final directory = await StorageRoot.directory();
 
     Future<void> resolve(
       StoryDataSource source, {
@@ -221,7 +221,7 @@ class CatalogService {
     DownloadCancellationToken? cancellationToken,
   }) async {
     cancellationToken?.throwIfCancelled();
-    final directory = await getApplicationDocumentsDirectory();
+    final directory = await StorageRoot.directory();
     final cacheDirectory = Directory('${directory.path}/catalog');
     await cacheDirectory.create(recursive: true);
     final prefix = cacheKey == null || cacheKey.isEmpty ? '' : '${cacheKey}_';

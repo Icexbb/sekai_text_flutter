@@ -94,7 +94,7 @@ class ProjectService {
   }
 
   static Future<Directory> _directory() async {
-    final root = await getApplicationDocumentsDirectory();
+    final root = await StorageRoot.directory();
     return Directory('${root.path}/projects');
   }
 }

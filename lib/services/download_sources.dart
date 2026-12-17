@@ -9,7 +9,7 @@ class DownloadSourceService {
   static List<StoryDataSource> get known => _known ?? StoryDataSource.presets;
 
   static Future<File> _manifestFile() async {
-    final directory = await getApplicationDocumentsDirectory();
+    final directory = await StorageRoot.directory();
     return File('${directory.path}/catalog/sources.json');
   }
 
