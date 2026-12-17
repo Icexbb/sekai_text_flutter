@@ -5,6 +5,28 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sekai_text_flutter/models.dart';
 
 void main() {
+  test('legacy card cache prefixes do not leak into translation file names', () {
+    const old =
+        'card_source_cf4310c699a8c27c_res013_no058-1508-res013_no058_013058_tsukasa01.json';
+    expect(ScriptDocument(name: old, lines: []).exportStem, '013058_tsukasa01');
+    expect(
+      ScriptDocument(
+        name: 'eventStory_sekai_best_bundle_event_227_01.json',
+        scenarioId: 'event_227_01',
+        lines: [],
+      ).exportStem,
+      'event_227_01',
+    );
+    expect(
+      ScriptDocument(
+        name: '自定义_标题.asset',
+        scenarioId: 'other',
+        lines: [],
+      ).exportStem,
+      '自定义_标题',
+    );
+  });
+
   test('loads official character metadata and matches speaker names', () {
     final directory = CharacterDirectory.fromJson(
       gameCharacters: [

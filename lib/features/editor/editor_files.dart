@@ -147,8 +147,7 @@ extension _EditorFiles on _EditorPageState {
         .length;
     final extras =
         script.translationExtras.length + script.referenceExtras.length;
-    final base =
-        '${script.name.replaceFirst(RegExp(r'\.(?:json|asset)$', caseSensitive: false), '')}_zh';
+    final base = '${script.exportStem}_zh';
     final existing = RegExp(r'^【([^】]+)】').firstMatch(base);
     final stem = existing == null ? base : base.substring(existing.end);
     var label = existing?.group(1) ?? '';
@@ -313,8 +312,7 @@ extension _EditorFiles on _EditorPageState {
         ..writeln();
     }
     final path = await FileService.saveTextFile(
-      fileName:
-          '${script.name.replaceAll(RegExp(r'\.json$'), '')}_proofread_report.txt',
+      fileName: '${script.exportStem}_proofread_report.txt',
       content: buffer.toString().trimRight(),
       dialogTitle: '导出校对问题报告',
     );

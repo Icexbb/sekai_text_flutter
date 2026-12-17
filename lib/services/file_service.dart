@@ -149,28 +149,32 @@ class FileService {
     required String fileName,
     required String content,
     String dialogTitle = '导出翻译文件',
-  }) async {
-    return FilePicker.platform.saveFile(
-      dialogTitle: dialogTitle,
-      fileName: fileName,
-      type: FileType.custom,
-      allowedExtensions: ['txt'],
-      bytes: Uint8List.fromList(utf8.encode(content)),
-    );
-  }
+  }) => _saveDocument(fileName, content, dialogTitle, 'txt');
 
   static Future<String?> saveJsonFile({
     required String fileName,
     required String content,
     String dialogTitle = '导出项目快照',
-  }) async {
-    return FilePicker.platform.saveFile(
+  }) => _saveDocument(fileName, content, dialogTitle, 'json');
+
+  static Future<String?> _saveDocument(
+    String fileName,
+    String content,
+    String dialogTitle,
+    String extension,
+  ) async {
+    final mobile = Platform.isAndroid || Platform.isIOS;
+    final path = await FilePicker.platform.saveFile(
       dialogTitle: dialogTitle,
-      fileName: fileName,
+      fileName: _safeFileName(fileName),
       type: FileType.custom,
-      allowedExtensions: ['json'],
-      bytes: Uint8List.fromList(utf8.encode(content)),
+      allowedExtensions: [extension],
+      bytes: mobile ? Uint8List.fromList(utf8.encode(content)) : null,
     );
+    if (path != null && !mobile) {
+      await File(path).writeAsString(content, flush: true);
+    }
+    return path;
   }
 
   static Future<void> shareTextFile({
@@ -185,6 +189,7 @@ class FileService {
           mimeType: 'text/plain',
         ),
       ],
+      fileNameOverrides: [_safeFileName(fileName)],
       subject: fileName,
       text: 'Sekai Text 翻译文件：$fileName',
     );
@@ -202,6 +207,7 @@ class FileService {
           mimeType: 'application/json',
         ),
       ],
+      fileNameOverrides: [_safeFileName(fileName)],
       subject: fileName,
       text: 'Sekai Text 项目快照：$fileName',
     );

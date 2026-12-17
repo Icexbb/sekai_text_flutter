@@ -18,6 +18,25 @@ class ScriptDocument {
   final String? sourceJson;
   final String scenarioId;
 
+  String get exportStem {
+    final stem = name.replaceFirst(
+      RegExp(r'\.(?:json|asset)$', caseSensitive: false),
+      '',
+    );
+    final legacy = RegExp(
+      r'^(mainStory|eventStory|specialStory|card|area_\d+)_(?:source_[a-f0-9]+|sekai_best|haruki_neo)_(.+)$',
+    ).firstMatch(stem);
+    if (legacy == null) return stem;
+    if (scenarioId.isNotEmpty && stem.endsWith('_$scenarioId')) {
+      return scenarioId;
+    }
+    if (legacy[1] == 'card') {
+      final card = RegExp(r'^.+-\d+-res\d+_no\d+_(.+)$').firstMatch(legacy[2]!);
+      if (card != null) return card[1]!;
+    }
+    return stem;
+  }
+
   late final Set<String?> _originalTranslationKeys = sourceJson == null
       ? const {}
       : ScriptDocument.fromJsonText(

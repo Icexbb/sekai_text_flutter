@@ -3,6 +3,7 @@ package com.icexbb.sekaitext
 import android.content.Intent
 import android.database.Cursor
 import android.net.Uri
+import android.os.Bundle
 import android.provider.OpenableColumns
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -18,6 +19,20 @@ class MainActivity : FlutterActivity() {
 
     private val pendingFiles = mutableListOf<String>()
     private var fileIntentChannel: MethodChannel? = null
+
+    // file_picker sends */* for custom extensions. DocumentsUI uses the
+    // primary MIME type to split the extension before adding a duplicate suffix.
+    override fun startActivityForResult(intent: Intent, requestCode: Int, options: Bundle?) {
+        if (intent.action == Intent.ACTION_CREATE_DOCUMENT && intent.type == "*/*") {
+            val extension = intent.getStringExtra(Intent.EXTRA_TITLE)
+                ?.substringAfterLast('.')?.lowercase()
+            when (extension) {
+                "txt" -> intent.type = "text/plain"
+                "json" -> intent.type = "application/json"
+            }
+        }
+        super.startActivityForResult(intent, requestCode, options)
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
