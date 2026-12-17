@@ -8,6 +8,8 @@ import 'widgets/media_cache_setting.dart';
 import 'widgets/storage_root_setting.dart';
 
 const _textScaleOptions = <double>[0.85, 1.0, 1.15, 1.3];
+const _displaySelectorWidth = 112.0;
+const _displayMenuWidth = 180.0;
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({
@@ -110,10 +112,11 @@ class SettingsPage extends StatelessWidget {
                 title: Text(UiText.settingsPage6),
                 subtitle: Text(_themeModeLabel(themeMode)),
                 trailing: SizedBox(
-                  width: 132,
+                  width: _displaySelectorWidth,
                   child: DropdownButtonHideUnderline(
                     child: DropdownButton<ThemeMode>(
                       isExpanded: true,
+                      menuWidth: _displayMenuWidth,
                       value: themeMode,
                       items: [
                         DropdownMenuItem(
@@ -147,10 +150,11 @@ class SettingsPage extends StatelessWidget {
                   uiMessages.settingsPage11(_textScaleLabel(textScale)),
                 ),
                 trailing: SizedBox(
-                  width: 110,
+                  width: _displaySelectorWidth,
                   child: DropdownButtonHideUnderline(
                     child: DropdownButton<double>(
                       isExpanded: true,
+                      menuWidth: _displayMenuWidth,
                       value: _nearestTextScale(textScale),
                       items: [
                         for (final scale in _textScaleOptions)

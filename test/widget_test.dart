@@ -80,6 +80,10 @@ void main() {
   });
 
   testWidgets('offers mobile text size choices', (tester) async {
+    addTearDown(tester.view.reset);
+    tester.view
+      ..physicalSize = const Size(360, 800)
+      ..devicePixelRatio = 1;
     double? selectedScale;
     await tester.pumpWidget(
       MaterialApp(
@@ -96,7 +100,14 @@ void main() {
     expect(find.text('文字大小'), findsOneWidget);
     expect(find.text('标准 · 与系统字体大小叠加生效'), findsOneWidget);
 
-    await tester.tap(find.byType(DropdownButton<double>));
+    final themeSelector = tester.getRect(
+      find.byType(DropdownButton<ThemeMode>),
+    );
+    final textSelector = find.byType(DropdownButton<double>);
+    expect(tester.getRect(textSelector).left, themeSelector.left);
+    expect(tester.getSize(textSelector).width, themeSelector.width);
+
+    await tester.tap(textSelector);
     await tester.pumpAndSettle();
     await tester.tap(find.text('较大').last);
 
