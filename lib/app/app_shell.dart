@@ -457,8 +457,10 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     try {
       await _saveQueue.enqueue(project);
       saved = true;
-    } catch (_) {
-      // Keep current edits available so an unsuccessful save can be retried.
+    } catch (error, stackTrace) {
+      unawaited(
+        ErrorLogService.record(error, stackTrace, operation: 'project.save'),
+      );
     }
     if (mounted && identical(_project, project)) {
       _projectSaveState.value = saved
@@ -508,7 +510,10 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       }
       final project = ProjectSnapshot.fromJson(json);
       await _openImportedProject(project);
-    } catch (error) {
+    } catch (error, stackTrace) {
+      unawaited(
+        ErrorLogService.record(error, stackTrace, operation: 'project.import'),
+      );
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(uiMessages.appShell26('$error'))),

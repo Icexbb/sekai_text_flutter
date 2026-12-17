@@ -15,7 +15,18 @@ class SettingsService {
     final result = _settingsQueue.then((_) async {
       final settings = await _read();
       settings[key] = value;
-      await _write(settings);
+      try {
+        await _write(settings);
+      } catch (error, stackTrace) {
+        unawaited(
+          ErrorLogService.record(
+            error,
+            stackTrace,
+            operation: 'settings.write',
+          ),
+        );
+        rethrow;
+      }
     });
     _settingsQueue = result.then<void>(
       (_) {},

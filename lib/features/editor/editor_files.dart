@@ -22,7 +22,10 @@ extension _EditorFiles on _EditorPageState {
       );
     } on ProjectSwitchBlocked {
       // The current project's recovery dialog already handled the failure.
-    } catch (error) {
+    } catch (error, stackTrace) {
+      unawaited(
+        ErrorLogService.record(error, stackTrace, operation: 'script.open'),
+      );
       if (mounted) _update(() => _message = uiMessages.editorFiles3('$error'));
     } finally {
       if (mounted) _update(() => _busy = false);
@@ -91,7 +94,14 @@ extension _EditorFiles on _EditorPageState {
       }
       widget.onEdited?.call(script);
       _update(() => _message = report.summary);
-    } catch (error) {
+    } catch (error, stackTrace) {
+      unawaited(
+        ErrorLogService.record(
+          error,
+          stackTrace,
+          operation: 'translation.import',
+        ),
+      );
       if (mounted) _update(() => _message = uiMessages.editorFiles7('$error'));
     } finally {
       if (mounted) _update(() => _busy = false);
@@ -269,7 +279,14 @@ extension _EditorFiles on _EditorPageState {
           );
         }
       }
-    } catch (error) {
+    } catch (error, stackTrace) {
+      unawaited(
+        ErrorLogService.record(
+          error,
+          stackTrace,
+          operation: share ? 'translation.share' : 'translation.export',
+        ),
+      );
       if (mounted) {
         _update(
           () => _message = uiMessages.downloadFileActions26(

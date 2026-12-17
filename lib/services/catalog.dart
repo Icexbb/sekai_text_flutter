@@ -60,7 +60,14 @@ class CatalogService {
     for (final candidate in candidates) {
       try {
         return await _loadCatalog(candidate, refresh: refresh);
-      } catch (error) {
+      } catch (error, stackTrace) {
+        unawaited(
+          ErrorLogService.record(
+            error,
+            stackTrace,
+            operation: 'catalog.sourceFailed',
+          ),
+        );
         lastError = Exception('${candidate.name}：$error');
       }
     }

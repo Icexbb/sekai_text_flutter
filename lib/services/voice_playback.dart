@@ -351,8 +351,13 @@ class VoicePlaybackService {
           failures.isEmpty ? UiText.voicePlayback8 : failures.join('\n'),
         );
       }
-    } catch (error) {
-      if (revision == _revision) _set(id, VoicePreviewPhase.failed, '$error');
+    } catch (error, stackTrace) {
+      if (revision == _revision) {
+        unawaited(
+          ErrorLogService.record(error, stackTrace, operation: 'voice.play'),
+        );
+        _set(id, VoicePreviewPhase.failed, '$error');
+      }
     }
   }
 

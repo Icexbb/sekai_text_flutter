@@ -160,7 +160,12 @@ class DownloadTaskService {
       task.updatedAt = DateTime.now();
       await _update(task);
       return downloaded;
-    } catch (error) {
+    } catch (error, stackTrace) {
+      if (error is! DownloadCancelledException) {
+        unawaited(
+          ErrorLogService.record(error, stackTrace, operation: 'download.run'),
+        );
+      }
       task.status = error is DownloadCancelledException
           ? DownloadTaskStatus.paused
           : DownloadTaskStatus.failed;
@@ -195,13 +200,21 @@ class DownloadTaskService {
     try {
       final accepted = await BackgroundDownloadService.enqueue(task);
       if (!accepted) {
+        unawaited(ErrorLogService.event('download.backgroundRejected'));
         task.status = DownloadTaskStatus.failed;
         task.error = UiText.downloadTasks1;
         task.updatedAt = DateTime.now();
         await _update(task);
       }
       return accepted;
-    } catch (error) {
+    } catch (error, stackTrace) {
+      unawaited(
+        ErrorLogService.record(
+          error,
+          stackTrace,
+          operation: 'download.backgroundEnqueue',
+        ),
+      );
       task.status = DownloadTaskStatus.failed;
       task.error = '$error';
       task.updatedAt = DateTime.now();
@@ -295,6 +308,10 @@ class DownloadTaskService {
     final matching = tasks.where((item) => item.id == id);
     final task = matching.isEmpty ? null : matching.first;
     if (task == null) return;
+    if (task.status != DownloadTaskStatus.failed &&
+        (status == bd.TaskStatus.failed || status == bd.TaskStatus.notFound)) {
+      unawaited(ErrorLogService.event('download.native.${status.name}'));
+    }
     task.status = switch (status) {
       bd.TaskStatus.enqueued => DownloadTaskStatus.queued,
       bd.TaskStatus.running ||

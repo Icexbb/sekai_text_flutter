@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -31,6 +32,40 @@ void main() {
   tearDown(() async {
     StorageRoot.current = null;
     await temporary.delete(recursive: true);
+  });
+
+  test('serializes diagnostic entries, filters private details and rotates the log', () async {
+    StorageRoot.current = await open(mobile: true);
+    final file = File('${documents.path}/errors.log');
+    await file.writeAsString('x' * (1024 * 1024));
+    const path = '/private/project/translation.txt';
+    final error = FileSystemException(
+      'private payload https://example.org/?token=secret',
+      path,
+      const OSError('denied', 13),
+    );
+    await Future.wait([
+      ErrorLogService.record(
+        error,
+        StackTrace.fromString(
+          '#0  save (package:sekai_text_flutter/services/projects.dart:74:5)\n'
+          '#1  open (file://$path:3:6)',
+        ),
+        operation: 'project.save',
+      ),
+      ErrorLogService.event('app.started'),
+    ]);
+    final lines = await file.readAsLines();
+    expect(lines, hasLength(2));
+    expect(lines.join(), isNot(contains('private')));
+    expect(lines.join(), isNot(contains('secret')));
+    final entry = jsonDecode(lines.first) as Map<String, dynamic>;
+    expect(entry['operation'], 'project.save');
+    expect(entry['osErrorCode'], 13);
+    expect(entry['frames'], [
+      'package:sekai_text_flutter/services/projects.dart:74:5',
+    ]);
+    expect(await File('${file.path}.1').length(), 1024 * 1024);
   });
 
   test(

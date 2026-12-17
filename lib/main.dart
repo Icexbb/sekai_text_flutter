@@ -29,6 +29,7 @@ void main() {
       ErrorLogService.record(
         details.exception,
         details.stack ?? StackTrace.current,
+        operation: 'app.flutterError',
       ),
     );
   };
@@ -37,7 +38,14 @@ void main() {
       WidgetsFlutterBinding.ensureInitialized();
       try {
         await StorageRoot.initialize();
-      } catch (error) {
+      } catch (error, stackTrace) {
+        unawaited(
+          ErrorLogService.record(
+            error,
+            stackTrace,
+            operation: 'storage.initialize',
+          ),
+        );
         runApp(
           MaterialApp(
             home: Scaffold(
@@ -51,6 +59,10 @@ void main() {
           ),
         );
         return;
+      }
+      unawaited(ErrorLogService.event('app.started'));
+      if (StorageRoot.current?.warning != null) {
+        unawaited(ErrorLogService.event('storage.startupWarning'));
       }
       runApp(const SekaiTextApp());
     },
