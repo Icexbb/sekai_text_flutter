@@ -152,7 +152,17 @@ extension _EditorFiles on _EditorPageState {
     final existing = RegExp(r'^【([^】]+)】').firstMatch(base);
     final stem = existing == null ? base : base.substring(existing.end);
     var label = existing?.group(1) ?? '';
-    String fileName() => '${label.isEmpty ? '' : '【$label】'}$stem.txt';
+    var title = '';
+    String fileName() {
+      final custom = title.trim().replaceFirst(
+        RegExp(r'(?:\.txt|[. ])+$', caseSensitive: false),
+        '',
+      );
+      final prefix = label.isEmpty ? '' : '【$label】';
+      return FileService.sanitizeFileName(
+        '$prefix${custom.isEmpty ? stem : custom}.txt',
+      );
+    }
 
     final accepted = await showDialog<bool>(
       context: context,
@@ -189,6 +199,16 @@ extension _EditorFiles on _EditorPageState {
                       onSelected: (_) => refresh(() => label = tag),
                     ),
                 ],
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                decoration: InputDecoration(
+                  labelText: '导出标题',
+                  hintText: stem,
+                  floatingLabelBehavior: FloatingLabelBehavior.always,
+                ),
+                textInputAction: TextInputAction.done,
+                onChanged: (value) => refresh(() => title = value),
               ),
               const SizedBox(height: 8),
               Text(fileName()),

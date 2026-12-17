@@ -163,6 +163,14 @@ void main() {
     await tester.tap(label);
     await tester.pumpAndSettle();
     expect(find.text('【校对】episode_zh.txt'), findsOneWidget);
+    final title = find.widgetWithText(TextField, '导出标题');
+    await tester.ensureVisible(title);
+    await tester.enterText(title, '第1话/出发.TXT');
+    await tester.pumpAndSettle();
+    expect(find.text('【校对】第1话_出发.txt'), findsOneWidget);
+    await tester.enterText(title, '  ');
+    await tester.pumpAndSettle();
+    expect(find.text('【校对】episode_zh.txt'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
