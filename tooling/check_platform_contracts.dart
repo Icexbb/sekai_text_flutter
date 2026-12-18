@@ -48,9 +48,9 @@ void main() {
       'enqueueIncomingFile',
     ],
     'ios/Podfile': ["platform :ios, '15.0'", 'flutter_install_all_ios_pods'],
-    '.github/workflows/flutter.yml': [
-      'flutter build ios --no-codesign --release --no-pub',
-      'build/ios/iphoneos/Runner.app',
+    '.github/workflows/android-release.yml': [
+      'flutter build apk --release --no-pub',
+      'build/app/outputs/flutter-apk/app-release.apk',
     ],
   };
 
@@ -78,5 +78,5 @@ void main() {
     return;
   }
 
-  stdout.writeln('平台契约检查通过：Android/iOS 文件入口、原生通道和 CI 门禁均存在。');
+  stdout.writeln('平台契约检查通过：Android/iOS 文件入口、原生通道和 Android APK 工作流均存在。');
 }

@@ -51,9 +51,7 @@ flutter build ios --release
 
 并在 Xcode 中配置 Team、Signing & Capabilities、版本号和 App Store 分发证书。
 
-仓库中的 `.github/workflows/flutter.yml` 会在 macOS runner 上执行 iOS no-code-sign 构建，同时执行 Dart、Android debug 和 iOS 构建门禁。正式签名前仍需在带开发者证书的 macOS/Xcode 环境中验证真机和归档。
-
-Flutter validation 保存 Android Debug APK 和 iOS 无签名构建产物。Android Release APK 工作流单独构建用于分发的 APK。
+GitHub Actions 仅保留 Android Release APK 工作流。Dart 检查和 Debug APK 构建可在本地执行，iOS 真机与归档验证需在 macOS/Xcode 环境执行。
 
 ## 签名
 

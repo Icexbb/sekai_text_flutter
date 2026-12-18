@@ -95,7 +95,7 @@
 - 按 `Character2dId` 回退关联角色资料，覆盖显示名不一致的对白
 - 编辑器校对标签可换行，适配窄屏和较大系统字体
 - 设置页支持较小、标准、较大和特大文字大小，并与系统字体大小叠加
-- 全局错误日志、Android/iOS CI 构建门禁
+- 全局错误日志、Android APK 自动打包与发布
 - Android/iOS 正式显示名和包标识基础配置
 - Android/iOS 应用图标资源及 Windows 可复现生成脚本
 - iOS CocoaPods 构建入口和 iOS 15.0 部署目标
@@ -265,7 +265,7 @@ feat(platform): 完善 Android 与 iOS 文件和下载体验
 
 ### 阶段六：发布准备
 
-当前状态：已完成显示名、Android/iOS 包标识、应用图标、iOS CocoaPods 构建入口、Android 可选签名配置、错误日志、版本检查、Android APK/App Bundle 与 iOS no-code-sign CI 构建门禁、构建产物保存和发布文档；实际证书、iOS 签名与商店发布仍需发布者环境。
+当前支持应用图标、Android/iOS 包标识、iOS CocoaPods 构建入口、Android 可选签名配置、错误日志和版本检查。GitHub Actions 自动打包 Android APK，正式版本通过 GitHub Release 分发。
 
 目标：形成可发布、可维护的移动应用。
 
