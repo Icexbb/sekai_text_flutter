@@ -18,7 +18,7 @@
 - 显示名：`Sekai Text`
 - Android applicationId：`com.icexbb.sekaitext`
 - iOS bundle identifier：`com.icexbb.sekaitext`
-- 当前版本：`1.0.0+1`
+- 当前版本：`1.0.0+10000`
 - 支持平台：Android、iOS
 
 iOS 工程已包含 CocoaPods 入口，原生插件会在 `flutter pub get` 后由 Flutter/CocoaPods 集成。当前部署目标为 iOS 15.0。
